@@ -4,7 +4,7 @@ import { Feedback, Field, Sub, eur, lbl, useRun, type Ctx } from "./ui";
 import { equalRule, mixedRule, sharesRule } from "./seed";
 
 type Kind = "equal" | "shares" | "mixed";
-const kindOf = (r: RuleVersion): Kind => (r.split.kind === "mixed" ? "mixed" : r.split.method.kind === "equal" ? "equal" : "shares");
+const kindOf = (r: RuleVersion): Kind => (r.split.kind === "mixed" ? "mixed" : r.split.kind === "single" && r.split.method.kind === "weighted" ? "shares" : "equal");
 
 function RuleForm({ c, base, onDone, serviceId }: { c: Ctx; base?: Service; onDone: () => void; serviceId?: string }) {
   const { error, ok, run } = useRun();

@@ -10,6 +10,18 @@ export const ACTIONS = [
   "payment:record", "payment:reverse", "credit:apply",
   "statement:read:any", "statement:read:own", "receipt:read:any", "receipt:read:own",
   "ledger:read", "audit:read", "summary:read", "announcement:read", "vote:cast", "workorder:read:assigned",
+  // RC1 modules
+  "fund:manage", "fund:approve", "fund:read", "project:manage", "refund:issue", "period:close", "bank:reconcile", "budget:manage",
+  "arrangement:manage", "reminder:send", "report:read",
+  "rotation:manage", "rotation:respond", "handover:sign",
+  "occupancy:manage", "occupancy:read:own",
+  "message:send", "channel:manage", "moderation:act", "announcement:publish", "incident:report", "incident:manage", "poll:create",
+  "assembly:manage", "proxy:grant", "document:manage", "document:read", "document:read:own",
+  "asset:manage", "asset:read", "workorder:manage", "workorder:update:assigned", "booking:create", "booking:manage",
+  "vendor:manage", "rfq:manage", "quote:submit", "quote:read", "award:approve", "review:write",
+  "ai:use", "automation:manage", "meter:manage", "meter:submit:own", "iot:manage",
+  "org:portfolio", "staff:manage", "branding:manage", "apitoken:manage", "import:run", "export:run", "privacy:manage", "privacy:request:own",
+  "subscription:manage", "usage:read", "backup:manage",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -17,27 +29,51 @@ export type Action = (typeof ACTIONS)[number];
 export const ROLE_ACTIONS: Readonly<Record<Role, readonly Action[]>> = {
   // No tenant finance access by default (PRODUCT.md). Only platform operation.
   platform_ops: ["platform:operate"],
-  org_admin: ["building:configure", "member:manage", "ledger:read", "audit:read", "summary:read", "announcement:read"],
+  org_admin: [
+    "building:configure", "member:manage", "ledger:read", "audit:read", "summary:read", "announcement:read",
+    "fund:read", "report:read", "document:read", "asset:read", "quote:read", "org:portfolio", "staff:manage", "branding:manage",
+    "apitoken:manage", "import:run", "export:run", "privacy:manage", "subscription:manage", "usage:read", "backup:manage", "rotation:manage",
+  ],
   manager: [
     "building:configure", "member:manage", "service:manage", "rule:approve", "expense:draft", "period:preview", "period:publish",
     "charge:reverse", "charge:adjust", "payment:record", "payment:reverse", "credit:apply",
     "statement:read:any", "receipt:read:any", "ledger:read", "audit:read", "summary:read", "announcement:read", "vote:cast",
+    "fund:manage", "fund:read", "project:manage", "refund:issue", "period:close", "bank:reconcile", "budget:manage", "arrangement:manage",
+    "reminder:send", "report:read", "rotation:manage", "rotation:respond", "handover:sign", "occupancy:manage", "occupancy:read:own",
+    "message:send", "channel:manage", "moderation:act", "announcement:publish", "incident:report", "incident:manage", "poll:create",
+    "assembly:manage", "proxy:grant", "document:manage", "document:read", "asset:manage", "asset:read", "workorder:manage",
+    "booking:create", "booking:manage", "vendor:manage", "rfq:manage", "quote:read", "review:write", "ai:use", "automation:manage",
+    "meter:manage", "iot:manage", "import:run", "export:run", "privacy:manage", "usage:read", "backup:manage", "privacy:request:own",
   ],
-  deputy: ["expense:draft", "period:preview", "statement:read:any", "summary:read", "announcement:read"],
+  deputy: [
+    "expense:draft", "period:preview", "statement:read:any", "summary:read", "announcement:read", "fund:read", "report:read",
+    "rotation:respond", "handover:sign", "message:send", "incident:report", "incident:manage", "document:read", "asset:read",
+    "workorder:manage", "booking:create", "quote:read", "occupancy:read:own", "privacy:request:own", "proxy:grant", "vote:cast",
+  ],
   treasurer: [
     "expense:draft", "period:preview", "payment:record", "payment:reverse", "credit:apply",
     "statement:read:any", "receipt:read:any", "ledger:read", "summary:read", "announcement:read",
+    "fund:manage", "fund:read", "refund:issue", "bank:reconcile", "budget:manage", "arrangement:manage", "reminder:send", "report:read",
+    "message:send", "document:read", "quote:read", "handover:sign", "rotation:respond", "occupancy:read:own", "privacy:request:own", "export:run",
   ],
-  auditor: ["statement:read:any", "receipt:read:any", "ledger:read", "audit:read", "summary:read"],
-  owner: ["statement:read:own", "receipt:read:own", "announcement:read", "vote:cast"],
-  tenant: ["statement:read:own", "receipt:read:own", "announcement:read"],
-  contractor: ["workorder:read:assigned"],
-  committee_voter: ["summary:read", "announcement:read", "vote:cast"],
+  auditor: ["statement:read:any", "receipt:read:any", "ledger:read", "audit:read", "summary:read", "fund:read", "report:read", "document:read", "quote:read", "asset:read"],
+  owner: [
+    "statement:read:own", "receipt:read:own", "announcement:read", "vote:cast", "fund:read", "rotation:respond", "handover:sign",
+    "occupancy:read:own", "message:send", "incident:report", "document:read:own", "asset:read", "booking:create", "proxy:grant",
+    "meter:submit:own", "privacy:request:own", "review:write", "ai:use",
+  ],
+  tenant: [
+    "statement:read:own", "receipt:read:own", "announcement:read", "occupancy:read:own", "message:send", "incident:report",
+    "document:read:own", "booking:create", "meter:submit:own", "privacy:request:own", "ai:use",
+  ],
+  contractor: ["workorder:read:assigned", "workorder:update:assigned", "quote:submit", "message:send"],
+  committee_voter: ["summary:read", "announcement:read", "vote:cast", "fund:read", "fund:approve", "award:approve", "report:read", "quote:read", "document:read", "message:send", "proxy:grant", "rotation:respond"],
 };
 
 /** Actions a manager may explicitly delegate (scoped, revocable). Never membership or rule approval. */
 export const DELEGABLE: readonly Action[] = [
   "period:publish", "payment:record", "payment:reverse", "charge:adjust", "credit:apply", "statement:read:any", "receipt:read:any", "ledger:read",
+  "fund:manage", "refund:issue", "bank:reconcile", "reminder:send", "workorder:manage", "announcement:publish", "incident:manage", "booking:manage",
 ];
 
 /** Roles each granting role may assign. Nobody can grant platform_ops inside a tenant. */

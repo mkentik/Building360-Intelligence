@@ -15,7 +15,13 @@ export interface MixedComponent {
   parts: number;
   method: Method;
 }
-export type Split = { kind: "single"; method: Method } | { kind: "mixed"; components: readonly MixedComponent[] };
+export type Split =
+  | { kind: "single"; method: Method }
+  | { kind: "mixed"; components: readonly MixedComponent[] }
+  /** Each eligible unit pays a fixed amount first; the remainder is split by the method. */
+  | { kind: "fixedPlusRemainder"; fixedPerUnitMinor: number; remainder: Method }
+  /** Amounts per unit come from the expense (e.g. measured invoices) and must add up exactly. */
+  | { kind: "explicit" };
 /** No silent renormalization: either the eligible weights are used as they are, or they must hit a fixed total. */
 export type Denominator = { kind: "eligible" } | { kind: "fixedTotal"; total: number };
 
@@ -46,10 +52,14 @@ export interface AllocationInput {
   exclusions: readonly Exclusion[];
   /** Rotates the tie order of the eligible units by this many places (stored order). */
   rotationOffset?: number;
+  /** Required for split kind "explicit". */
+  explicitAmounts?: Readonly<Record<string, number>> | undefined;
 }
 
 function componentsOf(split: Split): readonly MixedComponent[] {
   if (split.kind === "single") return [{ id: "main", parts: 1, method: split.method }];
+  if (split.kind === "fixedPlusRemainder") return [{ id: "remainder", parts: 1, method: split.remainder }];
+  if (split.kind === "explicit") return [];
   const ids = new Set(split.components.map((c) => c.id));
   if (split.components.length === 0 || ids.size !== split.components.length) {
     throw new DomainError("INVALID_SPLIT", "mixed split needs unique, non-empty components");
@@ -80,13 +90,33 @@ export function allocateExpense(input: AllocationInput): AllocationLine[] {
   const tie = [...eligible.slice(offset), ...eligible.slice(0, offset)];
 
   const comps = componentsOf(input.split);
-  const amounts =
-    comps.length === 1
-      ? { [(comps[0] as MixedComponent).id]: input.amountMinor }
-      : allocate(input.amountMinor, Object.fromEntries(comps.map((c) => [c.id, c.parts])), comps.map((c) => c.id));
-
   const total: Record<string, number> = Object.fromEntries(eligible.map((c) => [c, 0]));
   const adj: Record<string, number> = Object.fromEntries(eligible.map((c) => [c, 0]));
+  let toSplit = input.amountMinor;
+  if (input.split.kind === "fixedPlusRemainder") {
+    const f = input.split.fixedPerUnitMinor;
+    assertMinor(f, "fixed amount per unit");
+    if (f * n > input.amountMinor) throw new DomainError("FIXED_EXCEEDS_AMOUNT", "fixed amounts exceed the expense amount");
+    for (const code of eligible) total[code] = f;
+    toSplit = input.amountMinor - f * n;
+  }
+  if (input.split.kind === "explicit") {
+    const ex = input.explicitAmounts;
+    if (!ex) throw new DomainError("EXPLICIT_AMOUNTS_REQUIRED", "explicit split needs per-unit amounts on the expense");
+    for (const [code, a] of Object.entries(ex)) {
+      if (!eligible.includes(code)) throw new DomainError("INVALID_PARTICIPANTS", `explicit amount for non-eligible unit ${code}`);
+      assertMinor(a, "explicit amount");
+      total[code] = a;
+    }
+    if (sum(Object.values(ex)) !== input.amountMinor) throw new DomainError("EXPLICIT_SUM_MISMATCH", "explicit amounts must add up to the expense amount");
+  }
+  const amounts =
+    comps.length === 0
+      ? {}
+      : comps.length === 1
+        ? { [(comps[0] as MixedComponent).id]: toSplit }
+        : allocate(toSplit, Object.fromEntries(comps.map((c) => [c.id, c.parts])), comps.map((c) => c.id));
+
   for (const comp of comps) {
     const amt = amounts[comp.id] ?? 0;
     const weights: Record<string, number> = {};
@@ -172,6 +202,7 @@ export interface PeriodAllocationArgs {
   start: IsoDate;
   endExclusive: IsoDate;
   rotationOffset: number;
+  explicitAmounts?: Readonly<Record<string, number>> | undefined;
 }
 export interface PeriodAllocation {
   lines: AllocationLine[];
@@ -198,7 +229,9 @@ export function allocateForPeriod(a: PeriodAllocationArgs): PeriodAllocation {
       participants: a.rule.participants,
       exclusions: exclusionsFor(a.rule, term),
       rotationOffset: a.rotationOffset,
+      explicitAmounts: a.explicitAmounts,
     });
+  if (segments.length > 1 && a.rule.split.kind === "explicit") throw new DomainError("MID_PERIOD_CHANGE", "explicit amounts cannot be split across manager terms");
   if (segments.length === 1) return { lines: run(a.amountMinor, termOf(segments[0] as Segment)), segments };
   if (a.rule.midPeriod === "reject") {
     throw new DomainError("MID_PERIOD_CHANGE", "manager changes inside the period: the rule needs an approved mid-period policy");

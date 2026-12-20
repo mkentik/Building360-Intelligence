@@ -94,7 +94,7 @@ export class Book {
     const state: BookState = {
       version: 1, orgId: input.orgId, buildingId: input.buildingId, name: input.name, timezone: input.timezone ?? "Europe/Athens", currency: "EUR",
       units: clone(input.units), memberships: [], managerTerms: [], services: [], recurring: [], expenses: [], periods: [], charges: [],
-      payments: [], receipts: [], reversals: [], journals: [], audit: [], idem: {}, counters: {},
+      payments: [], receipts: [], reversals: [], journals: [], audit: [], idem: {}, counters: {}, refunds: [], settlements: [], ext: {},
     };
     const b = new Book(state, clock);
     for (const m of input.memberships) b.addMembershipRecord(m);
@@ -102,7 +102,8 @@ export class Book {
     return b;
   }
   static restore(state: BookState, clock: Clock): Book {
-    const b = new Book(clone(state), clock);
+    const c = clone(state);
+    const b = new Book({ ...c, refunds: c.refunds ?? [], settlements: c.settlements ?? [], ext: c.ext ?? {} }, clock);
     for (const k of ["charges", "payments", "receipts", "reversals", "journals", "audit"] as const) deepFreeze(b.s[k]);
     const bad = b.integrityProblems();
     if (bad.length) throw new DomainError("INTEGRITY_FAILED", `stored history failed verification: ${bad[0]}`);
@@ -163,7 +164,9 @@ export class Book {
     }
     return false;
   }
+  private systemDepth = 0;
   private need(userId: string, action: Action, entity?: string, unit?: string) {
+    if (this.systemDepth > 0) return;
     if (!this.can(userId, action, unit)) {
       this.log(userId, action, "denied", entity);
       this.changed();
@@ -181,6 +184,169 @@ export class Book {
     this.log(userId, actions[0] as string, "denied");
     this.changed();
     throw new PermissionDenied(actions[0] as string);
+  }
+  /* ---------------- kernel API for feature modules ---------------- */
+  /** Throws PermissionDenied (and audits it) unless the user may do the action. */
+  authorize(userId: string, action: Action, entity?: string, unit?: string): void {
+    this.need(userId, action, entity, unit);
+  }
+  audit(userId: string, action: string, entity?: string, detail?: Record<string, string | number>): void {
+    this.log(userId, action, "ok", entity, detail);
+  }
+  newId(prefix: string, width = 4): string {
+    return this.nextId(prefix, width);
+  }
+  nowIso(): string {
+    return this.now();
+  }
+  unitCodes(): string[] {
+    return this.s.units.map((u) => u.code);
+  }
+  unitWeights(): Record<string, Record<string, number>> {
+    return Object.fromEntries(this.s.units.map((u) => [u.code, { ...u.weights }]));
+  }
+  /** Module state stored inside the book so snapshot, restore and backup include it. */
+  ext<T>(name: string, init: () => T): T {
+    if (!(name in this.s.ext)) this.s.ext[name] = init();
+    return this.s.ext[name] as T;
+  }
+  touch(): void {
+    this.changed();
+  }
+  /** All-or-nothing: on any error the whole state returns to what it was before. */
+  transaction<T>(fn: () => T): T {
+    const before = clone(this.s);
+    try {
+      return fn();
+    } catch (e) {
+      this.s = before;
+      for (const k of ["charges", "payments", "receipts", "reversals", "journals", "audit"] as const) deepFreeze(this.s[k]);
+      throw e;
+    }
+  }
+  /** Runs fn with permission checks skipped. Only for modules that already authorized the caller. */
+  asSystem<T>(fn: () => T): T {
+    this.systemDepth += 1;
+    try { return fn(); } finally { this.systemDepth -= 1; }
+  }
+  private requireOpenDate(date: IsoDate) {
+    if (this.s.closedThrough && date < monthEndExclusive(this.s.closedThrough)) throw new DomainError("PERIOD_CLOSED", `postings dated on or before ${this.s.closedThrough} are closed`);
+  }
+  closeThrough(userId: string, month: Month, reason: string): void {
+    this.need(userId, "period:close", month);
+    assertMonth(month);
+    if (this.s.closedThrough && month <= this.s.closedThrough) throw new DomainError("ALREADY_CLOSED", "already closed through this month");
+    if (!reason.trim()) throw new DomainError("REASON_REQUIRED", "a reason is required");
+    const problems = this.integrityProblems();
+    if (problems.length) throw new DomainError("INTEGRITY_FAILED", problems[0] as string);
+    this.s.closedThrough = month;
+    this.log(userId, "period.close", "ok", month, { reason });
+    this.changed();
+  }
+  reopenTo(userId: string, month: Month | null, reason: string): void {
+    this.need(userId, "period:close", "reopen");
+    if (!reason.trim()) throw new DomainError("REASON_REQUIRED", "reopening needs a reason");
+    if (month === null) delete this.s.closedThrough;
+    else { assertMonth(month); if (!this.s.closedThrough || month >= this.s.closedThrough) throw new DomainError("INVALID_RANGE", "reopen must move the close date back"); this.s.closedThrough = month; }
+    this.log(userId, "period.reopen", "ok", month ?? "all", { reason });
+    this.changed();
+  }
+  get closedThrough(): Month | undefined {
+    return this.s.closedThrough;
+  }
+  /** Restricted fund contributions: one charge per unit, credited to the fund (not to operating revenue). */
+  postFundCharges(userId: string, input: { fundId: string; label: Labels; dueDate: IsoDate; lines: { unit: string; amountMinor: number }[]; key: string }): string[] {
+    this.need(userId, "fund:manage", input.fundId);
+    return this.idem("fundcharge", input.key, input, () => {
+      assertIsoDate(input.dueDate, "due date");
+      this.requireOpenDate(input.dueDate);
+      const billed = input.lines.filter((l) => l.amountMinor > 0);
+      for (const l of billed) { this.requireUnit(l.unit); assertMinor(l.amountMinor, "contribution", 1); }
+      if (!billed.length) throw new DomainError("NOTHING_TO_POST", "no positive contributions");
+      const total = sum(billed.map((l) => l.amountMinor));
+      const postingId = this.nextId("FC");
+      const now = this.now();
+      const charges: Charge[] = billed.map((l) => deepFreeze({ id: this.nextId("C"), kind: "fund" as const, fundId: input.fundId, unit: l.unit, amountMinor: l.amountMinor, dueDate: input.dueDate, label: input.label, reference: postingId, createdAt: now }));
+      this.commitJournals([{ eventKey: `fund:${postingId}`, memo: `Fund contributions ${input.fundId}`, source: { type: "charge", id: postingId }, lines: [...billed.map((l) => ({ account: `ar:${l.unit}`, debit: l.amountMinor, credit: 0 })), { account: `fund:${input.fundId}`, debit: 0, credit: total }] }]);
+      this.s.charges.push(...charges);
+      this.log(userId, "fund.contributions", "ok", input.fundId, { totalMinor: total, charges: charges.length });
+      this.changed();
+      return charges.map((c) => c.id);
+    });
+  }
+  /** Moves restricted money between funds (approval is checked by the funds module). */
+  postFundTransfer(userId: string, input: { from: string; to: string; amountMinor: number; reason: string; key: string }): string {
+    this.need(userId, "fund:manage", input.from);
+    return this.idem("fundxfer", input.key, input, () => {
+      assertMinor(input.amountMinor, "transfer", 1);
+      if (input.from === input.to) throw new DomainError("INVALID_TRANSFER", "source and target must differ");
+      if (this.balanceOf(`fund:${input.from}`, "credit") < input.amountMinor) throw new DomainError("INSUFFICIENT_FUND", "the source fund balance is too low");
+      const [jid] = this.commitJournals([{ eventKey: `fundxfer:${input.key}`, memo: `Interfund transfer: ${input.reason}`, source: { type: "charge", id: input.key }, lines: [{ account: `fund:${input.from}`, debit: input.amountMinor, credit: 0 }, { account: `fund:${input.to}`, debit: 0, credit: input.amountMinor }] }]);
+      this.log(userId, "fund.transfer", "ok", input.from, { to: input.to, amountMinor: input.amountMinor });
+      this.changed();
+      return jid as string;
+    });
+  }
+  /** Restricted spending: reduces the fund and creates a supplier liability. */
+  postFundSpend(userId: string, input: { fundId: string; amountMinor: number; purpose: string; evidence: string; key: string }): string {
+    this.need(userId, "fund:manage", input.fundId);
+    return this.idem("fundspend", input.key, input, () => {
+      assertMinor(input.amountMinor, "spend", 1);
+      if (!input.evidence.trim()) throw new DomainError("EVIDENCE_REQUIRED", "spending from a fund needs evidence");
+      if (this.balanceOf(`fund:${input.fundId}`, "credit") < input.amountMinor) throw new DomainError("INSUFFICIENT_FUND", "the fund balance is too low");
+      const [jid] = this.commitJournals([{ eventKey: `fundspend:${input.key}`, memo: `Fund spend: ${input.purpose}`, source: { type: "charge", id: input.key }, lines: [{ account: `fund:${input.fundId}`, debit: input.amountMinor, credit: 0 }, { account: "payable:supplier", debit: 0, credit: input.amountMinor }] }]);
+      this.log(userId, "fund.spend", "ok", input.fundId, { amountMinor: input.amountMinor });
+      this.changed();
+      return jid as string;
+    });
+  }
+  fundBalance(fundId: string): number {
+    return this.balanceOf(`fund:${fundId}`, "credit");
+  }
+  accountBalance(account: string, normal: "debit" | "credit"): number {
+    return this.balanceOf(account, normal);
+  }
+  /** Pays back unused credit to a unit. */
+  refundCredit(userId: string, input: { unit: string; amountMinor: number; method: "bank" | "cash"; reason: string; key: string }): string {
+    this.need(userId, "refund:issue", input.unit);
+    return this.idem("refund", input.key, input, () => {
+      this.requireUnit(input.unit);
+      assertMinor(input.amountMinor, "refund", 1);
+      if (!input.reason.trim()) throw new DomainError("REASON_REQUIRED", "a reason is required");
+      if (this.balanceOf(`credit:${input.unit}`, "credit") < input.amountMinor) throw new DomainError("INSUFFICIENT_CREDIT", "refund exceeds the unit's credit");
+      const id = this.nextId("RF");
+      const [jid] = this.commitJournals([{ eventKey: `refund:${id}`, memo: `Refund ${input.reason}`, source: { type: "payment", id }, lines: [{ account: `credit:${input.unit}`, debit: input.amountMinor, credit: 0 }, { account: input.method, debit: 0, credit: input.amountMinor }] }]);
+      this.s.refunds.push(deepFreeze({ id, unit: input.unit, amountMinor: input.amountMinor, method: input.method, date: this.today(), reason: input.reason, by: userId, journalId: jid as string }));
+      this.log(userId, "refund.issue", "ok", id, { amountMinor: input.amountMinor });
+      this.changed();
+      return id;
+    });
+  }
+  /** Provider settlement moves money from the provider clearing account to the bank. */
+  postSettlement(userId: string, input: { amountMinor: number; date: IsoDate; reference: string; key: string }): string {
+    this.need(userId, "bank:reconcile", input.reference);
+    return this.idem("settle", input.key, input, () => {
+      assertMinor(input.amountMinor, "settlement", 1);
+      if (this.balanceOf("provider:clearing", "debit") < input.amountMinor) throw new DomainError("SETTLEMENT_EXCEEDS_CLEARING", "settlement exceeds confirmed provider payments");
+      const id = this.nextId("ST");
+      const [jid] = this.commitJournals([{ eventKey: `settle:${id}`, memo: `Provider settlement ${input.reference}`, source: { type: "payment", id }, lines: [{ account: "bank", debit: input.amountMinor, credit: 0 }, { account: "provider:clearing", debit: 0, credit: input.amountMinor }] }]);
+      this.s.settlements.push(deepFreeze({ id, amountMinor: input.amountMinor, date: input.date, reference: input.reference, journalId: jid as string }));
+      this.log(userId, "provider.settlement", "ok", id, { amountMinor: input.amountMinor });
+      this.changed();
+      return id;
+    });
+  }
+  /** Read-only lists for modules and reports. */
+  allCharges(userId: string) {
+    this.need(userId, "ledger:read", "charges");
+    const paid = this.paidMap();
+    const rev = this.reversedCharges();
+    return clone(this.s.charges.map((c) => ({ ...c, status: this.statusOf(c, paid, rev), outstandingMinor: this.outstandingOf(c, paid, rev) })));
+  }
+  allPayments(userId: string) {
+    this.need(userId, "ledger:read", "payments");
+    const rev = this.reversedPayments();
+    return clone(this.s.payments.map((p) => ({ ...p, reversed: rev.has(p.id) })));
   }
   private requireUnit(code: string): Unit {
     const u = this.s.units.find((x) => x.code === code);
@@ -331,10 +497,12 @@ export class Book {
     const known = (u: string) => this.s.units.some((x) => x.code === u);
     if (r.participants && (!r.participants.length || !r.participants.every(known))) throw new DomainError("INVALID_PARTICIPANTS", "participants must be known units");
     if (!r.exclusions.every((e) => known(e.unit) && e.reason.trim())) throw new DomainError("INVALID_EXCLUSION", "each exclusion needs a known unit and a reason");
-    const methods = r.split.kind === "single" ? [r.split.method] : r.split.components.map((c) => c.method);
+    const methods = r.split.kind === "single" ? [r.split.method] : r.split.kind === "mixed" ? r.split.components.map((c) => c.method) : r.split.kind === "fixedPlusRemainder" ? [r.split.remainder] : [];
+    if (r.split.kind === "fixedPlusRemainder" && !(Number.isSafeInteger(r.split.fixedPerUnitMinor) && r.split.fixedPerUnitMinor >= 0)) throw new DomainError("INVALID_SPLIT", "fixed amount must be a non-negative integer of cents");
     if (r.split.kind === "mixed" && (!r.split.components.length || !r.split.components.every((c) => Number.isSafeInteger(c.parts) && c.parts > 0))) throw new DomainError("INVALID_SPLIT", "mixed parts must be positive integers");
     for (const m of methods) {
-      if (m.kind === "weighted" && !this.s.units.every((u) => Number.isSafeInteger(u.weights[m.weight]) && (u.weights[m.weight] as number) >= 0)) {
+      // Weights named "measured:*" come with each expense (consumption, usage days), not from the unit register.
+      if (m.kind === "weighted" && !m.weight.startsWith("measured:") && !this.s.units.every((u) => Number.isSafeInteger(u.weights[m.weight]) && (u.weights[m.weight] as number) >= 0)) {
         throw new DomainError("MISSING_WEIGHT", `every unit needs a non-negative integer "${m.weight}" weight`);
       }
     }
@@ -423,7 +591,7 @@ export class Book {
     this.changed();
     return clone(made);
   }
-  draftExpense(userId: string, input: { serviceId: string; month: Month; amountMinor: number; description: string; evidence: string; date: IsoDate }): Expense {
+  draftExpense(userId: string, input: { serviceId: string; month: Month; amountMinor: number; description: string; evidence: string; date: IsoDate; kind?: "exceptional" | "seasonal"; measured?: Record<string, Record<string, number>>; explicitAmounts?: Record<string, number>; supplier?: string; invoiceRef?: string }): Expense {
     this.need(userId, "expense:draft", input.serviceId);
     this.requireOpenMonth(input.month);
     assertMinor(input.amountMinor, "amount", 1);
@@ -432,7 +600,13 @@ export class Book {
     const svc = this.s.services.find((s) => s.id === input.serviceId);
     if (!svc) throw new DomainError("NOT_FOUND", "service not found");
     if (!svc.enabled) throw new DomainError("SERVICE_DISABLED", "this service is disabled; no new charges without an approved rule");
-    const e: Expense = { id: this.nextId("E"), serviceId: input.serviceId, period: input.month, kind: "exceptional", amountMinor: input.amountMinor, description: input.description, evidence: input.evidence, date: input.date, status: "draft", key: `exc:${this.s.counters["E"] ?? 0}` };
+    for (const vec of Object.values(input.measured ?? {})) for (const [u, v] of Object.entries(vec)) { this.requireUnit(u); if (!Number.isSafeInteger(v) || v < 0) throw new DomainError("INVALID_MEASUREMENT", "measurements must be non-negative integers"); }
+    if (input.explicitAmounts) { for (const [u, v] of Object.entries(input.explicitAmounts)) { this.requireUnit(u); assertMinor(v, "unit amount"); } if (sum(Object.values(input.explicitAmounts)) !== input.amountMinor) throw new DomainError("EXPLICIT_SUM_MISMATCH", "unit amounts must add up to the expense"); }
+    const e: Expense = {
+      id: this.nextId("E"), serviceId: input.serviceId, period: input.month, kind: input.kind ?? "exceptional", amountMinor: input.amountMinor, description: input.description, evidence: input.evidence, date: input.date, status: "draft", key: `exc:${this.s.counters["E"] ?? 0}`,
+      ...(input.measured ? { measured: clone(input.measured) } : {}), ...(input.explicitAmounts ? { explicitAmounts: { ...input.explicitAmounts } } : {}),
+      ...(input.supplier ? { supplier: input.supplier } : {}), ...(input.invoiceRef ? { invoiceRef: input.invoiceRef } : {}),
+    };
     this.s.expenses.push(e);
     this.log(userId, "expense.draft", "ok", e.id, { amountMinor: e.amountMinor });
     this.changed();
@@ -470,7 +644,8 @@ export class Book {
       const rule = this.ruleAt(svc, start);
       if (!rule) throw new DomainError("NO_RULE", "no approved rule is effective for this period");
       const alloc = allocateForPeriod({
-        amountMinor: e.amountMinor, units: this.s.units, terms: this.s.managerTerms, start, endExclusive: end,
+        amountMinor: e.amountMinor, terms: this.s.managerTerms, start, endExclusive: end, explicitAmounts: e.explicitAmounts,
+        units: e.measured ? this.s.units.map((u) => ({ ...u, weights: { ...u.weights, ...Object.fromEntries(Object.entries(e.measured ?? {}).map(([k, v]) => [`measured:${k}`, v[u.code] ?? 0])) } })) : this.s.units,
         rotationOffset: rule.rotateRemainder ? monthsBetween(monthOf(rule.effectiveFrom), month) : 0,
         rule: { split: rule.split, denominator: rule.denominator, participants: rule.participants, exclusions: rule.exclusions, excludeManagerUnits: rule.excludeManagerUnits, midPeriod: rule.midPeriod },
       });
@@ -493,6 +668,7 @@ export class Book {
   publishPeriod(userId: string, month: Month, token: string, key: string, dueDate?: IsoDate): { month: Month; chargeIds: string[]; journalIds: string[]; token: string } {
     this.need(userId, "period:publish", month);
     return this.idem("publish", key, { month, token, dueDate }, () => {
+      if (this.s.closedThrough && month <= this.s.closedThrough) throw new DomainError("PERIOD_CLOSED", "this month is closed");
       if (this.s.periods.some((p) => p.month === month)) throw new DomainError("PERIOD_ALREADY_PUBLISHED", "a period can be published only once; correct it with a reversal or adjustment");
       const pv = this.computePreview(month, dueDate);
       if (pv.token !== token) throw new DomainError("STALE_PREVIEW", "the data changed since the preview; preview again");
@@ -569,9 +745,10 @@ export class Book {
       if (!reason.trim()) throw new DomainError("REASON_REQUIRED", "a reason is required");
       if (this.reversedCharges().has(chargeId)) throw new DomainError("ALREADY_REVERSED", "charge already reversed");
       if ((this.paidMap().get(chargeId) ?? 0) > 0) throw new DomainError("CHARGE_HAS_PAYMENTS", "reverse the payments applied to this charge first");
-      const originalKey = c.kind === "expense" ? `expense:${c.expenseId}:charges` : `charge:${c.id}`;
+      const originalKey = c.kind === "expense" ? `expense:${c.expenseId}:charges` : c.kind === "fund" ? `fund:${c.reference}` : `charge:${c.id}`;
+      const creditSide = c.kind === "fund" ? `fund:${c.fundId}` : c.kind === "opening" ? "equity:opening" : "revenue:contributions";
       const orig = this.journalByKey(originalKey);
-      const [jid] = this.commitJournals([{ eventKey: `reverse:charge:${c.id}`, memo: `Reversal of charge ${c.id}: ${reason}`, source: { type: "reversal", id: c.id }, reverses: orig.id, lines: [{ account: "revenue:contributions", debit: c.amountMinor, credit: 0 }, { account: `ar:${c.unit}`, debit: 0, credit: c.amountMinor }] }]);
+      const [jid] = this.commitJournals([{ eventKey: `reverse:charge:${c.id}`, memo: `Reversal of charge ${c.id}: ${reason}`, source: { type: "reversal", id: c.id }, reverses: orig.id, lines: [{ account: creditSide, debit: c.amountMinor, credit: 0 }, { account: `ar:${c.unit}`, debit: 0, credit: c.amountMinor }] }]);
       const r: Reversal = deepFreeze({ id: this.nextId("X"), kind: "charge", targetId: c.id, reason, by: userId, at: this.now(), journalIds: [jid as string] });
       this.s.reversals.push(r);
       this.log(userId, "charge.reverse", "ok", c.id);
@@ -600,7 +777,7 @@ export class Book {
     this.s.receipts.push(receipt);
     return { payment, receipt };
   }
-  recordPayment(userId: string, input: { unit: string; amountMinor: number; date: IsoDate; method: "bank" | "cash"; reference: string; targetChargeIds?: string[]; key: string }): { payment: Payment; receipt: Receipt } {
+  recordPayment(userId: string, input: { unit: string; amountMinor: number; date: IsoDate; method: "bank" | "cash" | "provider"; reference: string; targetChargeIds?: string[]; providerTxId?: string; key: string }): { payment: Payment; receipt: Receipt } {
     this.need(userId, "payment:record", input.unit);
     return this.idem("pay", input.key, { ...input, key: undefined }, () => {
       this.requireUnit(input.unit);
@@ -608,14 +785,16 @@ export class Book {
       assertIsoDate(input.date, "payment date");
       if (input.date > this.today()) throw new DomainError("FUTURE_DATE", "payment date cannot be in the future");
       if (!input.reference.trim()) throw new DomainError("REFERENCE_REQUIRED", "a payment reference or evidence note is required");
-      if (input.method !== "bank" && input.method !== "cash") throw new DomainError("INVALID_METHOD", "unknown payment method");
+      if (input.method !== "bank" && input.method !== "cash" && input.method !== "provider") throw new DomainError("INVALID_METHOD", "unknown payment method");
+      if (input.method === "provider" && !input.providerTxId) throw new DomainError("PROVIDER_TX_REQUIRED", "provider payments need a provider transaction id");
+      this.requireOpenDate(input.date);
       const open = this.openCharges(input.unit);
       const { applied, unapplied } = paymentAllocate(input.amountMinor, open, input.targetChargeIds ?? null);
       const appliedTotal = sum(Object.values(applied));
-      const lines: JournalLine[] = [{ account: input.method, debit: input.amountMinor, credit: 0 }];
+      const lines: JournalLine[] = [{ account: input.method === "provider" ? "provider:clearing" : input.method, debit: input.amountMinor, credit: 0 }];
       if (appliedTotal > 0) lines.push({ account: `ar:${input.unit}`, debit: 0, credit: appliedTotal });
       if (unapplied > 0) lines.push({ account: `credit:${input.unit}`, debit: 0, credit: unapplied });
-      const r = this.issue(userId, { unit: input.unit, amountMinor: input.amountMinor, date: input.date, method: input.method, reference: input.reference }, applied, unapplied, lines);
+      const r = this.issue(userId, { unit: input.unit, amountMinor: input.amountMinor, date: input.date, method: input.method, reference: input.reference, ...(input.providerTxId ? { providerTxId: input.providerTxId } : {}) }, applied, unapplied, lines);
       this.log(userId, "payment.record", "ok", r.payment.id, { amountMinor: input.amountMinor });
       this.changed();
       return r;
@@ -753,12 +932,15 @@ export class Book {
       if (ar !== derived) problems.push(`AR mismatch ${u.code}: ledger ${ar} vs derived ${derived}`);
       const credit = this.balanceOf(`credit:${u.code}`, "credit");
       const live = this.s.payments.filter((p) => p.unit === u.code && !revP.has(p.id));
-      const dCredit = sum(live.filter((p) => p.method !== "credit").map((p) => p.unappliedMinor)) - sum(live.filter((p) => p.method === "credit").map((p) => p.amountMinor));
+      const dCredit = sum(live.filter((p) => p.method !== "credit").map((p) => p.unappliedMinor)) - sum(live.filter((p) => p.method === "credit").map((p) => p.amountMinor)) - sum(this.s.refunds.filter((r) => r.unit === u.code).map((r) => r.amountMinor));
       if (credit !== dCredit) problems.push(`credit mismatch ${u.code}: ledger ${credit} vs derived ${dCredit}`);
     }
+    const clearing = this.balanceOf("provider:clearing", "debit");
+    const dClearing = sum(this.s.payments.filter((p) => p.method === "provider" && !revP.has(p.id)).map((p) => p.amountMinor)) - sum(this.s.settlements.map((x) => x.amountMinor));
+    if (clearing !== dClearing) problems.push(`provider clearing mismatch: ledger ${clearing} vs derived ${dClearing}`);
     for (const acc of ["bank", "cash"] as const) {
       const l = this.balanceOf(acc, "debit");
-      const d = sum(this.s.payments.filter((p) => p.method === acc && !revP.has(p.id)).map((p) => p.amountMinor));
+      const d = sum(this.s.payments.filter((p) => p.method === acc && !revP.has(p.id)).map((p) => p.amountMinor)) - sum(this.s.refunds.filter((r) => r.method === acc).map((r) => r.amountMinor)) + (acc === "bank" ? sum(this.s.settlements.map((x) => x.amountMinor)) : 0);
       if (l !== d) problems.push(`${acc} mismatch: ledger ${l} vs payments ${d}`);
     }
     return { ok: problems.length === 0, problems };

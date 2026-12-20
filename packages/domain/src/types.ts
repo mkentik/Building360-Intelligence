@@ -55,7 +55,7 @@ export interface Expense {
   id: string;
   serviceId: string;
   period: Month;
-  kind: "recurring" | "exceptional";
+  kind: "recurring" | "exceptional" | "seasonal";
   amountMinor: number;
   description: string;
   evidence: string;
@@ -63,6 +63,13 @@ export interface Expense {
   recurringId?: string;
   status: "draft" | "published";
   key: string;
+  /** Measured weight vectors for this expense only, e.g. { consumption: { U1: 120, ... } }. */
+  measured?: Record<string, Record<string, number>>;
+  /** Per-unit amounts for an explicit split. */
+  explicitAmounts?: Record<string, number>;
+  /** Supplier invoice metadata (M07-03). */
+  supplier?: string;
+  invoiceRef?: string;
 }
 export interface ExemptionRecord {
   expenseId: string;
@@ -82,7 +89,10 @@ export interface Period {
 }
 export interface Charge {
   id: string;
-  kind: "expense" | "opening" | "adjustment";
+  kind: "expense" | "opening" | "adjustment" | "fund";
+  fundId?: string;
+  /** Who is responsible for paying (owner or tenant), from the service. */
+  payer?: "owner" | "tenant";
   periodMonth?: Month;
   expenseId?: string;
   serviceId?: string;
@@ -104,7 +114,9 @@ export interface Payment {
   unit: string;
   amountMinor: number;
   date: IsoDate;
-  method: "bank" | "cash" | "credit";
+  method: "bank" | "cash" | "credit" | "provider";
+  /** Payment provider transaction id (sandbox/mock only). */
+  providerTxId?: string;
   reference: string;
   recordedBy: string;
   recordedAt: string;
@@ -183,7 +195,15 @@ export interface BookState {
   audit: AuditEntry[];
   idem: Record<string, { request: string; response: string }>;
   counters: Record<string, number>;
+  /** Last month closed for postings. Nothing dated in or before it may be posted. */
+  closedThrough?: Month;
+  refunds: Refund[];
+  settlements: Settlement[];
+  /** State of feature modules (funds, rotation, community, ...). Plain JSON, owned by each module. */
+  ext: Record<string, unknown>;
 }
+export interface Refund { id: string; unit: string; amountMinor: number; method: "bank" | "cash"; date: IsoDate; reason: string; by: string; journalId: string }
+export interface Settlement { id: string; amountMinor: number; date: IsoDate; reference: string; journalId: string }
 
 /* ---- read models ---- */
 export type ChargeStatus = "open" | "partial" | "paid" | "reversed";
