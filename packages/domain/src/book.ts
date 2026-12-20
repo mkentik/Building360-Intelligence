@@ -175,13 +175,13 @@ export class Book {
     }
   }
   private needRead(userId: string, kind: "statement" | "receipt", unit: string) {
-    if (this.can(userId, `${kind}:read:any`) || this.can(userId, `${kind}:read:own`, unit)) return;
+    if (this.systemDepth > 0 || this.can(userId, `${kind}:read:any`) || this.can(userId, `${kind}:read:own`, unit)) return;
     this.log(userId, `${kind}:read`, "denied", unit);
     this.changed();
     throw new PermissionDenied(`${kind}:read`);
   }
   private needAny(userId: string, actions: Action[]) {
-    if (actions.some((a) => this.can(userId, a))) return;
+    if (this.systemDepth > 0 || actions.some((a) => this.can(userId, a))) return;
     this.log(userId, actions[0] as string, "denied");
     this.changed();
     throw new PermissionDenied(actions[0] as string);
@@ -731,7 +731,7 @@ export class Book {
           eventKey: `expense:${x.expenseId}:charges`, memo: `Charge units for expense ${x.expenseId}`, source: { type: "expense", id: x.expenseId },
           lines: [...billed.map((l) => ({ account: `ar:${l.unit}`, debit: l.amountMinor, credit: 0 })), { account: "revenue:contributions", debit: 0, credit: sum(billed.map((l) => l.amountMinor)) }],
         });
-        for (const l of billed) chargeDrafts.push({ kind: "expense", periodMonth: month, expenseId: x.expenseId, serviceId: svc.id, unit: l.unit, amountMinor: l.amountMinor, dueDate: pv.dueDate, label: svc.labels, ruleVersionId: x.ruleVersionId, roundingAdjustmentMinor: l.roundingAdjustmentMinor, createdAt: now });
+        for (const l of billed) chargeDrafts.push({ kind: "expense", periodMonth: month, expenseId: x.expenseId, serviceId: svc.id, payer: svc.payer, unit: l.unit, amountMinor: l.amountMinor, dueDate: pv.dueDate, label: svc.labels, ruleVersionId: x.ruleVersionId, roundingAdjustmentMinor: l.roundingAdjustmentMinor, createdAt: now });
       }
       const journalIds = this.commitJournals(journals);
       const charges: Charge[] = chargeDrafts.map((c) => deepFreeze({ ...c, id: this.nextId("C") }));
