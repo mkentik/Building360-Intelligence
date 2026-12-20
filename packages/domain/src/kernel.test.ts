@@ -120,6 +120,33 @@ describe("kernel API for modules", () => {
     expect(JSON.stringify(book.snapshot())).toBe(before);
     expect(book.payments("treas", "U1")).toHaveLength(0);
   });
+  it("listeners (the saving store) see only committed state: once after the whole transaction, never after a rollback", () => {
+    const { book } = makeBook();
+    const seen: string[] = [];
+    book.subscribe(() => { seen.push(book.ext<{ status: string }>("demo", () => ({ status: "new" })).status); });
+    book.transaction(() => {
+      book.recordPayment("treas", { unit: "U1", amountMinor: 100, date: "2027-02-01", method: "cash", reference: "t", key: "t1" });
+      book.ext<{ status: string }>("demo", () => ({ status: "new" })).status = "done"; // changed after the payment notified
+    });
+    expect(seen).toEqual(["done"]);
+    expect(() => book.transaction(() => {
+      book.recordPayment("treas", { unit: "U1", amountMinor: 100, date: "2027-02-01", method: "cash", reference: "t", key: "t2" });
+      throw new DomainError("TEST", "boom");
+    })).toThrow("boom");
+    expect(seen).toEqual(["done"]);
+    book.recordPayment("treas", { unit: "U1", amountMinor: 100, date: "2027-02-01", method: "cash", reference: "t", key: "t3" });
+    expect(seen).toHaveLength(2);
+  });
+  it("a restored book (after a page reload) still accepts new postings; stored records stay frozen", () => {
+    const { book, clock } = makeBook();
+    book.recordPayment("treas", { unit: "U1", amountMinor: 100, date: "2027-02-01", method: "cash", reference: "a", key: "r1" });
+    const r = Book.restore(book.snapshot(), () => clock.now);
+    r.recordPayment("treas", { unit: "U2", amountMinor: 200, date: "2027-02-01", method: "cash", reference: "b", key: "r2" });
+    expect(r.payments("treas", "U2")).toHaveLength(1);
+    expect(Object.isFrozen(r.snapshot().payments)).toBe(false);
+    expect(() => { (r as unknown as { s: { payments: { amountMinor: number }[] } }).s.payments[0]!.amountMinor = 1; }).toThrow(TypeError);
+    expect(r.reconcile("aud").ok).toBe(true);
+  });
   it("module state is part of snapshot and restore", () => {
     const { book, clock } = makeBook();
     book.ext<{ items: string[] }>("notes", () => ({ items: [] })).items.push("a");

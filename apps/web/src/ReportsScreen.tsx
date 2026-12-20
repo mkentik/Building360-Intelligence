@@ -147,7 +147,7 @@ function Provider({ c }: { c: Ctx }) {
         </div>
       )}
       {intents.length > 0 && <Table head={[c.t.unit, c.t.amount, c.t.rfRef, c.t.status, ""]} rows={intents.map((i) => [
-        i.unit, eur(c, i.amountMinor), <code key="rf">{i.rf}</code>, i.status,
+        i.unit, eur(c, i.amountMinor), <code key="rf">{i.rf}</code>, <Pill key="st" text={c.t[`ps_${i.status}` as "ps_created"]} tone={i.status === "succeeded" ? "ok" : i.status === "failed" ? "bad" : "neutral"} />,
         i.status === "created" ? <button key="s" type="button" onClick={() => run(() => simulate(i.id, i.amountMinor))}>{c.t.simulateWebhook}</button> : "",
       ])} />}
     </>

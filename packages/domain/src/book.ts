@@ -20,6 +20,10 @@ function deepFreeze<T>(o: T): T {
   }
   return o;
 }
+/** Freezes every stored financial record (append-only history) but keeps the lists appendable. */
+function freezeRecords(s: BookState) {
+  for (const k of ["charges", "payments", "receipts", "reversals", "journals", "audit"] as const) for (const r of s[k] as unknown[]) deepFreeze(r);
+}
 export function canonical(v: unknown): string {
   if (v === null || typeof v !== "object") return JSON.stringify(v) ?? "null";
   if (Array.isArray(v)) return `[${v.map(canonical).join(",")}]`;
@@ -104,7 +108,7 @@ export class Book {
   static restore(state: BookState, clock: Clock): Book {
     const c = clone(state);
     const b = new Book({ ...c, refunds: c.refunds ?? [], settlements: c.settlements ?? [], ext: c.ext ?? {} }, clock);
-    for (const k of ["charges", "payments", "receipts", "reversals", "journals", "audit"] as const) deepFreeze(b.s[k]);
+    freezeRecords(b.s);
     const bad = b.integrityProblems();
     if (bad.length) throw new DomainError("INTEGRITY_FAILED", `stored history failed verification: ${bad[0]}`);
     return b;
@@ -116,7 +120,11 @@ export class Book {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
   }
+  private txDepth = 0;
+  private pendingChange = false;
+  /** Listeners (for example a store that saves) run only for committed state: inside a transaction the call waits for its end. */
   private changed() {
+    if (this.txDepth > 0) { this.pendingChange = true; return; }
     for (const l of this.listeners) l();
   }
   private now(): string {
@@ -231,13 +239,21 @@ export class Book {
   /** All-or-nothing: on any error the whole state returns to what it was before. */
   transaction<T>(fn: () => T): T {
     const before = clone(this.s);
+    const pendingBefore = this.pendingChange;
+    this.txDepth += 1;
+    let result: T;
     try {
-      return fn();
+      result = fn();
     } catch (e) {
       this.s = before;
-      for (const k of ["charges", "payments", "receipts", "reversals", "journals", "audit"] as const) deepFreeze(this.s[k]);
+      freezeRecords(this.s);
+      this.pendingChange = pendingBefore; // a rolled-back change is never announced
+      this.txDepth -= 1;
       throw e;
     }
+    this.txDepth -= 1;
+    if (this.txDepth === 0 && this.pendingChange) { this.pendingChange = false; this.changed(); }
+    return result;
   }
   /** Runs fn with permission checks skipped. Only for modules that already authorized the caller. */
   asSystem<T>(fn: () => T): T {

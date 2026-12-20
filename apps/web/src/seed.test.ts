@@ -39,6 +39,22 @@ describe("demo store persistence (local only)", () => {
     s1.book().recordPayment("treas", { unit: "U3", amountMinor: 500, date: "2027-02-09", method: "cash", reference: "x", key: "persist-1" });
     const s2 = createDemoStore(m);
     expect(s2.book().payments("mgr", "U3")).toHaveLength(1);
+    // After a reload the restored book must still accept postings (regression: restored lists were frozen).
+    s2.book().recordPayment("treas", { unit: "U3", amountMinor: 300, date: "2027-02-09", method: "cash", reference: "y", key: "persist-2" });
+    s2.mods().treasury.createIntent("treas", "U2", 700);
+    expect(createDemoStore(m).book().payments("mgr", "U3")).toHaveLength(2);
+  });
+  it("saves module changes made inside a transaction after the transaction, not halfway", () => {
+    const m = memory();
+    const s1 = createDemoStore(m);
+    const t = s1.mods().treasury;
+    const i = t.createIntent("treas", "U2", 700);
+    const nowS = Date.parse("2027-02-10T09:00:00Z") / 1000;
+    const body = JSON.stringify({ id: "evt_x", type: "payment.succeeded", intentId: i.id, providerTxId: "sandbox_x", amountMinor: 700 });
+    t.handleWebhook(body, t.signWebhook(body, nowS), nowS);
+    const s2 = createDemoStore(m);
+    expect(s2.mods().treasury.intents("treas").find((x) => x.id === i.id)?.status).toBe("succeeded");
+    expect(s2.book().payments("mgr", "U2").some((p) => p.amountMinor === 700)).toBe(true);
   });
   it("fails closed on tampered stored history and falls back to the seed", () => {
     const m = memory();

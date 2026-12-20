@@ -21,7 +21,7 @@ export function RotationScreen({ c }: { c: Ctx }) {
       <h1 id="h-rot">{c.t.rotationTitle}</h1>
       <Feedback t={c.t} error={error} ok={ok} />
       <p className="note">{c.t.authorityNote}</p>
-      <dl className="sums">
+      <dl className="sums wide">
         <dt>{c.t.currentTerm}</dt><dd>{cur ? `${cur.unit ?? cur.holder} (${cur.from})` : "-"}</dd>
         <dt>{c.t.termMonths}</dt><dd>{v.policy.termMonths}</dd>
         <dt>{c.t.sequence}</dt><dd>{v.policy.sequence.join(" → ")}</dd>

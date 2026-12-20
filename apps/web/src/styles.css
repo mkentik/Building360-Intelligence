@@ -88,10 +88,11 @@ progress { width:100%; height:12px; accent-color:var(--accent); }
 .okmsg { background:var(--ok-bg); color:var(--ok-fg); border:1px solid var(--ok-line); padding:8px 12px; border-radius:8px; }
 .confirm { border:2px solid var(--accent); border-radius:10px; padding:8px 12px; margin:8px 0; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
 .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:4px; }
+.sums.wide { max-width:none; grid-template-columns:max-content 1fr; } .sums.wide dd { text-align:start; }
 .sums { display:grid; grid-template-columns:1fr auto; gap:4px 16px; max-width:420px; } .sums dd { margin:0; text-align:end; font-variant-numeric:tabular-nums; }
 .tablewrap { overflow-x:auto; border:1px solid var(--line); border-radius:10px; background:var(--surface); }
 table { border-collapse:collapse; width:100%; } th, td { border-bottom:1px solid var(--line); padding:6px 10px; text-align:start; font-variant-numeric:tabular-nums; vertical-align:top; }
-th { background:var(--surface-2); font-weight:600; } tr:last-child td { border-bottom:0; }
+th, thead td { background:var(--surface-2); font-weight:600; } tr:last-child td { border-bottom:0; }
 fieldset { border:1px solid var(--line); border-radius:10px; margin:8px 0; }
 /* Status markers. Text always carries the meaning; colour only supports it. */
 .tag { display:inline-block; font-size:.75rem; font-weight:700; letter-spacing:.02em; text-transform:uppercase; padding:2px 8px; border-radius:999px; border:1px solid; margin-inline-start:6px; vertical-align:middle; }

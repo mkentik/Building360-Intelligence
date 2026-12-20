@@ -40,7 +40,7 @@ describe("RC1 shell: workspaces, themes, modes, adaptive navigation", () => {
   });
   it("hides modules the building does not have and says so to the manager", () => {
     setup();
-    expect(screen.getByText(/Hidden because the building has none: .*elevator.*heating.*pool/)).toBeInTheDocument();
+    expect(screen.getByText(/Hidden because they are not active in this building: .*elevator.*heating.*pool/)).toBeInTheDocument();
     // Rotation is a house-complex feature; Energy shows because outdoor lighting has a meter.
     expect(screen.getByRole("button", { name: "Manager rotation" })).toBeInTheDocument();
   });
