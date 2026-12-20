@@ -1,10 +1,16 @@
-import { useId, useState, type ReactNode } from "react";
+import { Component, useEffect, useId, useState, type ReactNode } from "react";
 import type { Action, Book, Labels } from "@b360/domain";
 import type { Locale, Messages } from "./i18n";
 import { fmt } from "./i18n";
 import { formatMinor } from "./money";
+import type { DemoStore } from "./store";
+import type { Mods } from "./workspaces";
 
-export interface Ctx { book: Book; userId: string; can: (a: Action) => boolean; ownUnit: string | undefined; t: Messages; il: string; locale: Locale }
+export interface Ctx {
+  book: Book; userId: string; can: (a: Action) => boolean; ownUnit: string | undefined; t: Messages; il: string; locale: Locale;
+  /** RC1: module views over the active building, the store, and the UI density mode. */
+  mods: Mods; store: DemoStore; mode: "simple" | "pro";
+}
 export const MONTHS = ["2027-01", "2027-02", "2027-03", "2027-04", "2027-05", "2027-06"] as const;
 export const eur = (c: Ctx, minor: number) => formatMinor(minor, c.il);
 export const lbl = (c: Ctx, l: Labels) => l[c.locale];
@@ -46,3 +52,65 @@ export function UnitSelect({ c, value, onChange, units }: { c: Ctx; value: strin
 }
 export const exemptText = (c: Ctx, e: { code: "manager" | "custom"; reason: string }) =>
   e.code === "manager" ? fmt(c.t.exemptManager, { id: e.reason.replace("manager term ", "") }) : e.reason;
+
+/** Label for non-authoritative output (Simulated, Rule-based, Estimate). */
+export function Tag({ c, label }: { c: Ctx; label: "Simulated" | "Rule-based" | "Estimate" | string }) {
+  const text = label === "Simulated" ? c.t.simulated : label === "Rule-based" ? c.t.ruleBased : label.startsWith("Estimate") ? c.t.estimate : label;
+  return <span className={`tag tag-${label === "Simulated" ? "sim" : "info"}`}>{text}</span>;
+}
+export function Empty({ c, text }: { c: Ctx; text?: string }) {
+  return <p className="empty">{text ?? c.t.empty}</p>;
+}
+export function Pill({ text, tone = "neutral" }: { text: string; tone?: "neutral" | "ok" | "warn" | "bad" }) {
+  return <span className={`pill pill-${tone}`}>{text}</span>;
+}
+export function Money({ c, minor }: { c: Ctx; minor: number }) {
+  return <span className="num">{eur(c, minor)}</span>;
+}
+export function Table({ head, rows, caption }: { head: ReactNode[]; rows: ReactNode[][]; caption?: string }) {
+  return (
+    <div className="tablewrap">
+      <table>
+        {caption && <caption>{caption}</caption>}
+        {/* An empty header (an actions column) is a td: an empty th is an accessibility error. */}
+        <thead><tr>{head.map((h, i) => (h === "" ? <td key={i} /> : <th key={i} scope="col">{h}</th>))}</tr></thead>
+        <tbody>{rows.map((r, i) => <tr key={i}>{r.map((x, j) => <td key={j}>{x}</td>)}</tr>)}</tbody>
+      </table>
+    </div>
+  );
+}
+export function TextField({ label, value, onChange, type = "text", ...rest }: { label: string; value: string; onChange: (v: string) => void; type?: string; inputMode?: "decimal" | "numeric" | "text"; placeholder?: string }) {
+  return <Field label={label}>{(id) => <input id={id} type={type} value={value} onChange={(e) => onChange(e.target.value)} {...rest} />}</Field>;
+}
+export function Select({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) {
+  return <Field label={label}>{(id) => <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>{options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>}</Field>;
+}
+/** Draft text kept in this device's storage so it survives reloads and offline periods. */
+export function useDraft(key: string): [string, (v: string) => void] {
+  const k = `b360-draft-${key}`;
+  const read = (key: string) => { try { return localStorage.getItem(key) ?? ""; } catch { return ""; } };
+  // State is tagged with its key, so a key change reads the stored draft for the new key during render.
+  const [st, setSt] = useState(() => ({ k, v: read(k) }));
+  const v = st.k === k ? st.v : read(k);
+  const set = (x: string) => { setSt({ k, v: x }); try { if (x) localStorage.setItem(k, x); else localStorage.removeItem(k); } catch { /* storage blocked */ } };
+  return [v, set];
+}
+export function useOnline(): boolean {
+  const [on, setOn] = useState(typeof navigator === "undefined" ? true : navigator.onLine !== false);
+  useEffect(() => {
+    const up = () => setOn(true), down = () => setOn(false);
+    window.addEventListener("online", up); window.addEventListener("offline", down);
+    return () => { window.removeEventListener("online", up); window.removeEventListener("offline", down); };
+  }, []);
+  return on;
+}
+/** Contains a failing screen so the rest of the app keeps working. */
+export class ScreenBoundary extends Component<{ t: Messages; children: ReactNode; resetKey: string }, { failed: boolean; key: string }> {
+  override state = { failed: false, key: this.props.resetKey };
+  static getDerivedStateFromError() { return { failed: true }; }
+  static getDerivedStateFromProps(p: { resetKey: string }, s: { failed: boolean; key: string }) { return p.resetKey !== s.key ? { failed: false, key: p.resetKey } : null; }
+  override render() {
+    if (this.state.failed) return <div role="alert" className="alert"><p>{this.props.t.screenError}</p><button type="button" onClick={() => this.setState({ failed: false })}>{this.props.t.retry}</button></div>;
+    return this.props.children;
+  }
+}

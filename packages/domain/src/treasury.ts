@@ -102,6 +102,9 @@ export class Treasury extends Module<TState> {
     this.done(userId, "bank.import", "csv", { added, duplicates: dup });
     return { added, duplicates: dup };
   }
+  arrangements(userId: string) { this.need(userId, "arrangement:manage"); return clone(this.st.arrangements); }
+  /** Payment requests: staff see all, residents only their own unit. */
+  intents(userId: string) { return clone(this.st.intents.filter((i) => this.book.can(userId, "statement:read:any") || this.book.can(userId, "statement:read:own", i.unit))); }
   bankLines(userId: string) { this.need(userId, "bank:reconcile"); return clone(this.st.bank); }
   /** A person confirms each match; it then becomes a payment (idempotent by the bank line). */
   confirmMatch(userId: string, lineId: string, unit: string) {
@@ -146,7 +149,8 @@ export class Treasury extends Module<TState> {
   }
   /** Sandbox provider: create a payment intent with an RF reference. */
   createIntent(userId: string, unit: string, amountMinor: number): Intent {
-    this.need(userId, "statement:read:own", unit, unit);
+    // A resident may request payment of their own unit; staff who record payments may issue one for any unit.
+    if (!this.book.can(userId, "payment:record")) this.need(userId, "statement:read:own", unit, unit);
     req(Number.isSafeInteger(amountMinor) && amountMinor > 0, "INVALID_AMOUNT", "positive cents");
     const id = this.id("PI");
     const i: Intent = { id, unit, amountMinor, rf: rfReference(`${this.book.info().buildingId}${id}`.replace(/[^A-Z0-9]/gi, "").slice(-21)), status: "created", createdAt: this.now() };

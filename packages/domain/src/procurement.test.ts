@@ -17,6 +17,12 @@ function setup() {
 }
 
 describe("procurement", () => {
+  it("lists requests for quotes only to roles that may read quotes", () => {
+    const { p, r } = setup();
+    expect(p.rfqs("vot").map((x) => x.id)).toEqual([r.id]);
+    expect(() => p.rfqs("own5")).toThrow(PermissionDenied);
+    expect(() => p.rfqs("con")).toThrow(PermissionDenied);
+  });
   it("vendor approval needs a verified qualification; invitations are manual", () => {
     const { p, b } = setup();
     expect(() => p.setVendorStatus("mgr", b.id, "approved")).toThrow(/verified/);

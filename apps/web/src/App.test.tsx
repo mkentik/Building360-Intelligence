@@ -36,7 +36,9 @@ describe("shell", () => {
     expect(main.getByRole("heading", { name: "Balance per unit" })).toBeInTheDocument();
     const rows = main.getAllByRole("listitem").filter((li) => /^U\d/.test(li.textContent ?? ""));
     expect(rows).toHaveLength(8);
-    expect(norm(rows[0]!.textContent)).toContain("€27.00"); // U1 pays cleaning + garden, but no manager fee
+    // RC1 seed: January cleaning + garden (€27.00, no manager fee) plus the February fund
+    // contributions issued at seed time: reserve €41.67 + roof fund €66.00 (weighted, +10% contingency).
+    expect(norm(rows[0]!.textContent)).toContain("€134.67");
   });
   it("switches Greek and English and keeps figures", async () => {
     const { user, container } = setup("el");
@@ -64,7 +66,9 @@ describe("shell", () => {
     expect(community).toHaveFocus();
     await user.keyboard("{Enter}");
     expect(community).toHaveAttribute("aria-current", "page");
-    expect(screen.getByText("No messages yet.")).toBeInTheDocument();
+    // RC1: Community is a real screen; the seeded channel shows its messages.
+    expect(screen.getByRole("heading", { level: 1, name: "Community" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Conversations" })).toBeInTheDocument();
   });
 });
 
@@ -152,7 +156,7 @@ describe("expenses and payments", () => {
     await user.type(screen.getByLabelText("Reason"), "Bounced");
     await user.click(screen.getByRole("button", { name: "Confirm" }));
     expect(norm(screen.getByRole("main").textContent)).toContain("Reversed");
-    expect(norm(screen.getByRole("main").textContent)).toMatch(/Outstanding:\s*€33\.57/);
+    expect(norm(screen.getByRole("main").textContent)).toMatch(/Outstanding:\s*€130\.24/); // €33.57 P1a figure + €96.67 RC1 February fund contributions
   });
 });
 
@@ -185,7 +189,7 @@ describe("roles", () => {
   it("contractor and platform operator see no financial data", async () => {
     const { user } = setup();
     await persona(user, "Contractor");
-    expect(screen.getByText(/work orders assigned to you/)).toBeInTheDocument();
+    expect(screen.getByText(/assigned work orders are under Maintenance/)).toBeInTheDocument();
     await persona(user, "Platform operator");
     expect(screen.getByText(/no access to building finances/)).toBeInTheDocument();
   });

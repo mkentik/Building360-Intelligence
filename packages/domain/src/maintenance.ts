@@ -143,6 +143,8 @@ export class Maintenance extends Module<MState> {
     for (const d of this.due(on)) if (d.compliance) r.push({ kind: "compliance", ref: d.plan.id, date: on, text: `${d.plan.task}: ${d.reason}` });
     return r;
   }
+  contracts(userId: string) { this.need(userId, "workorder:manage"); return clone(this.st.contracts); }
+  parts(userId: string) { this.need(userId, "workorder:manage"); return clone(this.st.parts); }
   addPart(userId: string, p: Omit<Part, "id">) {
     this.need(userId, "asset:manage");
     req(Number.isSafeInteger(p.qty) && p.qty >= 0 && Number.isSafeInteger(p.minQty) && p.minQty >= 0, "INVALID_QTY", "quantities are integers");

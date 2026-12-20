@@ -1,3 +1,5 @@
+import { elRc1, enRc1, type MessagesRc1 } from "./i18n-rc1";
+
 export type Locale = "el" | "en";
 export const LOCALES: readonly Locale[] = ["el", "en"];
 
@@ -14,7 +16,7 @@ const en = {
   homeTitle: "Overview", yourBalance: "Your balance", owed: "Outstanding", credit: "Credit", settled: "Nothing outstanding.",
   managerNow: "Current manager", managerNext: "Next manager", billed: "Billed", collected: "Collected", outstanding: "Outstanding", periods: "Published months",
   unitBalances: "Balance per unit", draftsWaiting: "Draft expenses waiting", aggregateOnly: "You see building totals only, never a single unit's debt.",
-  noAccess: "This role has no financial screens. Nothing to show.", contractorNote: "You will see work orders assigned to you (not in this release).",
+  noAccess: "This role has no financial screens. Nothing to show.", contractorNote: "Your assigned work orders are under Maintenance.",
   opsNote: "Platform operators have no access to building finances.",
   billsTitle: "Bills", subExpenses: "Expenses", subPublish: "Preview and publish", subStatements: "Statements", subPayments: "Payments and receipts",
   genRecurring: "Create recurring expenses for this month", generated: "Recurring expenses created", newExpense: "New exceptional expense",
@@ -39,15 +41,19 @@ const en = {
   ledgerTitle: "Ledger and audit", trial: "Trial balance", balanced: "Balanced", reconcileOk: "Reconciliation passed", reconcileBad: "Reconciliation problems", journalCount: "Journal entries",
   auditTitle: "Audit history", denied: "Denied", okOutcome: "OK", debit: "Debit", creditCol: "Credit", account: "Account",
   resetDemo: "Reset demo data", resetConfirm: "Delete all local demo changes and restore the seed data?", statusTitle: "Status",
-  statusText: "P1a demo. Local only, synthetic data, no sign-in, no payments, no external services. Stored unencrypted in this browser.",
+  statusText: "Building360 Intelligence V4.0 RC1 demo. Local only, synthetic data, no sign-in, no real payments, no external services. Stored unencrypted in this browser.",
   gapsTitle: "Known gaps", gap1: "No generated PDF file yet: use Print to save as PDF.", gap2: "No real authentication: the persona switch is a demo aid.",
-  gap3: "Data lives in this browser only and is not encrypted.", gap4: "Community, voting, documents and work orders are not built.",
+  gap3: "Data lives in this browser only and is not encrypted.", gap4: "AI, payment providers, Home Assistant and MQTT are simulated. No server, sync or real authentication in this build.",
   communityTitle: "Community", communityEmpty: "No messages yet.", communityNext: "Messaging is not available in this demo build.",
   modeRefused: "The app refuses to start in an unsupported mode.",
 } as const;
-export type Messages = { [K in keyof typeof en]: string };
+type Base = { [K in keyof typeof en]: string };
+export type Messages = Base & MessagesRc1;
+/** Compile-time guard: an RC1 key must never silently override a base key (this once renamed "Publish month"). */
+type Overlap = Extract<keyof Base, keyof MessagesRc1>;
+export const NO_KEY_OVERLAP: [Overlap] extends [never] ? true : Overlap = true;
 
-const el: Messages = {
+const el: Base = {
   skip: "Μετάβαση στο περιεχόμενο", appName: "Building360",
   demoBanner: "ΜΟΝΟ ΔΟΚΙΜΑΣΤΙΚΗ ΕΚΔΟΣΗ: συνθετικά δεδομένα. Δεν υπάρχουν πραγματικές εγγραφές ή πληρωμές.",
   language: "Γλώσσα", nav: "Κύρια πλοήγηση", persona: "Ρόλος επίδειξης (όχι σύνδεση)",
@@ -60,7 +66,7 @@ const el: Messages = {
   homeTitle: "Επισκόπηση", yourBalance: "Το υπόλοιπό σας", owed: "Οφειλή", credit: "Πίστωση", settled: "Δεν υπάρχει οφειλή.",
   managerNow: "Διαχειριστής τώρα", managerNext: "Επόμενος διαχειριστής", billed: "Χρεώσεις", collected: "Εισπράξεις", outstanding: "Οφειλές", periods: "Εκδομένοι μήνες",
   unitBalances: "Υπόλοιπο ανά κατοικία", draftsWaiting: "Προσχέδια δαπανών σε αναμονή", aggregateOnly: "Βλέπετε μόνο συνολικά ποσά, ποτέ την οφειλή μιας κατοικίας.",
-  noAccess: "Αυτός ο ρόλος δεν έχει οικονομικές οθόνες. Δεν υπάρχει κάτι να εμφανιστεί.", contractorNote: "Θα βλέπετε τις εντολές εργασίας σας (δεν υπάρχουν σε αυτή την έκδοση).",
+  noAccess: "Αυτός ο ρόλος δεν έχει οικονομικές οθόνες. Δεν υπάρχει κάτι να εμφανιστεί.", contractorNote: "Οι εντολές εργασίας σας βρίσκονται στη Συντήρηση.",
   opsNote: "Οι διαχειριστές πλατφόρμας δεν έχουν πρόσβαση στα οικονομικά της πολυκατοικίας.",
   billsTitle: "Λογαριασμοί", subExpenses: "Δαπάνες", subPublish: "Προεπισκόπηση και έκδοση", subStatements: "Καταστάσεις", subPayments: "Πληρωμές και αποδείξεις",
   genRecurring: "Δημιουργία επαναλαμβανόμενων δαπανών του μήνα", generated: "Δημιουργήθηκαν επαναλαμβανόμενες δαπάνες", newExpense: "Νέα έκτακτη δαπάνη",
@@ -85,13 +91,13 @@ const el: Messages = {
   ledgerTitle: "Καθολικό και έλεγχος", trial: "Ισοζύγιο", balanced: "Ισοσκελισμένο", reconcileOk: "Η συμφωνία πέρασε", reconcileBad: "Προβλήματα συμφωνίας", journalCount: "Εγγραφές ημερολογίου",
   auditTitle: "Ιστορικό ελέγχου", denied: "Απορρίφθηκε", okOutcome: "Εντάξει", debit: "Χρέωση", creditCol: "Πίστωση", account: "Λογαριασμός",
   resetDemo: "Επαναφορά δεδομένων επίδειξης", resetConfirm: "Να διαγραφούν όλες οι τοπικές αλλαγές και να επανέλθουν τα αρχικά δεδομένα;", statusTitle: "Κατάσταση",
-  statusText: "Επίδειξη P1a. Μόνο τοπικά, συνθετικά δεδομένα, χωρίς σύνδεση χρήστη, πληρωμές ή εξωτερικές υπηρεσίες. Αποθηκεύεται χωρίς κρυπτογράφηση σε αυτό το πρόγραμμα περιήγησης.",
+  statusText: "Επίδειξη Building360 Intelligence V4.0 RC1. Μόνο τοπικά, συνθετικά δεδομένα, χωρίς σύνδεση χρήστη, πληρωμές ή εξωτερικές υπηρεσίες. Αποθηκεύεται χωρίς κρυπτογράφηση σε αυτό το πρόγραμμα περιήγησης.",
   gapsTitle: "Γνωστά κενά", gap1: "Δεν υπάρχει αρχείο PDF που να δημιουργείται: χρησιμοποιήστε Εκτύπωση και αποθήκευση ως PDF.", gap2: "Δεν υπάρχει πραγματική ταυτοποίηση: η αλλαγή ρόλου είναι βοήθημα επίδειξης.",
-  gap3: "Τα δεδομένα μένουν μόνο σε αυτό το πρόγραμμα περιήγησης και δεν είναι κρυπτογραφημένα.", gap4: "Κοινότητα, ψηφοφορίες, έγγραφα και εντολές εργασίας δεν έχουν υλοποιηθεί.",
+  gap3: "Τα δεδομένα μένουν μόνο σε αυτό το πρόγραμμα περιήγησης και δεν είναι κρυπτογραφημένα.", gap4: "Η τεχνητή νοημοσύνη, οι πάροχοι πληρωμών, το Home Assistant και το MQTT είναι προσομοιώσεις. Δεν υπάρχει διακομιστής, συγχρονισμός ή πραγματική ταυτοποίηση σε αυτή την έκδοση.",
   communityTitle: "Κοινότητα", communityEmpty: "Δεν υπάρχουν μηνύματα ακόμη.", communityNext: "Η επικοινωνία δεν είναι διαθέσιμη σε αυτή τη δοκιμαστική έκδοση.",
   modeRefused: "Η εφαρμογή αρνείται να ξεκινήσει σε μη υποστηριζόμενη λειτουργία.",
 };
-export const messages: Record<Locale, Messages> = { el, en };
+export const messages: Record<Locale, Messages> = { el: { ...el, ...elRc1 }, en: { ...en, ...enRc1 } };
 export const intlLocale: Record<Locale, string> = { el: "el-GR", en: "en-IE" };
 export const fmt = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k: string) => v[k] ?? "");
 

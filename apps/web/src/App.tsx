@@ -1,67 +1,149 @@
-import { useMemo, useState, useSyncExternalStore } from "react";
-import { LOCALES, detectLocale, intlLocale, messages, type Locale } from "./i18n";
-import { PERSONAS } from "./seed";
+import { useMemo, useState, useSyncExternalStore, useTransition, type CSSProperties } from "react";
+import type { Action, ModuleKey } from "@b360/domain";
+import { LOCALES, detectLocale, fmt, intlLocale, messages, type Locale } from "./i18n";
 import { createDemoStore, type DemoStore } from "./store";
+import { WORKSPACES, personasFor, type WorkspaceId } from "./workspaces";
 import { Bills } from "./BillsScreens";
 import { Home } from "./HomeScreen";
 import { More } from "./MoreScreens";
-import type { Ctx } from "./ui";
+import { FundsScreen } from "./FundsScreen";
+import { RotationScreen } from "./RotationScreen";
+import { CommunityScreen } from "./CommunityScreen";
+import { GovernanceScreen } from "./GovernanceScreen";
+import { MaintenanceScreen } from "./MaintenanceScreen";
+import { ProcurementScreen } from "./ProcurementScreen";
+import { ReportsScreen } from "./ReportsScreen";
+import { EnergyScreen } from "./EnergyScreen";
+import { DocumentsScreen } from "./DocumentsScreen";
+import { InsightsScreen } from "./InsightsScreen";
+import { PortfolioScreen } from "./PortfolioScreen";
+import { ScreenBoundary, useOnline, type Ctx } from "./ui";
 
-type Tab = "home" | "bills" | "community" | "more";
+type Tab = "home" | "bills" | "funds" | "community" | "governance" | "rotation" | "maintenance" | "procurement" | "reports" | "energy" | "documents" | "insights" | "portfolio" | "more";
+type Theme = "system" | "light" | "dark";
+type Mode = "simple" | "pro";
+const SIMPLE: Tab[] = ["home", "bills", "community", "documents", "maintenance", "more"];
+const pref = <T extends string>(k: string, allowed: readonly T[], d: T): T => {
+  try { const v = localStorage.getItem(k); return v && (allowed as readonly string[]).includes(v) ? (v as T) : d; } catch { return d; }
+};
+const keep = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* blocked */ } };
+const FACILITY_MODULES: ModuleKey[] = ["elevator", "heating", "pool", "garden", "parking", "energy", "ev"];
 
 export function App({ initialLocale, store: given }: { initialLocale?: Locale; store?: DemoStore }) {
   const store = useMemo(() => given ?? createDemoStore(typeof localStorage === "undefined" ? null : localStorage), [given]);
   useSyncExternalStore(store.subscribe, store.version);
   const [locale, setLocale] = useState<Locale>(initialLocale ?? detectLocale(navigator.languages ?? [navigator.language]));
-  const [userId, setUserId] = useState("mgr");
+  const ws = store.workspace();
+  const personas = personasFor(ws);
+  const [userId, setUserId] = useState(personas[0]?.id ?? "");
   const [tab, setTab] = useState<Tab>("home");
+  const [theme, setTheme] = useState<Theme>(() => pref("b360-theme", ["system", "light", "dark"] as const, "system"));
+  const [mode, setMode] = useState<Mode>(() => pref("b360-mode", ["simple", "pro"] as const, "pro"));
+  const [pending, startTransition] = useTransition();
+  const online = useOnline();
+  // A persona from another workspace falls back to the first persona of this one (derived, no effect needed).
   const t = messages[locale];
-  const persona = PERSONAS.find((p) => p.id === userId) ?? PERSONAS[0]!;
+  const persona = personas.find((p) => p.id === userId) ?? personas[0]!;
   const book = store.book();
-  const c: Ctx = { book, userId, can: (a) => book.can(userId, a, persona.unit), ownUnit: persona.unit, t, il: intlLocale[locale], locale };
-  const can = c.can;
+  const mods = store.mods();
+  const can = (a: Action) => book.can(persona.id, a, persona.unit);
+  const c: Ctx = { book, userId: persona.id, can, ownUnit: persona.unit, t, il: intlLocale[locale], locale, mods, store, mode };
+  const enabled = mods.config.enabledModules();
+  const sub = store.sub();
+  const on = (k: ModuleKey) => enabled.includes(k);
+  const plan = (f: string) => sub.entitled(f);
   const hasBills = can("expense:draft") || can("period:preview") || can("statement:read:any") || can("statement:read:own") || can("receipt:read:any") || can("receipt:read:own") || can("payment:record");
-  const tabs: { id: Tab; label: string }[] = [
-    { id: "home", label: t.tabHome },
-    ...(hasBills ? [{ id: "bills" as const, label: t.tabBills }] : []),
-    { id: "community", label: t.tabCommunity },
-    { id: "more", label: t.tabMore },
+  const all: { id: Tab; label: string; show: boolean }[] = [
+    { id: "home", label: t.tabHome, show: true },
+    { id: "bills", label: t.tabBills, show: on("finance") && hasBills },
+    { id: "funds", label: t.tabFunds, show: on("funds") && can("fund:read") },
+    { id: "community", label: t.tabCommunity, show: on("community") },
+    { id: "governance", label: t.tabGovernance, show: on("governance") && can("announcement:read") },
+    { id: "rotation", label: t.tabRotation, show: on("rotation") && (can("rotation:manage") || can("rotation:respond")) && ws === "houses" },
+    { id: "maintenance", label: t.tabMaintenance, show: on("maintenance") && (can("asset:read") || can("workorder:manage") || can("workorder:read:assigned") || can("booking:create")) },
+    { id: "procurement", label: t.tabProcurement, show: on("procurement") && can("quote:read") && plan("procurement") },
+    { id: "reports", label: t.tabReports, show: on("reports") && plan("treasury") && (can("report:read") || can("statement:read:any") || can("statement:read:own")) },
+    { id: "energy", label: t.tabEnergy, show: (on("energy") || on("heating")) && plan("energy") && (can("meter:manage") || can("meter:submit:own")) },
+    { id: "documents", label: t.tabDocuments, show: on("documents") && (can("document:read") || can("document:read:own")) },
+    { id: "insights", label: t.tabInsights, show: (can("ai:use") || (can("summary:read") && can("expense:draft"))) },
+    { id: "portfolio", label: t.tabPortfolio, show: store.portfolio() !== null && can("summary:read") },
+    { id: "more", label: t.tabMore, show: true },
   ];
+  const tabs = all.filter((x) => x.show && (mode === "pro" || SIMPLE.includes(x.id)));
   const current = tabs.some((x) => x.id === tab) ? tab : "home";
+  const hidden = FACILITY_MODULES.filter((k) => !on(k) && ["elevator", "heating", "pool"].includes(k));
+  const brand = store.portfolio()?.state.branding;
+  const style = { ["--tabs" as string]: String(tabs.length), ...(brand ? { ["--accent" as string]: brand.primary } : {}) } as CSSProperties;
+  const go = (fn: () => void) => startTransition(fn);
 
   return (
-    <div className="shell" lang={locale}>
+    <div className="shell" lang={locale} data-theme={theme} style={style}>
       <a className="skip" href="#main">{t.skip}</a>
       <div className="demo-banner" role="status">{t.demoBanner}</div>
+      {!online && <div className="offline" role="status">{t.offline}</div>}
       <header className="topbar">
-        <strong>{t.appName}</strong>
+        <strong>{brand?.displayName ?? t.appName}</strong>
         <div className="tools">
           <label>
+            <span className="label">{t.workspace}</span>{" "}
+            <select value={ws} onChange={(e) => go(() => { store.setWorkspace(e.target.value as WorkspaceId); setUserId(personasFor(e.target.value as WorkspaceId)[0]?.id ?? ""); setTab("home"); })}>
+              {WORKSPACES.map((w) => <option key={w} value={w}>{t[`ws_${w}` as "ws_houses"]}</option>)}
+            </select>
+          </label>
+          {store.books().length > 1 && (
+            <label>
+              <span className="label">{t.building}</span>{" "}
+              <select value={store.buildingIndex()} onChange={(e) => go(() => store.setBuilding(Number(e.target.value)))}>
+                {store.books().map((b, i) => <option key={b.info().buildingId} value={i}>{b.info().name}</option>)}
+              </select>
+            </label>
+          )}
+          <label>
             <span className="label">{t.persona}</span>{" "}
-            <select value={userId} onChange={(e) => setUserId(e.target.value)} aria-describedby="persona-note">
-              {PERSONAS.map((p) => <option key={p.id} value={p.id}>{t[`role_${p.role}` as "role_manager"]}{p.unit ? ` ${p.unit}` : ""}</option>)}
+            <select value={persona.id} onChange={(e) => setUserId(e.target.value)} aria-describedby="persona-note">
+              {personas.map((p) => <option key={p.id} value={p.id}>{t[`role_${p.role}` as "role_manager"]}{p.unit ? ` ${p.unit}` : ""}{personas.filter((x) => x.role === p.role && !x.unit).length > 1 && !p.unit ? ` (${p.id})` : ""}</option>)}
             </select>
           </label>
           <div role="group" aria-label={t.language} className="lang">
             {LOCALES.map((l) => <button key={l} type="button" aria-pressed={locale === l} onClick={() => setLocale(l)}>{l.toUpperCase()}</button>)}
           </div>
+          <label>
+            <span className="label">{t.theme}</span>{" "}
+            <select value={theme} onChange={(e) => { const v = e.target.value as Theme; setTheme(v); keep("b360-theme", v); }}>
+              {(["system", "light", "dark"] as const).map((x) => <option key={x} value={x}>{t[`theme_${x}`]}</option>)}
+            </select>
+          </label>
+          <div role="group" aria-label={t.uiMode} className="lang">
+            {(["simple", "pro"] as const).map((m) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => { setMode(m); keep("b360-mode", m); }}>{t[`mode_${m}`]}</button>)}
+          </div>
         </div>
         <span id="persona-note" className="note">{t.personaNote}</span>
       </header>
-      <nav className="nav" aria-label={t.nav} style={{ ["--tabs" as string]: String(tabs.length) }}>
+      <nav className="nav" aria-label={t.nav}>
         {tabs.map((x) => <button key={x.id} type="button" aria-current={current === x.id ? "page" : undefined} onClick={() => setTab(x.id)}>{x.label}</button>)}
       </nav>
-      <main id="main" className="main" tabIndex={-1}>
-        {current === "home" && <Home c={c} />}
-        {current === "bills" && <Bills key={userId} c={c} />}
-        {current === "community" && (
-          <section aria-labelledby="h-community">
-            <h1 id="h-community">{t.communityTitle}</h1>
-            <p>{t.communityEmpty}</p>
-            <p className="note">{t.communityNext}</p>
-          </section>
+      <main id="main" className="main" tabIndex={-1} aria-busy={pending}>
+        {pending ? <p role="status">{t.loading}</p> : (
+          <ScreenBoundary t={t} resetKey={`${ws}-${store.buildingIndex()}-${persona.id}-${current}`}>
+            {current === "home" && (<>
+              <Home c={c} />
+              {can("building:configure") && hidden.length > 0 && <p className="note">{fmt(t.hiddenModules, { list: hidden.join(", ") })}</p>}
+            </>)}
+            {current === "bills" && <Bills key={`${ws}-${persona.id}`} c={c} />}
+            {current === "funds" && <FundsScreen c={c} />}
+            {current === "community" && <CommunityScreen key={`${ws}-${persona.id}`} c={c} />}
+            {current === "governance" && <GovernanceScreen c={c} />}
+            {current === "rotation" && <RotationScreen key={persona.id} c={c} />}
+            {current === "maintenance" && <MaintenanceScreen key={`${ws}-${persona.id}`} c={c} />}
+            {current === "procurement" && <ProcurementScreen key={persona.id} c={c} />}
+            {current === "reports" && <ReportsScreen key={persona.id} c={c} />}
+            {current === "energy" && <EnergyScreen c={c} />}
+            {current === "documents" && <DocumentsScreen c={c} />}
+            {current === "insights" && <InsightsScreen c={c} />}
+            {current === "portfolio" && <PortfolioScreen c={c} />}
+            {current === "more" && <More key={`${ws}-${persona.id}`} c={c} onReset={() => store.reset()} />}
+          </ScreenBoundary>
         )}
-        {current === "more" && <More key={userId} c={c} onReset={() => store.reset()} />}
       </main>
     </div>
   );

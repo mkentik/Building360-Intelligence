@@ -43,6 +43,8 @@ export class Procurement extends Module<PState> {
     this.done(userId, "vendor.status", vendorId, { status });
   }
   vendors(userId: string) { this.need(userId, "quote:read"); return clone(this.st.vendors); }
+  /** RFQs without quote contents (quotes stay sealed until the deadline; read them with quotes()). */
+  rfqs(userId: string) { this.need(userId, "quote:read"); return clone(this.st.rfqs); }
   private vendor(id: string) { const v = this.st.vendors.find((x) => x.id === id); if (!v) throw new DomainError("NOT_FOUND", "vendor not found"); return v; }
   createRfq(userId: string, input: { title: string; category: string; items: { description: string; qty: number; unit: string }[]; deadline: string; baselineMinor?: number; baselineEvidence?: string }): Rfq {
     this.need(userId, "rfq:manage");

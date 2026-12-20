@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { RuleInput, RuleVersion, Service } from "@b360/domain";
 import { Feedback, Field, Sub, eur, lbl, useRun, type Ctx } from "./ui";
 import { equalRule, mixedRule, sharesRule } from "./seed";
+import { ConfigPanel, PlanPanel, SecurityPanel } from "./SettingsScreens";
 
 type Kind = "equal" | "shares" | "mixed";
 const kindOf = (r: RuleVersion): Kind => (r.split.kind === "mixed" ? "mixed" : r.split.kind === "single" && r.split.method.kind === "weighted" ? "shares" : "equal");
@@ -137,6 +138,9 @@ export function More({ c, onReset }: { c: Ctx; onReset: () => void }) {
   const items = [
     ...(can("service:manage") || can("period:preview") ? [{ id: "services", label: c.t.servicesTitle }] : []),
     ...(can("ledger:read") || can("audit:read") ? [{ id: "ledger", label: c.t.ledgerTitle }] : []),
+    ...(can("building:configure") ? [{ id: "config", label: c.t.configTitle }] : []),
+    ...(can("subscription:manage") || can("usage:read") ? [{ id: "plan", label: c.t.planTitle }] : []),
+    { id: "security", label: c.t.securityTitle },
     { id: "status", label: c.t.statusTitle },
   ];
   const [sub, setSub] = useState(items[0]?.id ?? "status");
@@ -148,6 +152,9 @@ export function More({ c, onReset }: { c: Ctx; onReset: () => void }) {
       <Sub items={items} value={active} onChange={setSub} label={c.t.tabMore} />
       {active === "services" && <Services c={c} />}
       {active === "ledger" && <LedgerAudit c={c} />}
+      {active === "config" && <ConfigPanel c={c} />}
+      {active === "plan" && <PlanPanel c={c} />}
+      {active === "security" && <SecurityPanel c={c} />}
       {active === "status" && (
         <section aria-labelledby="h-status">
           <h2 id="h-status">{c.t.statusTitle}</h2>

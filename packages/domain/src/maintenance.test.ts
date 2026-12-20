@@ -73,6 +73,11 @@ describe("equipment and maintenance", () => {
     m.addContract("mgr", { vendor: "Garden Co (synthetic)", subject: "Gardening", starts: "2026-03-01", ends: "2027-03-01", noticeDays: 30, amountMinor: 120000, autoRenew: true });
     const part = m.addPart("mgr", { name: "Pool filter", assetType: "pool pump", qty: 2, minQty: 1 });
     m.useParts("mgr", part.id, 1);
+    // Read views are permission-checked: staff see contracts and parts, residents and contractors do not.
+    expect(m.contracts("mgr")).toHaveLength(1);
+    expect(m.parts("dep")[0]).toMatchObject({ name: "Pool filter", qty: 1 });
+    expect(() => m.contracts("own5")).toThrow(PermissionDenied);
+    expect(() => m.parts("con")).toThrow(PermissionDenied);
     expect(m.alerts("2027-02-10").map((a) => a.kind)).toEqual(expect.arrayContaining(["auto-renewal", "spare-part"]));
     m.setBookingRule("mgr", "FAC-POOL", { maxHours: 2, maxPerUnitPerWeek: 1, openHour: 9, closeHour: 21 });
     m.reserve("own5", "FAC-POOL", "U5", "2027-06-01T10:00:00Z", "2027-06-01T12:00:00Z");

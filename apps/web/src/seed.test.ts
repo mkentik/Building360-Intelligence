@@ -43,19 +43,36 @@ describe("demo store persistence (local only)", () => {
   it("fails closed on tampered stored history and falls back to the seed", () => {
     const m = memory();
     createDemoStore(m).book().generateRecurring("mgr", "2027-03");
-    const snap = JSON.parse([...m.data.values()][0] as string);
-    snap.journals[0].lines[0].debit += 1;
-    m.data.set([...m.data.keys()][0] as string, JSON.stringify(snap));
+    const saved = JSON.parse(m.data.get("b360-rc1-houses") as string);
+    saved.books[0].journals[0].lines[0].debit += 1;
+    m.data.set("b360-rc1-houses", JSON.stringify(saved));
     expect(createDemoStore(m).book().reconcile("mgr").ok).toBe(true);
   });
   it("ignores corrupt JSON and supports reset", () => {
     const m = memory();
-    m.data.set("b360-demo-book-v1", "{not json");
+    m.data.set("b360-rc1-houses", "{not json");
     const s = createDemoStore(m);
     s.book().recordPayment("treas", { unit: "U3", amountMinor: 500, date: "2027-02-09", method: "cash", reference: "x", key: "k" });
     const v = s.version();
     s.reset();
     expect(s.version()).toBeGreaterThan(v);
     expect(s.book().payments("mgr", "U3")).toHaveLength(0);
+  });
+  it("keeps each workspace separately and remembers the last one", () => {
+    const m = memory();
+    const s = createDemoStore(m);
+    s.setWorkspace("apartment");
+    expect(s.book().info().buildingId).toBe("demo-apartment");
+    s.book().recordPayment("atreas", { unit: "A5", amountMinor: 700, date: "2027-02-09", method: "cash", reference: "x", key: "ws-1" });
+    const s2 = createDemoStore(m);
+    expect(s2.workspace()).toBe("apartment");
+    expect(s2.book().payments("amgr", "A5")).toHaveLength(1);
+    s2.setWorkspace("company");
+    expect(s2.books()).toHaveLength(3);
+    expect(s2.portfolio()?.consolidated("coadmin").buildings).toBe(3);
+    s2.setBuilding(2);
+    expect(s2.book().info().buildingId).toBe("co-east");
+    s2.setWorkspace("houses");
+    expect(s2.book().payments("mgr", "U3")).toHaveLength(0);
   });
 });

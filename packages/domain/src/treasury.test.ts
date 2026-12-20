@@ -54,6 +54,8 @@ describe("treasury", () => {
     book.recordPayment("treas", { unit: "U2", amountMinor: 333, date: "2027-02-01", method: "cash", reference: "inst 1", key: "i1" });
     expect(t.arrangementStatus("own2", a.id, "2027-03-31")).toMatchObject({ paidMinor: 333, dueSoFarMinor: 666, behindMinor: 333 });
     expect(() => t.arrangementStatus("own5", a.id, "2027-03-31")).toThrow(PermissionDenied);
+    expect(t.arrangements("treas").map((x) => x.id)).toEqual([a.id]);
+    expect(() => t.arrangements("own2")).toThrow(PermissionDenied);
   });
   it("sandbox provider: signed webhook, replay and tampering refused", () => {
     const { t, book, clock } = billed();
@@ -61,6 +63,14 @@ describe("treasury", () => {
     const i = t.createIntent("own5", "U5", 1000);
     expect(i.rf).toMatch(/^RF\d{2}/);
     expect(() => t.createIntent("own5", "U2", 1000)).toThrow(PermissionDenied);
+    // Staff who record payments may issue a payment request for any unit; others may not.
+    const staff = t.createIntent("mgr", "U2", 500);
+    expect(() => t.createIntent("dep", "U2", 500)).toThrow(PermissionDenied);
+    // Intents are visible to staff in full and to a resident only for their own unit.
+    expect(t.intents("treas").map((x) => x.id)).toEqual([i.id, staff.id]);
+    expect(t.intents("own5").map((x) => x.id)).toEqual([i.id]);
+    expect(t.intents("own2").map((x) => x.id)).toEqual([staff.id]);
+    expect(t.intents("con")).toEqual([]);
     const body = JSON.stringify({ id: "evt_1", type: "payment.succeeded", intentId: i.id, providerTxId: "mock_tx_9", amountMinor: 1000 });
     const now = 1_800_000_000;
     expect(() => t.handleWebhook(body, t.signWebhook(body, now).replace(/.$/, "0"), now)).toThrow(/signature/);
