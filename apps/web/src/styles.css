@@ -25,3 +25,25 @@ button[aria-pressed="true"], button[aria-current="page"] { background:var(--acce
   .main { grid-column:2; grid-row:3; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; } }
+/* P1a additions */
+.nav { grid-template-columns:repeat(var(--tabs,4),1fr); }
+.topbar { flex-wrap:wrap; gap:8px; } .tools { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+select,input:not([type=checkbox]) { min-height:44px; padding:8px; font:inherit; border:1px solid #64748b; border-radius:8px; background:#fff; color:var(--fg); max-width:100%; }
+.field { display:flex; flex-direction:column; gap:4px; margin:8px 0; } .field label { font-weight:600; }
+.check { display:inline-flex; align-items:center; gap:8px; min-height:44px; margin-right:12px; } .check input { width:24px; height:24px; }
+.form { background:#fff; border:1px solid var(--line); border-radius:8px; padding:12px; margin:16px 0; }
+.subnav { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 16px; }
+.alert { background:#fee2e2; color:#7f1d1d; border:1px solid #b91c1c; padding:8px 12px; border-radius:8px; }
+.okmsg { background:#dcfce7; color:#14532d; border:1px solid #15803d; padding:8px 12px; border-radius:8px; }
+.confirm { border:2px solid var(--accent); border-radius:8px; padding:8px 12px; margin:8px 0; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:4px; }
+.big { font-size:1.25rem; }
+.sums { display:grid; grid-template-columns:1fr auto; gap:4px 16px; max-width:420px; } .sums dd { margin:0; text-align:end; font-variant-numeric:tabular-nums; }
+.tablewrap { overflow-x:auto; } table { border-collapse:collapse; width:100%; } th,td { border-bottom:1px solid var(--line); padding:6px 8px; text-align:start; font-variant-numeric:tabular-nums; }
+fieldset { border:1px solid var(--line); border-radius:8px; margin:8px 0; }
+@media (min-width:768px) and (max-width:1099px) { .cards { grid-template-columns:repeat(2,1fr); } .main { max-width:none; } }
+@media (min-width:1100px) { .shell { grid-template-columns:240px 1fr; } .main { max-width:1100px; } }
+@media print {
+  .nav,.topbar,.noprint,.skip,form,.subnav { display:none !important; }
+  .shell { display:block; padding:0; } body { background:#fff; }
+}

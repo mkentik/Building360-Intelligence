@@ -209,6 +209,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@b360/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       '@b360/mock-data':
         specifier: workspace:*
         version: link:../../packages/mock-data
@@ -243,6 +246,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: 6.3.1
         version: 6.3.1(vite@8.4.4(@types/node@22.20.8)(terser@5.51.4))
+      axe-core:
+        specifier: 4.14.1
+        version: 4.14.1
       jsdom:
         specifier: 31.3.0
         version: 31.3.0

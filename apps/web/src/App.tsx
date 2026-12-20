@@ -1,18 +1,33 @@
-import { useState } from "react";
-import { building, managerFee, managerTerm, units, UNIT_CODES } from "@b360/mock-data";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { LOCALES, detectLocale, intlLocale, messages, type Locale } from "./i18n";
-import { formatDate, formatMinor } from "./money";
+import { PERSONAS } from "./seed";
+import { createDemoStore, type DemoStore } from "./store";
+import { Bills } from "./BillsScreens";
+import { Home } from "./HomeScreen";
+import { More } from "./MoreScreens";
+import type { Ctx } from "./ui";
 
 type Tab = "home" | "bills" | "community" | "more";
-const TABS: readonly Tab[] = ["home", "bills", "community", "more"];
 
-export function App({ initialLocale }: { initialLocale?: Locale }) {
+export function App({ initialLocale, store: given }: { initialLocale?: Locale; store?: DemoStore }) {
+  const store = useMemo(() => given ?? createDemoStore(typeof localStorage === "undefined" ? null : localStorage), [given]);
+  useSyncExternalStore(store.subscribe, store.version);
   const [locale, setLocale] = useState<Locale>(initialLocale ?? detectLocale(navigator.languages ?? [navigator.language]));
+  const [userId, setUserId] = useState("mgr");
   const [tab, setTab] = useState<Tab>("home");
   const t = messages[locale];
-  const il = intlLocale[locale];
-  const tabLabel: Record<Tab, string> = { home: t.tabHome, bills: t.tabBills, community: t.tabCommunity, more: t.tabMore };
-  const date = (d: string) => formatDate(d, il, building.timezone);
+  const persona = PERSONAS.find((p) => p.id === userId) ?? PERSONAS[0]!;
+  const book = store.book();
+  const c: Ctx = { book, userId, can: (a) => book.can(userId, a, persona.unit), ownUnit: persona.unit, t, il: intlLocale[locale], locale };
+  const can = c.can;
+  const hasBills = can("expense:draft") || can("period:preview") || can("statement:read:any") || can("statement:read:own") || can("receipt:read:any") || can("receipt:read:own") || can("payment:record");
+  const tabs: { id: Tab; label: string }[] = [
+    { id: "home", label: t.tabHome },
+    ...(hasBills ? [{ id: "bills" as const, label: t.tabBills }] : []),
+    { id: "community", label: t.tabCommunity },
+    { id: "more", label: t.tabMore },
+  ];
+  const current = tabs.some((x) => x.id === tab) ? tab : "home";
 
   return (
     <div className="shell" lang={locale}>
@@ -20,75 +35,33 @@ export function App({ initialLocale }: { initialLocale?: Locale }) {
       <div className="demo-banner" role="status">{t.demoBanner}</div>
       <header className="topbar">
         <strong>{t.appName}</strong>
-        <div role="group" aria-label={t.language} className="lang">
-          {LOCALES.map((l) => (
-            <button key={l} type="button" aria-pressed={locale === l} onClick={() => setLocale(l)}>{l.toUpperCase()}</button>
-          ))}
+        <div className="tools">
+          <label>
+            <span className="label">{t.persona}</span>{" "}
+            <select value={userId} onChange={(e) => setUserId(e.target.value)} aria-describedby="persona-note">
+              {PERSONAS.map((p) => <option key={p.id} value={p.id}>{t[`role_${p.role}` as "role_manager"]}{p.unit ? ` ${p.unit}` : ""}</option>)}
+            </select>
+          </label>
+          <div role="group" aria-label={t.language} className="lang">
+            {LOCALES.map((l) => <button key={l} type="button" aria-pressed={locale === l} onClick={() => setLocale(l)}>{l.toUpperCase()}</button>)}
+          </div>
         </div>
+        <span id="persona-note" className="note">{t.personaNote}</span>
       </header>
-      <nav className="nav" aria-label={t.nav}>
-        {TABS.map((id) => (
-          <button key={id} type="button" aria-current={tab === id ? "page" : undefined} onClick={() => setTab(id)}>
-            {tabLabel[id]}
-          </button>
-        ))}
+      <nav className="nav" aria-label={t.nav} style={{ ["--tabs" as string]: String(tabs.length) }}>
+        {tabs.map((x) => <button key={x.id} type="button" aria-current={current === x.id ? "page" : undefined} onClick={() => setTab(x.id)}>{x.label}</button>)}
       </nav>
       <main id="main" className="main" tabIndex={-1}>
-        {tab === "home" && (
-          <section aria-labelledby="h-home">
-            <h1 id="h-home">{t.homeTitle}</h1>
-            <ul className="cards">
-              <li className="card">
-                <span className="label">{t.managerNow}</span>
-                <strong>{managerTerm.unit}</strong>
-                <span>{t.term}: {date(managerTerm.startsInclusive)} {t.until} {date(managerTerm.endsExclusive)} {t.exclusive}</span>
-              </li>
-              <li className="card">
-                <span className="label">{t.managerNext}</span>
-                <strong>{managerTerm.nextCandidate}</strong>
-              </li>
-            </ul>
-            <h2>{t.unitsTitle}</h2>
-            <ul className="cards">
-              {units.map((u) => (
-                <li className="card" key={u.code}><strong>{u.code}</strong><span>{u.ownerLabel}</span></li>
-              ))}
-            </ul>
-          </section>
-        )}
-        {tab === "bills" && (
-          <section aria-labelledby="h-bills">
-            <h1 id="h-bills">{t.billsTitle} ({formatMinor(managerFee.amountMinor, il)})</h1>
-            <p className="note">{t.billsNote}</p>
-            <ul className="cards">
-              {UNIT_CODES.map((code) => (
-                <li className="card row" key={code}>
-                  <strong>{code}</strong>
-                  <span>{managerFee.excludedUnits.includes(code) ? t.exempt : ""}</span>
-                  <span className="amount">{formatMinor(managerFee.golden[code], il)}</span>
-                </li>
-              ))}
-              <li className="card row total">
-                <strong>{t.total}</strong><span />
-                <span className="amount">{formatMinor(UNIT_CODES.reduce((s, c) => s + managerFee.golden[c], 0), il)}</span>
-              </li>
-            </ul>
-          </section>
-        )}
-        {tab === "community" && (
+        {current === "home" && <Home c={c} />}
+        {current === "bills" && <Bills key={userId} c={c} />}
+        {current === "community" && (
           <section aria-labelledby="h-community">
             <h1 id="h-community">{t.communityTitle}</h1>
             <p>{t.communityEmpty}</p>
             <p className="note">{t.communityNext}</p>
           </section>
         )}
-        {tab === "more" && (
-          <section aria-labelledby="h-more">
-            <h1 id="h-more">{t.moreTitle}</h1>
-            <p>{t.moreStatus}</p>
-            <p className="note">{t.moreNotDone}</p>
-          </section>
-        )}
+        {current === "more" && <More key={userId} c={c} onReset={() => store.reset()} />}
       </main>
     </div>
   );
