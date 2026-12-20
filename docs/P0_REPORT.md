@@ -55,7 +55,7 @@ Only `README.md` (one title line) and `Building360_Intelligence_Master_Developme
 ## 6. Limits of verification (what P0 did not prove)
 
 - **Versions** come from npm registry metadata and the nodejs.org release index. I did not read the vendors' documentation pages. The compatibility claims are confirmed only by the gates passing here.
-- **GitHub Actions** (`actions/checkout@v4`, `actions/setup-node@v4`) are pinned by major tag, not by commit SHA. This session could not look up other repositories. Pin by SHA after approval. The workflow has not yet run on GitHub when this report was written.
+- **GitHub Actions** (`actions/checkout@v4`, `actions/setup-node@v4`) are pinned by major tag, not by commit SHA. This session could not look up other repositories. Pin by SHA after approval. The workflow ran on GitHub for commit `bc8b64d` (pull request 1): Web gates on Node 22, Web gates on Node 24 and Python reference tests all concluded `success`.
 - **Not tested in a real browser:** keyboard, touch target size (44 px is CSS only), 200% zoom, screen reader, WCAG 2.2 AA, the service worker, PWA installability (icon is SVG only), tablet master-detail layout. Only jsdom keyboard and role tests exist.
 - **`main.tsx`** wiring of the fail-closed mode guard is not tested. The guard function is.
 - **No external claim was verified:** competitor register, market summary, Greek law references, store fees, GDPR statements. Only internal consistency (counts, arithmetic) was checked.
