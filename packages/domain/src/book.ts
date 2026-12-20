@@ -156,7 +156,8 @@ export class Book {
     for (const m of this.activeMemberships(userId)) {
       const granted = ROLE_ACTIONS[m.role].includes(action) || (m.delegated?.includes(action) === true && DELEGABLE.includes(action));
       if (!granted) continue;
-      if (action === "statement:read:own" || action === "receipt:read:own") {
+      // Every ":own" action is limited to the member's own unit (deny by default).
+      if (action.endsWith(":own")) {
         if (unit !== undefined && m.unit === unit) return true;
         continue;
       }
@@ -186,6 +187,20 @@ export class Book {
     throw new PermissionDenied(actions[0] as string);
   }
   /* ---------------- kernel API for feature modules ---------------- */
+  /** Non-sensitive building identity (no member or finance data). */
+  info(): { orgId: string; buildingId: string; name: string; currency: string; timezone: string } {
+    return { orgId: this.s.orgId, buildingId: this.s.buildingId, name: this.s.name, currency: this.s.currency, timezone: this.s.timezone };
+  }
+  todayIso(): IsoDate {
+    return this.today();
+  }
+  /** Units the user is linked to through an active membership. */
+  unitsOf(userId: string): string[] {
+    return [...new Set(this.activeMemberships(userId).map((m) => m.unit).filter((u): u is string => !!u))];
+  }
+  rolesOf(userId: string): string[] {
+    return [...new Set(this.activeMemberships(userId).map((m) => m.role))];
+  }
   /** Throws PermissionDenied (and audits it) unless the user may do the action. */
   authorize(userId: string, action: Action, entity?: string, unit?: string): void {
     this.need(userId, action, entity, unit);
@@ -435,6 +450,15 @@ export class Book {
     const rec: Membership = { ...clone(m), id: this.nextId("M"), orgId: this.s.orgId, buildingId: this.s.buildingId };
     this.s.memberships.push(rec);
     return rec;
+  }
+  /** Used only by the invitation flow, after a manager-created invitation was verified. */
+  grantByInvitation(newUserId: string, invitationId: string, input: { role: Membership["role"]; unit?: string }): Membership {
+    if (input.role === "platform_ops" || input.role === "org_admin") throw new DomainError("ROLE_NOT_INVITABLE", "this role cannot be granted by invitation");
+    if (input.unit) this.requireUnit(input.unit);
+    const rec = this.addMembershipRecord({ userId: newUserId, role: input.role, validFrom: this.today(), ...(input.unit ? { unit: input.unit } : {}) });
+    this.log(newUserId, "membership.grant.invitation", "ok", rec.id, { invitation: invitationId, role: input.role });
+    this.changed();
+    return clone(rec);
   }
   grantMembership(userId: string, input: Omit<Membership, "id" | "orgId" | "buildingId">): Membership {
     this.need(userId, "member:manage", input.userId);
