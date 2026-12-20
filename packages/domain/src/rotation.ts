@@ -216,7 +216,7 @@ export class Rotation extends Module<RotState> {
       // Fee exemption follows the new term (append-only: earlier terms stay as they are).
       if (this.st.policy.managerUnitExempt) {
         const terms = this.book.managerTermsView().map((t) => (t.endsExclusive > date && t.startsInclusive < date ? { ...t, endsExclusive: date } : t)).filter((t) => t.startsInclusive < date);
-        this.book.asSystem(() => this.book.setManagerTerms("system", [...terms.map(({ id: _id, ...t }) => t), { holder: term.holder, excludedUnits: [c.unit], startsInclusive: date, endsExclusive: end }]));
+        this.book.asSystem(() => this.book.setManagerTerms("system", [...terms.map((t) => ({ holder: t.holder, excludedUnits: t.excludedUnits, startsInclusive: t.startsInclusive, endsExclusive: t.endsExclusive })), { holder: term.holder, excludedUnits: [c.unit], startsInclusive: date, endsExclusive: end }]));
       }
       c.status = "transferred";
       if (h) h.completedAt = this.now();
