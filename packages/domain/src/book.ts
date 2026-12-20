@@ -451,6 +451,27 @@ export class Book {
     this.s.memberships.push(rec);
     return rec;
   }
+  /**
+   * Atomic manager authority transfer. Only the rotation module calls this, after it verified the
+   * appointment approvals and the signed handover. Ends every active manager membership at `date`
+   * and starts the new one; the date alone never grants authority.
+   */
+  transferManagerAuthority(newUserId: string, date: IsoDate, reference: string): Membership {
+    assertIsoDate(date, "transfer date");
+    if (!reference.trim()) throw new DomainError("REFERENCE_REQUIRED", "appointment reference required");
+    for (const m of this.s.memberships) if (m.role === "manager" && m.validFrom <= date && (m.validTo === undefined || date < m.validTo)) {
+      if (m.validFrom === date) throw new DomainError("INVALID_RANGE", "the current term started today");
+      m.validTo = date;
+      this.log("system", "membership.end", "ok", m.id, { reason: "manager handover" });
+    }
+    const rec = this.addMembershipRecord({ userId: newUserId, role: "manager", validFrom: date });
+    this.log("system", "manager.authority.transfer", "ok", rec.id, { user: newUserId, reference });
+    this.changed();
+    return clone(rec);
+  }
+  managerTermsView(): ManagerTerm[] {
+    return clone(this.s.managerTerms);
+  }
   /** Used only by the invitation flow, after a manager-created invitation was verified. */
   grantByInvitation(newUserId: string, invitationId: string, input: { role: Membership["role"]; unit?: string }): Membership {
     if (input.role === "platform_ops" || input.role === "org_admin") throw new DomainError("ROLE_NOT_INVITABLE", "this role cannot be granted by invitation");
