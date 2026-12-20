@@ -1,0 +1,212 @@
+import type { IsoDate, Month } from "./dates";
+import type { Denominator, ExemptInfo, ManagerTerm, MidPeriodPolicy, Split, UnitSnapshot } from "./allocation";
+import type { Action, Role } from "./permissions";
+
+export type Labels = { el: string; en: string };
+
+export interface Unit extends UnitSnapshot {
+  ownerLabel: string;
+}
+export interface Membership {
+  id: string;
+  userId: string;
+  orgId: string;
+  buildingId: string;
+  role: Role;
+  unit?: string;
+  validFrom: IsoDate;
+  /** Exclusive end. Undefined = open ended. */
+  validTo?: IsoDate;
+  delegated?: Action[];
+}
+export interface RuleVersion {
+  id: string;
+  effectiveFrom: IsoDate;
+  split: Split;
+  denominator: Denominator;
+  participants?: string[];
+  exclusions: { unit: string; reason: string }[];
+  excludeManagerUnits: boolean;
+  midPeriod: MidPeriodPolicy;
+  rotateRemainder: boolean;
+  approvedBy: string;
+  approvedAt: string;
+  evidence: string;
+}
+export interface Service {
+  id: string;
+  labels: Labels;
+  category: string;
+  /** Informational: who the owner/tenant policy says should bear it. Not inferred, confirmed by the manager. */
+  payer: "owner" | "tenant";
+  payableTo: "supplier" | "manager";
+  enabled: boolean;
+  rules: RuleVersion[];
+}
+export interface RecurringExpense {
+  id: string;
+  serviceId: string;
+  amountMinor: number;
+  description: string;
+  startsMonth: Month;
+  endsMonth?: Month;
+}
+export interface Expense {
+  id: string;
+  serviceId: string;
+  period: Month;
+  kind: "recurring" | "exceptional";
+  amountMinor: number;
+  description: string;
+  evidence: string;
+  date: IsoDate;
+  recurringId?: string;
+  status: "draft" | "published";
+  key: string;
+}
+export interface ExemptionRecord {
+  expenseId: string;
+  unit: string;
+  code: ExemptInfo["code"];
+  reason: string;
+}
+export interface Period {
+  month: Month;
+  publishedAt: string;
+  publishedBy: string;
+  previewToken: string;
+  dueDate: IsoDate;
+  expenseIds: string[];
+  chargeIds: string[];
+  exemptions: ExemptionRecord[];
+}
+export interface Charge {
+  id: string;
+  kind: "expense" | "opening" | "adjustment";
+  periodMonth?: Month;
+  expenseId?: string;
+  serviceId?: string;
+  unit: string;
+  amountMinor: number;
+  dueDate: IsoDate;
+  label: Labels;
+  ruleVersionId?: string;
+  roundingAdjustmentMinor?: number;
+  reference?: string;
+  createdAt: string;
+}
+export interface PaymentAllocation {
+  chargeId: string;
+  amountMinor: number;
+}
+export interface Payment {
+  id: string;
+  unit: string;
+  amountMinor: number;
+  date: IsoDate;
+  method: "bank" | "cash" | "credit";
+  reference: string;
+  recordedBy: string;
+  recordedAt: string;
+  allocations: PaymentAllocation[];
+  unappliedMinor: number;
+  receiptId: string;
+}
+export interface Receipt {
+  id: string;
+  paymentId: string;
+  unit: string;
+  date: IsoDate;
+  amountMinor: number;
+  method: Payment["method"];
+  reference: string;
+  allocations: { chargeId: string; label: Labels; amountMinor: number }[];
+  unappliedMinor: number;
+  balanceAfterMinor: number;
+  /** full only when the unit owes nothing after this payment. Never labels a partial payment as settled. */
+  settlement: "full" | "partial" | "credit";
+  issuedAt: string;
+  issuedBy: string;
+}
+export interface Reversal {
+  id: string;
+  kind: "payment" | "charge";
+  targetId: string;
+  reason: string;
+  by: string;
+  at: string;
+  journalIds: string[];
+}
+export interface JournalLine {
+  account: string;
+  debit: number;
+  credit: number;
+}
+export interface Journal {
+  id: string;
+  seq: number;
+  eventKey: string;
+  at: string;
+  memo: string;
+  lines: JournalLine[];
+  source: { type: string; id: string };
+  reverses?: string;
+}
+export interface AuditEntry {
+  seq: number;
+  at: string;
+  userId: string;
+  action: string;
+  outcome: "ok" | "denied";
+  entity?: string;
+  detail?: Record<string, string | number>;
+}
+export interface BookState {
+  version: 1;
+  orgId: string;
+  buildingId: string;
+  name: string;
+  timezone: string;
+  currency: "EUR";
+  units: Unit[];
+  memberships: Membership[];
+  managerTerms: ManagerTerm[];
+  services: Service[];
+  recurring: RecurringExpense[];
+  expenses: Expense[];
+  periods: Period[];
+  charges: Charge[];
+  payments: Payment[];
+  receipts: Receipt[];
+  reversals: Reversal[];
+  journals: Journal[];
+  audit: AuditEntry[];
+  idem: Record<string, { request: string; response: string }>;
+  counters: Record<string, number>;
+}
+
+/* ---- read models ---- */
+export type ChargeStatus = "open" | "partial" | "paid" | "reversed";
+export interface StatementLine {
+  chargeId?: string;
+  expenseId?: string;
+  label: Labels;
+  amountMinor: number;
+  paidMinor: number;
+  outstandingMinor: number;
+  status: ChargeStatus | "exempt";
+  exempt?: ExemptInfo;
+  roundingAdjustmentMinor?: number;
+}
+export interface Statement {
+  unit: string;
+  month: Month;
+  dueDate: IsoDate;
+  lines: StatementLine[];
+  periodTotalMinor: number;
+  periodPaidMinor: number;
+  periodOutstandingMinor: number;
+  previousBalanceMinor: number;
+  totalDueMinor: number;
+  creditMinor: number;
+}

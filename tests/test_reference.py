@@ -62,7 +62,9 @@ class TestGovernanceFunds(unittest.TestCase):
   s=funding_schedule(1650000,300000,24)
   self.assertEqual(sum(s),1350000);self.assertEqual(s,[56250]*24)
  def test_goal_reached(self):self.assertEqual(funding_schedule(100,110,3),[0,0,0])
- def test_rounding_fund(self):self.assertEqual(funding_schedule(100,0,3),[34,33,33])
+ def test_rounding_fund(self):self.assertEqual(funding_schedule(100,0,3),[33,33,34])
+ def test_fund_true_up_is_last(self):
+  s=funding_schedule(1350001,0,24);self.assertEqual(sum(s),1350001);self.assertEqual(s[:-1],[56250]*23);self.assertEqual(s[-1],56251)
  def test_journal(self):
   self.assertTrue(journal_balanced([("bank",100,0),("AR",0,100)]))
   self.assertFalse(journal_balanced([("bank",100,0),("AR",0,99)]))

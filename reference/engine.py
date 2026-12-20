@@ -75,11 +75,15 @@ def next_candidate(sequence:Sequence[str],current:str,approved_skips:Sequence[st
     return None
 
 def funding_schedule(goal:int,saved:int,months:int):
+    """Equal installments; the FINAL installment carries the remainder (true-up).
+    Owner decision 2026-12-20: 100 cents over 3 months -> [33, 33, 34]."""
     if any(type(x) is not int for x in (goal,saved,months)) or goal<0 or saved<0 or months<=0:
         raise ValueError("invalid funding inputs")
-    dates=[str(n).zfill(8) for n in range(months)]
-    amounts=allocate(max(0,goal-saved),{d:1 for d in dates})
-    return [amounts[d] for d in dates]
+    remaining=max(0,goal-saved)
+    base,extra=divmod(remaining,months)
+    schedule=[base]*months
+    schedule[-1]+=extra
+    return schedule
 
 def journal_balanced(lines:Sequence[tuple[str,int,int]]) -> bool:
     """(account, debit cents, credit cents) single currency; validate account scope elsewhere."""
