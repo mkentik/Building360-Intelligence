@@ -1,0 +1,7 @@
+﻿Scenario,Gross monthly EUR,Assumed VAT,Net revenue,Provider/Store fee,Infra,AI,Support,Refund allowance,Contribution pre-fixed-tax
+Starter hypothesis,4.99,0.24,4.02,0.4,0.25,0,0.6,0.15,2.62
+Pro hypothesis,9.99,0.24,8.06,0.4,0.35,0.25,1.2,0.2,5.66
+AI plan hypothesis,19.99,0.24,16.12,0.65,0.65,2.5,2,0.4,9.92
+Business hypothesis,49.99,0.24,40.31,1.2,3,3,10,1,22.11
+Pro store 15% illustrative,9.99,0.24,8.06,1.21,0.35,0.25,1.2,0.2,4.85
+Pro high support stress,9.99,0.24,8.06,0.4,0.6,0.5,8,0.5,-1.94

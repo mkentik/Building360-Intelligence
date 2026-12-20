@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reference-tests:
+    name: Python reference tests (executable spec)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 --version
+      # Must run from the repository root (tests import reference.engine).
+      - run: python3 -m unittest discover -s tests -v
+
+  web:
+    name: Web gates (Node ${{ matrix.node }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["22", "24"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Install pnpm (version pinned in package.json packageManager)
+        run: npm install --global pnpm@12.30.1
+      - run: node --version && pnpm --version
+      - run: pnpm install --frozen-lockfile
+      - name: .env.example is safe, no env file tracked
+        run: pnpm run check:env
+      - name: Lint
+        run: pnpm run lint
+      - name: Typecheck
+        run: pnpm run typecheck
+      - name: Test
+        run: pnpm run test
+      - name: Build
+        run: pnpm run build
+      # Moderate advisories in build-time workbox-build>glob are a known gap (docs/P0_REPORT.md). Block on high and above.
+      - name: Dependency audit (high and above)
+        run: pnpm audit --audit-level=high
