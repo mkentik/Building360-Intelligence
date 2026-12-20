@@ -1,6 +1,8 @@
 # P0 report: inspection, conflicts, assumptions, evidence
 
-Status: **DEMO ONLY.** Synthetic data. No service provisioned, no migration run, no email sent, no supplier contacted, no paid API used, no plan upgraded. 0 of 432 features are implemented. All 432 stay `Planned` in `spec/FEATURE_REGISTER.csv`.
+Status: **DEMO ONLY.** Synthetic data. No service provisioned, no migration run, no email sent, no supplier contacted, no paid API used, no plan upgraded.
+
+**Updated for P1a.** Sections 1 to 7 are the P0 findings as written at P0. Section 8 records how each conflict and question was resolved after the owner's decisions. Current feature status: 432 rows kept, 38 `Implemented (P1a demo)`, 24 `Partial (P1a demo)`, 370 `Planned`, each with test evidence in the register's new `Evidence` column. P1a results: `docs/P1A_EVIDENCE.txt`.
 
 Exact command output: `docs/P0_EVIDENCE.txt`. Plan: `docs/IMPLEMENTATION_PLAN.md`.
 
@@ -65,3 +67,35 @@ Only `README.md` (one title line) and `Building360_Intelligence_Master_Developme
 ## 7. Feature status
 
 No feature moved from `Planned`. Partial groundwork exists for M24 (secret-safe `.env.example` check), M25 (responsive shell, Greek and English strings) and M01/M02 (8-house fixture data only). None meets its acceptance baseline, so none is marked done.
+
+## 8. Resolution after owner decisions (P1a)
+
+| Item | Resolution | Evidence |
+|---|---|---|
+| Question 1 / conflict 6, reserve rounding | Final-installment true-up. `funding_schedule(100,0,3) = [33,33,34]`. `FINANCE.md`, `reference/engine.py` and the Python tests updated. TypeScript matches the Python result in 600+ golden cases. | `tests/test_reference.py` (`test_rounding_fund`, `test_fund_true_up_is_last`), `packages/domain/src/allocation.test.ts` |
+| Question 2 / conflict 5, zero charges | No zero-value charge and no zero journal line. Statements show EUR 0.00 and the reason. The audit log records each exemption. `FINANCE.md` states this. | `packages/domain/src/book.test.ts`, `apps/web/src/App.test.tsx` |
+| Question 3 / conflict 3, roles | All 10 roles implemented with a deny-by-default action matrix, effective-dated memberships and tenant isolation in the domain. `SCHEMA_DRAFT.sql` role check lists all 10 (draft, not run). Limit: enforced in application code, not yet in database RLS. | `book.test.ts` role x action matrix, isolation tests |
+| Question 4 / section 1, ZIP | Removed with `git rm` after comparing all 27 files: 24 byte-identical, 3 differ only by P0 edits (`.env.example`, `.gitignore`, README status block). The original stays in git history. | commit "P1a slice 1" |
+| Question 5 / conflict 12, dependencies | TypeScript 6.0.3 and ESLint 9.39.5 accepted. Added only `axe-core` 4.14.1 (dev). `pnpm audit --audit-level=high` exit 0. 4 moderate build-time advisories remain. | `docs/P1A_EVIDENCE.txt` |
+| Question 6, local only | P1a is local-only: browser localStorage, synthetic data, fixed demo clock, no network calls, no paid service. Data is not encrypted. | `apps/web/src/store.ts` |
+| Conflict 1, P1 size | Handled as slices. P1a covers finance only. See the register Evidence column. | register |
+| Conflict 2, acceptance criteria | Each marked feature now cites the test that proves it. Rows without a test stay `Planned`. The generic acceptance sentence is unchanged for unmarked rows. | register |
+| Conflict 4, schema sketch | Still a sketch. Added the manager_terms and zero-charge notes. Release-blocking TODOs remain. | `architecture/SCHEMA_DRAFT.sql` |
+| Conflict 7, 46.875 | `FINANCE.md` now says it is a display figure, never a charge. | `spec/FINANCE.md` |
+| Conflict 8, reference gaps | TypeScript domain adds: dated rule versions, term segmentation, mid-period policies (`reject`, `periodStart`, `calendarDays`), reversals, idempotency, stale-preview detection, denominators. The Python reference is still the oracle for allocation, payment and funding only. | `allocation.test.ts`, `book.test.ts` |
+| Conflict 9, integer type | Validated safe integers at boundaries, BigInt inside allocation. A test covers a product above 2^53. | `allocation.test.ts` |
+| Conflicts 10, 11 | Unchanged. The register CSV keeps its byte order mark and is now rewritten with it. Python tests run from the repository root (CI does). | CI |
+| P0 limit: real browser | Chromium checks done for keyboard, 44 px targets, overflow at 390, 820 and 1440 px, Greek rendering, console errors. Still not done: screen reader, 200% zoom, full WCAG audit, PWA install, tablet master-detail. | `docs/P1A_EVIDENCE.txt`, `scripts/browser-verify.cjs` |
+| P0 limit: `main.tsx` guard | Unchanged and untested. | - |
+
+### Known gaps after P1a
+
+- No generated PDF. Print to PDF works in a browser. One sample is in `docs/screenshots/statement-u1-el-sample.pdf`. Greek receipts as server-generated PDF are not built (M11-04 is Partial).
+- The persona switch is not authentication. Local storage is unencrypted and holds synthetic data only.
+- No hash chain on the audit log and journals. Immutability is enforced in memory by frozen objects and verified on load (sequence, balance, duplicate keys). A tampered balanced entry would not be detected.
+- No database, RLS, concurrency or migration tests. Concurrency is single-threaded.
+- End-to-end browser checks are a manual script, not in CI.
+- GitHub Actions are pinned by major tag, not by SHA.
+- Domain errors show English messages with a code in both languages.
+- Not measured: usability targets (10 and 3 minutes), screen reader, 200% zoom.
+- Not built in P1a: community, voting, documents, work orders, owner/tenant charge routing, plan quotas, meter-based allocation UI.

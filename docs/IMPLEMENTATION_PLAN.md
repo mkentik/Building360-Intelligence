@@ -1,4 +1,7 @@
-# Implementation plan (P0 output, for approval)
+# Implementation plan (P0 output, updated for P1a)
+
+**P1a status:** finance slice built and tested locally (see `docs/P1A_EVIDENCE.txt`). `packages/domain` holds the engine (`@b360/domain`). `apps/web` uses it through a local store. Next slices are not started and need your approval: P1b (identity, invitations, documents), then a private Supabase test project.
+
 
 Status: DEMO ONLY. Synthetic data. Nothing here is a production application.
 Scope rule: this plan follows `AGENTS.md`. It changes no accepted requirement from `spec/` or `architecture/`.

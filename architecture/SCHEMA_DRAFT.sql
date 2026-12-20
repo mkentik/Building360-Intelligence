@@ -3,7 +3,7 @@
 create table orgs (id uuid primary key, name text not null);
 create table buildings (org_id uuid references orgs(id), id uuid, name text not null, timezone text not null default 'Europe/Athens', currency char(3) not null default 'EUR', primary key(org_id,id));
 create table units (org_id uuid, building_id uuid, id uuid, code text not null, primary key(org_id,id), unique(org_id,building_id,code), foreign key(org_id,building_id) references buildings(org_id,id));
-create table memberships (org_id uuid references orgs(id), id uuid, user_id uuid not null, building_id uuid not null, unit_id uuid, role text not null check(role in ('manager','deputy','owner','tenant','auditor','contractor')), valid_from timestamptz not null, valid_to timestamptz, primary key(org_id,id), foreign key(org_id,building_id) references buildings(org_id,id), foreign key(org_id,unit_id) references units(org_id,id), check(valid_to is null or valid_to>valid_from));
+create table memberships (org_id uuid references orgs(id), id uuid, user_id uuid not null, building_id uuid not null, unit_id uuid, role text not null check(role in ('platform_ops','org_admin','manager','deputy','treasurer','auditor','owner','tenant','contractor','committee_voter')), valid_from timestamptz not null, valid_to timestamptz, primary key(org_id,id), foreign key(org_id,building_id) references buildings(org_id,id), foreign key(org_id,unit_id) references units(org_id,id), check(valid_to is null or valid_to>valid_from));
 create table services (org_id uuid, id uuid, building_id uuid not null, label text not null, enabled boolean not null default true, primary key(org_id,id), foreign key(org_id,building_id) references buildings(org_id,id));
 create table rule_versions (org_id uuid,id uuid, service_id uuid not null, effective_from date not null, effective_to date, rule jsonb not null, approved_by uuid, source_evidence text, primary key(org_id,id), unique(org_id,service_id,effective_from), foreign key(org_id,service_id) references services(org_id,id), check(effective_to is null or effective_to>effective_from));
 create table periods (org_id uuid,id uuid,building_id uuid not null, start_date date not null,end_exclusive date not null,state text not null check(state in ('draft','published','closed')), primary key(org_id,id), unique(org_id,building_id,start_date), foreign key(org_id,building_id) references buildings(org_id,id),check(end_exclusive>start_date));
@@ -25,3 +25,7 @@ do $$ declare t text; begin foreach t in array array['orgs','buildings','units',
 -- nonoverlapping effective ranges, complete receipts/terms/exceptions/project/role schema,
 -- balance and currency deferred checks, immutable posting guards, RLS policy functions with
 -- safe search_path, revoked grants, transaction/idempotency and cross-tenant/concurrency tests.
+-- P1a decisions (draft only, never run): (1) an exempt unit gets NO zero-value charge or journal line;
+-- the exemption is stored on the period (exemptions) and in audit_events. (2) manager_terms table needed:
+-- (org_id,id,building_id,holder,excluded_units text[],starts_inclusive date,ends_exclusive date) with a
+-- non-overlap exclusion constraint per building. (3) reserve funding true-up: last installment takes the remainder.

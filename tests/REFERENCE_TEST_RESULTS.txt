@@ -1,3 +1,4 @@
+test_golden_file_matches_reference_engine (test_golden_current.TestGoldenCurrent.test_golden_file_matches_reference_engine) ... ok
 test_changed_manager (test_reference.TestAllocation.test_changed_manager) ... ok
 test_duplicate_unit (test_reference.TestAllocation.test_duplicate_unit) ... ok
 test_external_manager (test_reference.TestAllocation.test_external_manager) ... ok
@@ -13,6 +14,7 @@ test_single_cent (test_reference.TestAllocation.test_single_cent) ... ok
 test_zero_weight (test_reference.TestAllocation.test_zero_weight) ... ok
 test_all_skipped (test_reference.TestGovernanceFunds.test_all_skipped) ... ok
 test_fund (test_reference.TestGovernanceFunds.test_fund) ... ok
+test_fund_true_up_is_last (test_reference.TestGovernanceFunds.test_fund_true_up_is_last) ... ok
 test_goal_reached (test_reference.TestGovernanceFunds.test_goal_reached) ... ok
 test_journal (test_reference.TestGovernanceFunds.test_journal) ... ok
 test_nonapproved_skip_is_not_passed (test_reference.TestGovernanceFunds.test_nonapproved_skip_is_not_passed) ... ok
@@ -26,6 +28,6 @@ test_targeted_payment (test_reference.TestPayments.test_targeted_payment) ... ok
 test_unknown_charge (test_reference.TestPayments.test_unknown_charge) ... ok
 
 ----------------------------------------------------------------------
-Ran 26 tests in 0.057s
+Ran 28 tests in 0.036s
 
 OK

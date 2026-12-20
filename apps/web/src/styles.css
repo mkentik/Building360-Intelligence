@@ -47,3 +47,5 @@ fieldset { border:1px solid var(--line); border-radius:8px; margin:8px 0; }
   .nav,.topbar,.noprint,.skip,form,.subnav { display:none !important; }
   .shell { display:block; padding:0; } body { background:#fff; }
 }
+.nav button { padding:8px 2px; min-width:0; font-size:.78rem; overflow-wrap:anywhere; }
+@media (min-width:768px) { .nav button { font-size:1rem; padding:8px 16px; } }

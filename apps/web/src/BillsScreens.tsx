@@ -114,7 +114,7 @@ export function Statements({ c, month, setMonth }: { c: Ctx; month: string; setM
             {st.lines.map((l, i) => (
               <li className="card row" key={l.chargeId ?? `${l.expenseId}-x${i}`}>
                 <strong>{lbl(c, l.label)}</strong>
-                <span>{statusLabel(l.status)}{l.exempt ? ` · ${exemptText(c, l.exempt)}` : ""}{l.roundingAdjustmentMinor ? ` · ${fmt(c.t.rounding, { amount: eur(c, l.roundingAdjustmentMinor) })}` : ""}</span>
+                <span>{l.exempt ? exemptText(c, l.exempt) : statusLabel(l.status)}{l.roundingAdjustmentMinor ? ` · ${fmt(c.t.rounding, { amount: eur(c, l.roundingAdjustmentMinor) })}` : ""}</span>
                 <span className="amount">{eur(c, l.amountMinor)}</span>
               </li>
             ))}
