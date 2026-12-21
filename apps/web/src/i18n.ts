@@ -1,5 +1,6 @@
 import { elRc1, enRc1, type MessagesRc1 } from "./i18n-rc1";
 import { elRc2, enRc2, type MessagesRc2 } from "./i18n-rc2";
+import { elRc3, enRc3, type MessagesRc3 } from "./i18n-rc3";
 
 export type Locale = "el" | "en";
 export const LOCALES: readonly Locale[] = ["el", "en"];
@@ -49,9 +50,9 @@ const en = {
   modeRefused: "The app refuses to start in an unsupported mode.",
 } as const;
 type Base = { [K in keyof typeof en]: string };
-export type Messages = Base & MessagesRc1 & MessagesRc2;
+export type Messages = Base & MessagesRc1 & MessagesRc2 & MessagesRc3;
 /** Compile-time guard: an RC1 key must never silently override a base key (this once renamed "Publish month"). */
-type Overlap = Extract<keyof Base, keyof MessagesRc1> | Extract<keyof Base | keyof MessagesRc1, keyof MessagesRc2>;
+type Overlap = Extract<keyof Base, keyof MessagesRc1> | Extract<keyof Base | keyof MessagesRc1, keyof MessagesRc2> | Extract<keyof Base | keyof MessagesRc1 | keyof MessagesRc2, keyof MessagesRc3>;
 export const NO_KEY_OVERLAP: [Overlap] extends [never] ? true : Overlap = true;
 
 const el: Base = {
@@ -98,7 +99,7 @@ const el: Base = {
   communityTitle: "Κοινότητα", communityEmpty: "Δεν υπάρχουν μηνύματα ακόμη.", communityNext: "Η επικοινωνία δεν είναι διαθέσιμη σε αυτή τη δοκιμαστική έκδοση.",
   modeRefused: "Η εφαρμογή αρνείται να ξεκινήσει σε μη υποστηριζόμενη λειτουργία.",
 };
-export const messages: Record<Locale, Messages> = { el: { ...el, ...elRc1, ...elRc2 }, en: { ...en, ...enRc1, ...enRc2 } };
+export const messages: Record<Locale, Messages> = { el: { ...el, ...elRc1, ...elRc2, ...elRc3 }, en: { ...en, ...enRc1, ...enRc2, ...enRc3 } };
 export const intlLocale: Record<Locale, string> = { el: "el-GR", en: "en-IE" };
 export const fmt = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k: string) => v[k] ?? "");
 

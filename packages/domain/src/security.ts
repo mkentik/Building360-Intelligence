@@ -7,7 +7,7 @@
  */
 import { Book, runAsSystem } from "./book";
 import { DomainError } from "./errors";
-import { base32Decode, base32Encode, hmacSha256Hex, safeEqual, sha256Hex, toHex, verifyTotp } from "./crypto";
+import { base32Decode, base32Encode, hmacSha256Hex, safeEqual, sha256, sha256Hex, toHex, utf8, verifyTotp } from "./crypto";
 import type { BookState } from "./types";
 import type { Clock } from "./book";
 
@@ -174,52 +174,210 @@ export function restoreBackup(b: Backup, key: string, clock: Clock, expect?: { o
 }
 
 /**
- * Encrypted backup file. The passphrase is stretched with PBKDF2-HMAC-SHA256 into 64 bytes: the first 32 are an
- * AES-256-GCM key, the last 32 are the HMAC key that signs the inner backup. Header fields are bound as GCM
- * additional data, so changing the tenant, date or work factor fails decryption. Nothing here is stored: the
- * user keeps the passphrase. A wrong passphrase and a damaged file look the same on purpose.
+ * Encrypted backup file, format v2 (RC3).
+ *
+ * The backup body is encrypted with a random 64-byte master key M (first 32 bytes: AES-256-GCM key, last 32 bytes:
+ * HMAC key that signs the inner backup). M never leaves the file in clear. It is wrapped once per "slot":
+ *   - a passphrase slot: PBKDF2-HMAC-SHA256 stretches the passphrase into the wrapping key;
+ *   - an optional recovery slot: a random 256-bit recovery key the USER holds (HKDF-SHA256 gives the wrapping key).
+ * Either secret opens the file. There is no master key, no hidden slot and no server copy: the application never
+ * stores a passphrase or a recovery key. Header fields are bound as GCM additional data, so changing the tenant or
+ * date fails decryption. A wrong secret and a damaged file look the same on purpose.
+ * Rotation re-wraps M under new secrets without touching the body (`rewrapBackup`). Files in format v1 (RC2, one
+ * passphrase) can still be opened.
  */
-export interface SealedBackup { format: "b360-backup-enc-v1"; createdAt: string; orgId: string; buildingId: string; salt: string; iterations: number; iv: string; ct: string }
+export interface SealedBackupV1 { format: "b360-backup-enc-v1"; createdAt: string; orgId: string; buildingId: string; salt: string; iterations: number; iv: string; ct: string }
+export interface PassphraseSlot { kind: "passphrase"; salt: string; iterations: number; iv: string; wrapped: string }
+export interface RecoverySlot { kind: "recovery"; keyId: string; salt: string; iv: string; wrapped: string }
+export interface SealedBackupV2 { format: "b360-backup-enc-v2"; createdAt: string; orgId: string; buildingId: string; slots: (PassphraseSlot | RecoverySlot)[]; iv: string; ct: string }
+export type SealedBackup = SealedBackupV1 | SealedBackupV2;
+/** What the user presents to open a backup: the passphrase or the recovery key text. */
+export type BackupSecret = string | { passphrase: string } | { recoveryKey: string };
 export const BACKUP_PASSPHRASE_MIN = 12;
 const b64 = (u: Uint8Array) => btoa(Array.from(u, (c) => String.fromCharCode(c)).join(""));
-const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-const aadOf = (h: Pick<SealedBackup, "format" | "createdAt" | "orgId" | "buildingId" | "salt" | "iterations">) => new TextEncoder().encode(JSON.stringify([h.format, h.createdAt, h.orgId, h.buildingId, h.salt, h.iterations]));
-async function backupKeys(pass: string, salt: string, iterations: number): Promise<{ aes: CryptoKey; hmacKey: string }> {
+const unb64 = (s: string): Uint8Array<ArrayBuffer> => { const bin = atob(s); const out = new Uint8Array(new ArrayBuffer(bin.length)); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; };
+const subtleOf = (): SubtleCrypto => {
   const subtle = globalThis.crypto?.subtle;
   if (!subtle) throw new DomainError("NO_CRYPTO", "this device has no secure cryptography");
+  return subtle;
+};
+const aadOfV1 = (h: Pick<SealedBackupV1, "format" | "createdAt" | "orgId" | "buildingId" | "salt" | "iterations">) => new TextEncoder().encode(JSON.stringify([h.format, h.createdAt, h.orgId, h.buildingId, h.salt, h.iterations]));
+async function backupKeysV1(pass: string, salt: string, iterations: number): Promise<{ aes: CryptoKey; hmacKey: string }> {
+  const subtle = subtleOf();
   const base = await subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveBits"]);
   const bits = new Uint8Array(await subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: unb64(salt), iterations }, base, 512));
   const aes = await subtle.importKey("raw", bits.slice(0, 32), "AES-GCM", false, ["encrypt", "decrypt"]);
   return { aes, hmacKey: toHex(bits.slice(32)) };
 }
-export async function sealBackup(book: Book, userId: string, passphrase: string, now: string, opts: { iterations?: number } = {}): Promise<SealedBackup> {
+
+/* ---- recovery key: 256 random bits, shown once to the user, never stored by the application ---- */
+const RK_PREFIX = "B360R";
+const RK_CHECK_CHARS = 4;
+const checkChars = (key: Uint8Array) => base32Encode(sha256(new Uint8Array([...utf8("b360-recovery-check"), ...key]))).slice(0, RK_CHECK_CHARS);
+/** A new recovery key as text: `B360R-` and eight groups of seven characters. The last four characters are a typing check. */
+export function generateRecoveryKey(random: (n: number) => Uint8Array = rnd): string {
+  const key = random(32);
+  const body = base32Encode(key) + checkChars(key); // 52 + 4 characters
+  const groups = body.match(/.{1,7}/g) ?? [];
+  return `${RK_PREFIX}-${groups.join("-")}`;
+}
+/** Reads a recovery key typed or pasted by the user. Case, spaces and dashes do not matter. A typing mistake is detected. */
+export function parseRecoveryKey(text: string): Uint8Array {
+  const clean = text.toUpperCase().replace(/[\s-]/g, "");
+  const body = clean.startsWith(RK_PREFIX) && /^[A-Z2-7]*$/.test(clean.slice(RK_PREFIX.length)) ? clean.slice(RK_PREFIX.length) : "";
+  if (body.length !== 52 + RK_CHECK_CHARS) throw new DomainError("RECOVERY_KEY_INVALID", "the recovery key is incomplete or has wrong characters");
+  const key = base32Decode(body.slice(0, 52)).slice(0, 32);
+  if (key.length !== 32 || !safeEqual(checkChars(key), body.slice(52))) throw new DomainError("RECOVERY_KEY_INVALID", "the recovery key has a typing mistake");
+  return key;
+}
+/** Short public identifier of a recovery key (not secret): lets the user see which key a backup file expects. */
+export const recoveryKeyId = (text: string): string => toHex(sha256(new Uint8Array([...utf8("b360-recovery-id"), ...parseRecoveryKey(text)]))).slice(0, 12);
+
+const slotAad = (f: Pick<SealedBackupV2, "format" | "createdAt" | "orgId" | "buildingId">, s: PassphraseSlot | RecoverySlot) =>
+  new TextEncoder().encode(JSON.stringify([f.format, s.kind, f.createdAt, f.orgId, f.buildingId, s.salt, s.kind === "passphrase" ? s.iterations : s.keyId]));
+const bodyAad = (f: Pick<SealedBackupV2, "format" | "createdAt" | "orgId" | "buildingId">) => new TextEncoder().encode(JSON.stringify([f.format, f.createdAt, f.orgId, f.buildingId]));
+async function wrapKey(secret: { passphrase: string } | { recoveryKey: Uint8Array }, salt: string, iterations: number): Promise<CryptoKey> {
+  const subtle = subtleOf();
+  if ("passphrase" in secret) {
+    const base = await subtle.importKey("raw", new TextEncoder().encode(secret.passphrase), "PBKDF2", false, ["deriveKey"]);
+    return subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: unb64(salt), iterations }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+  const ikm = await subtle.importKey("raw", new Uint8Array(secret.recoveryKey), "HKDF", false, ["deriveKey"]);
+  return subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: unb64(salt), info: new TextEncoder().encode("b360 backup recovery wrap v1") }, ikm, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function makeSlot(head: Pick<SealedBackupV2, "format" | "createdAt" | "orgId" | "buildingId">, master: Uint8Array, secret: { passphrase: string; iterations: number } | { recoveryKey: string }): Promise<PassphraseSlot | RecoverySlot> {
+  const salt = b64(rnd(16));
+  const iv = rnd(12);
+  let slot: PassphraseSlot | RecoverySlot;
+  let key: CryptoKey;
+  if ("passphrase" in secret) {
+    if (secret.passphrase.length < BACKUP_PASSPHRASE_MIN) throw new DomainError("WEAK_PASSPHRASE", `at least ${BACKUP_PASSPHRASE_MIN} characters`);
+    slot = { kind: "passphrase", salt, iterations: secret.iterations, iv: b64(iv), wrapped: "" };
+    key = await wrapKey({ passphrase: secret.passphrase }, salt, secret.iterations);
+  } else {
+    slot = { kind: "recovery", keyId: recoveryKeyId(secret.recoveryKey), salt, iv: b64(iv), wrapped: "" };
+    key = await wrapKey({ recoveryKey: parseRecoveryKey(secret.recoveryKey) }, salt, 0);
+  }
+  const wrapped = new Uint8Array(await subtleOf().encrypt({ name: "AES-GCM", iv, additionalData: slotAad(head, slot) }, key, new Uint8Array(master)));
+  return { ...slot, wrapped: b64(wrapped) };
+}
+const normSecret = (s: BackupSecret): { passphrase: string } | { recoveryKey: string } => (typeof s === "string" ? { passphrase: s } : s);
+/** Unwraps M with the user's secret. Any failure is one generic error. */
+async function unwrapMaster(f: SealedBackupV2, secret: BackupSecret): Promise<Uint8Array> {
+  const sec = normSecret(secret);
+  let candidates: (PassphraseSlot | RecoverySlot)[];
+  let key: (slot: PassphraseSlot | RecoverySlot) => Promise<CryptoKey>;
+  if ("recoveryKey" in sec) {
+    const bytes = parseRecoveryKey(sec.recoveryKey); // a typing mistake is reported as such (the check is local, not a secret oracle)
+    const id = recoveryKeyId(sec.recoveryKey);
+    candidates = f.slots.filter((s): s is RecoverySlot => s.kind === "recovery" && s.keyId === id);
+    key = (s) => wrapKey({ recoveryKey: bytes }, s.salt, 0);
+  } else {
+    candidates = f.slots.filter((s) => s.kind === "passphrase");
+    key = (s) => wrapKey({ passphrase: sec.passphrase }, s.salt, (s as PassphraseSlot).iterations);
+  }
+  for (const s of candidates) {
+    try {
+      const m = new Uint8Array(await subtleOf().decrypt({ name: "AES-GCM", iv: unb64(s.iv), additionalData: slotAad(f, s) }, await key(s), unb64(s.wrapped)));
+      if (m.length === 64) return m;
+    } catch { /* try the next slot */ }
+  }
+  throw new DomainError("BACKUP_DECRYPT", "wrong passphrase or damaged file");
+}
+export interface SealOptions { iterations?: number; /** Optional user-held recovery key (from generateRecoveryKey). Adds a second slot. */ recoveryKey?: string }
+export async function sealBackup(book: Book, userId: string, passphrase: string, now: string, opts: SealOptions = {}): Promise<SealedBackupV2> {
+  if (passphrase.length < BACKUP_PASSPHRASE_MIN) throw new DomainError("WEAK_PASSPHRASE", `at least ${BACKUP_PASSPHRASE_MIN} characters`);
+  if (opts.recoveryKey !== undefined) parseRecoveryKey(opts.recoveryKey); // reject a bad key before anything is written
+  const iterations = opts.iterations ?? KDF_ITERATIONS;
+  const master = rnd(64);
+  const inner = createBackup(book, userId, toHex(master.slice(32)), now); // checks backup:manage and writes the audit entry
+  const head = { format: "b360-backup-enc-v2" as const, createdAt: inner.createdAt, orgId: inner.orgId, buildingId: inner.buildingId };
+  const slots = [await makeSlot(head, master, { passphrase, iterations })];
+  if (opts.recoveryKey !== undefined) slots.push(await makeSlot(head, master, { recoveryKey: opts.recoveryKey }));
+  const iv = rnd(12);
+  const aes = await subtleOf().importKey("raw", master.slice(0, 32), "AES-GCM", false, ["encrypt"]);
+  const ct = new Uint8Array(await subtleOf().encrypt({ name: "AES-GCM", iv, additionalData: bodyAad(head) }, aes, new TextEncoder().encode(JSON.stringify(inner))));
+  return { ...head, slots, iv: b64(iv), ct: b64(ct) };
+}
+/**
+ * Rotation and re-protection without re-encrypting the body: opens M with the CURRENT secret and writes a new file
+ * whose slots hold only the NEW secrets. The old passphrase and the old recovery key stop working on the new file.
+ * Copies of the old file keep working with the old secrets: delete them if the old secret may be exposed.
+ */
+export async function rewrapBackup(file: SealedBackup, current: BackupSecret, next: { passphrase: string; recoveryKey?: string }, opts: { iterations?: number } = {}): Promise<SealedBackupV2> {
+  const f = parseSealedBackup(JSON.stringify(file));
+  if (f.format !== "b360-backup-enc-v2") throw new DomainError("BACKUP_FORMAT", "only v2 backups can be re-protected: restore it and create a new backup");
+  if (next.recoveryKey !== undefined) parseRecoveryKey(next.recoveryKey);
+  const master = await unwrapMaster(f, current);
+  const head = { format: f.format, createdAt: f.createdAt, orgId: f.orgId, buildingId: f.buildingId };
+  const slots = [await makeSlot(head, master, { passphrase: next.passphrase, iterations: opts.iterations ?? KDF_ITERATIONS })];
+  if (next.recoveryKey !== undefined) slots.push(await makeSlot(head, master, { recoveryKey: next.recoveryKey }));
+  return { ...f, slots };
+}
+/** What a file offers, without any secret: used to tell the user which key to look for. */
+export function describeBackup(file: SealedBackup): { version: 1 | 2; hasRecoveryKey: boolean; recoveryKeyId?: string } {
+  if (file.format === "b360-backup-enc-v1") return { version: 1, hasRecoveryKey: false };
+  const r = file.slots.find((s): s is RecoverySlot => s.kind === "recovery");
+  return { version: 2, hasRecoveryKey: Boolean(r), ...(r ? { recoveryKeyId: r.keyId } : {}) };
+}
+/** Legacy v1 writer (RC2 format). Kept only so compatibility with old files stays tested. */
+export async function sealBackupV1(book: Book, userId: string, passphrase: string, now: string, opts: { iterations?: number } = {}): Promise<SealedBackupV1> {
   if (passphrase.length < BACKUP_PASSPHRASE_MIN) throw new DomainError("WEAK_PASSPHRASE", `at least ${BACKUP_PASSPHRASE_MIN} characters`);
   const iterations = opts.iterations ?? KDF_ITERATIONS;
   const salt = b64(rnd(16));
-  const { aes, hmacKey } = await backupKeys(passphrase, salt, iterations);
-  const inner = createBackup(book, userId, hmacKey, now); // checks backup:manage and writes the audit entry
+  const { aes, hmacKey } = await backupKeysV1(passphrase, salt, iterations);
+  const inner = createBackup(book, userId, hmacKey, now);
   const iv = rnd(12);
   const head = { format: "b360-backup-enc-v1" as const, createdAt: inner.createdAt, orgId: inner.orgId, buildingId: inner.buildingId, salt, iterations };
-  const ct = new Uint8Array(await globalThis.crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: aadOf(head) }, aes, new TextEncoder().encode(JSON.stringify(inner))));
+  const ct = new Uint8Array(await subtleOf().encrypt({ name: "AES-GCM", iv, additionalData: aadOfV1(head) }, aes, new TextEncoder().encode(JSON.stringify(inner))));
   return { ...head, iv: b64(iv), ct: b64(ct) };
 }
 /** Parses untrusted file text into a SealedBackup. Anything else is rejected. */
 export function parseSealedBackup(text: string): SealedBackup {
   let v: unknown;
   try { v = JSON.parse(text); } catch { throw new DomainError("BACKUP_FORMAT", "not a backup file"); }
-  const o = v as Record<string, unknown>;
-  const str = (k: string) => typeof o[k] === "string" && (o[k] as string).length < 50_000_000;
-  if (!o || o["format"] !== "b360-backup-enc-v1" || !["createdAt", "orgId", "buildingId", "salt", "iv", "ct"].every(str)
-    || typeof o["iterations"] !== "number" || !Number.isInteger(o["iterations"]) || o["iterations"] < 1000 || o["iterations"] > 5_000_000) throw new DomainError("BACKUP_FORMAT", "not a backup file");
-  return o as unknown as SealedBackup;
+  const o = v as Record<string, unknown> | null;
+  const bad = () => new DomainError("BACKUP_FORMAT", "not a backup file");
+  if (!o || typeof o !== "object") throw bad();
+  const str = (r: Record<string, unknown>, k: string) => typeof r[k] === "string" && (r[k] as string).length < 50_000_000;
+  const common = ["createdAt", "orgId", "buildingId", "iv", "ct"].every((k) => str(o, k));
+  if (o["format"] === "b360-backup-enc-v1") {
+    if (!common || !str(o, "salt") || typeof o["iterations"] !== "number" || !Number.isInteger(o["iterations"]) || o["iterations"] < 1000 || o["iterations"] > 5_000_000) throw bad();
+    return o as unknown as SealedBackupV1;
+  }
+  if (o["format"] === "b360-backup-enc-v2") {
+    const slots = o["slots"];
+    if (!common || !Array.isArray(slots) || slots.length < 1 || slots.length > 4) throw bad();
+    for (const s of slots) {
+      const r = s as Record<string, unknown>;
+      if (!r || typeof r !== "object" || !["salt", "iv", "wrapped"].every((k) => str(r, k))) throw bad();
+      if (r["kind"] === "passphrase") { if (typeof r["iterations"] !== "number" || !Number.isInteger(r["iterations"]) || r["iterations"] < 1000 || r["iterations"] > 5_000_000) throw bad(); }
+      else if (r["kind"] === "recovery") { if (!str(r, "keyId")) throw bad(); }
+      else throw bad();
+    }
+    return o as unknown as SealedBackupV2;
+  }
+  throw bad();
 }
 /** Decrypts, verifies tag, checksum, signature, tenant and journal balance, and only then returns the restored book. */
-export async function openSealedBackup(file: SealedBackup, passphrase: string, clock: Clock, expect?: { orgId: string; buildingId: string }): Promise<Book> {
+export async function openSealedBackup(file: SealedBackup, secret: BackupSecret, clock: Clock, expect?: { orgId: string; buildingId: string }): Promise<Book> {
   const f = parseSealedBackup(JSON.stringify(file));
   let inner: Backup;
+  let hmacKey: string;
   try {
-    const { aes, hmacKey } = await backupKeys(passphrase, f.salt, f.iterations);
-    const pt = await globalThis.crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(f.iv), additionalData: aadOf(f) }, aes, unb64(f.ct));
+    let pt: ArrayBuffer;
+    if (f.format === "b360-backup-enc-v1") {
+      const sec = normSecret(secret);
+      if (!("passphrase" in sec)) throw new DomainError("BACKUP_DECRYPT", "wrong passphrase or damaged file");
+      const k = await backupKeysV1(sec.passphrase, f.salt, f.iterations);
+      hmacKey = k.hmacKey;
+      pt = await subtleOf().decrypt({ name: "AES-GCM", iv: unb64(f.iv), additionalData: aadOfV1(f) }, k.aes, unb64(f.ct));
+    } else {
+      const master = await unwrapMaster(f, secret);
+      hmacKey = toHex(master.slice(32));
+      const aes = await subtleOf().importKey("raw", master.slice(0, 32), "AES-GCM", false, ["decrypt"]);
+      pt = await subtleOf().decrypt({ name: "AES-GCM", iv: unb64(f.iv), additionalData: bodyAad(f) }, aes, unb64(f.ct));
+    }
     inner = JSON.parse(new TextDecoder().decode(pt)) as Backup;
     if (inner.orgId !== f.orgId || inner.buildingId !== f.buildingId || inner.createdAt !== f.createdAt) throw new Error("header mismatch");
     const book = restoreBackup(inner, hmacKey, clock, expect);
@@ -227,7 +385,7 @@ export async function openSealedBackup(file: SealedBackup, passphrase: string, c
     if (!rec.ok) throw new DomainError("BACKUP_UNBALANCED", "journal does not balance");
     return book;
   } catch (e) {
-    if (e instanceof DomainError && (e.code === "BACKUP_TENANT" || e.code === "NO_CRYPTO")) throw e;
+    if (e instanceof DomainError && (e.code === "BACKUP_TENANT" || e.code === "NO_CRYPTO" || e.code === "RECOVERY_KEY_INVALID")) throw e;
     throw new DomainError("BACKUP_DECRYPT", "wrong passphrase or damaged file");
   }
 }

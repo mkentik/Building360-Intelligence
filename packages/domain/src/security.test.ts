@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as domain from "./index";
-import { Auth, Gateway, KDF_ITERATIONS, nativeKdf, createBackup, openSealedBackup, parseSealedBackup, sealBackup, csvCell, exportMyData, planErasure, restoreBackup, stageUnitImport, toCsv } from "./security";
+import { Auth, Gateway, KDF_ITERATIONS, nativeKdf, createBackup, openSealedBackup, parseSealedBackup, sealBackup, sealBackupV1, rewrapBackup, describeBackup, generateRecoveryKey, parseRecoveryKey, recoveryKeyId, csvCell, exportMyData, planErasure, restoreBackup, stageUnitImport, toCsv } from "./security";
 import { Treasury } from "./treasury";
 import { Subscription } from "./subscription";
 import { base32Decode, totp } from "./crypto";
@@ -226,16 +226,120 @@ describe("encrypted backup and disaster recovery", () => {
     await expect(openSealedBackup({ ...f, buildingId: "b-2" }, pass, () => clock.now)).rejects.toThrow(/damaged/); // header is authenticated
     await expect(openSealedBackup(f, pass, () => clock.now, { orgId: "org-1", buildingId: "b-9" })).rejects.toThrow(/another building/);
     expect(() => parseSealedBackup("{not json")).toThrow(/not a backup/);
-    expect(() => parseSealedBackup(JSON.stringify({ ...f, iterations: 1 }))).toThrow(/not a backup/);
+    expect(() => parseSealedBackup(JSON.stringify({ ...f, slots: [{ ...f.slots[0], iterations: 1 }] }))).toThrow(/not a backup/);
+    expect(() => parseSealedBackup(JSON.stringify({ ...f, slots: [] }))).toThrow(/not a backup/);
     expect(() => parseSealedBackup(JSON.stringify({ ...f, format: "x" }))).toThrow(/not a backup/);
   });
   it("uses a new salt and nonce for every backup", async () => {
     const { book, clock } = makeBook();
     const a = await sealBackup(book, "mgr", pass, clock.now, { iterations: 1000 });
     const b = await sealBackup(book, "mgr", pass, clock.now, { iterations: 1000 });
-    expect(a.salt).not.toBe(b.salt);
+    expect(a.slots[0]?.salt).not.toBe(b.slots[0]?.salt);
     expect(a.iv).not.toBe(b.iv);
     expect(a.ct).not.toBe(b.ct);
+  });
+});
+
+describe("optional user-held recovery key for backups", () => {
+  const pass = "correct horse battery";
+  const seal = async (opts: { recoveryKey?: string } = {}) => {
+    const { book, clock } = makeBook();
+    book.recordPayment("treas", { unit: "U5", amountMinor: 700, date: "2027-02-01", method: "cash", reference: "r", key: "k" });
+    return { book, clock, f: await sealBackup(book, "mgr", pass, clock.now, { iterations: 1000, ...opts }) };
+  };
+  it("generates a 256-bit key with a typing check, in a readable format", () => {
+    const k = generateRecoveryKey();
+    expect(k).toMatch(/^B360R(-[A-Z2-7]{7}){8}$/);
+    expect(parseRecoveryKey(k)).toHaveLength(32);
+    expect(parseRecoveryKey(k.toLowerCase().replace(/-/g, " "))).toEqual(parseRecoveryKey(k)); // case, spaces and dashes do not matter
+    expect(generateRecoveryKey()).not.toBe(k);
+    expect(recoveryKeyId(k)).toMatch(/^[0-9a-f]{12}$/);
+    // one wrong character, a missing group and a foreign text are all caught
+    const flipped = k.slice(0, 8) + (k[8] === "A" ? "B" : "A") + k.slice(9);
+    expect(() => parseRecoveryKey(flipped)).toThrow(/typing mistake/);
+    expect(() => parseRecoveryKey(k.slice(0, -8))).toThrow(/incomplete/);
+    expect(() => parseRecoveryKey("hello world")).toThrow(/incomplete/);
+  });
+  it("writes no recovery slot unless the user asks for one", async () => {
+    const { f } = await seal();
+    expect(f.slots.map((s) => s.kind)).toEqual(["passphrase"]);
+    expect(describeBackup(f)).toEqual({ version: 2, hasRecoveryKey: false });
+  });
+  it("opens with the passphrase alone and with the recovery key alone, never with a wrong one", async () => {
+    const key = generateRecoveryKey();
+    const { f, clock } = await seal({ recoveryKey: key });
+    expect(f.slots.map((s) => s.kind)).toEqual(["passphrase", "recovery"]);
+    const viaPass = await openSealedBackup(f, { passphrase: pass }, () => clock.now);
+    const viaKey = await openSealedBackup(f, { recoveryKey: key }, () => clock.now);
+    expect(viaKey.unitBalanceFor("mgr", "U5").creditMinor).toBe(700);
+    expect(viaKey.snapshot().journals).toEqual(viaPass.snapshot().journals);
+    expect(viaKey.reconcile("aud").ok).toBe(true);
+    await expect(openSealedBackup(f, { recoveryKey: generateRecoveryKey() }, () => clock.now)).rejects.toThrow(/wrong passphrase or damaged/);
+    await expect(openSealedBackup(f, { passphrase: "another passphrase" }, () => clock.now)).rejects.toThrow(/wrong passphrase or damaged/);
+    // a recovery key text for a file without that key slot fails the same way
+    const none = await seal();
+    await expect(openSealedBackup(none.f, { recoveryKey: key }, () => clock.now)).rejects.toThrow(/wrong passphrase or damaged/);
+    await expect(openSealedBackup(f, { recoveryKey: key.slice(0, -2) }, () => clock.now)).rejects.toThrow(/incomplete/);
+  });
+  it("keeps the secrets out of the file and out of the audit log", async () => {
+    const key = generateRecoveryKey();
+    const { f, book } = await seal({ recoveryKey: key });
+    const text = JSON.stringify(f);
+    expect(text).not.toContain(pass);
+    expect(text).not.toContain(key.replace(/-/g, ""));
+    expect(text).not.toContain(parseRecoveryKey(key).join(","));
+    expect(JSON.stringify(book.snapshot().audit)).not.toContain(key.slice(6, 20));
+    expect(text).toContain(recoveryKeyId(key)); // the public id is there, the key is not
+  });
+  it("refuses a malformed key before anything is written", async () => {
+    const { book, clock } = makeBook();
+    const before = book.snapshot().audit.length;
+    await expect(sealBackup(book, "mgr", pass, clock.now, { iterations: 1000, recoveryKey: "B360R-WRONG" })).rejects.toThrow(/recovery key/);
+    expect(book.snapshot().audit.length).toBe(before);
+  });
+  it("rotates: the new file opens with the new secrets only, the body is not re-encrypted", async () => {
+    const oldKey = generateRecoveryKey();
+    const newKey = generateRecoveryKey();
+    const { f, clock } = await seal({ recoveryKey: oldKey });
+    const g = await rewrapBackup(f, { recoveryKey: oldKey }, { passphrase: "a brand new passphrase", recoveryKey: newKey }, { iterations: 1000 });
+    expect(g.ct).toBe(f.ct); // same ciphertext: only the key slots changed
+    expect(g.iv).toBe(f.iv);
+    expect((await openSealedBackup(g, { recoveryKey: newKey }, () => clock.now)).unitBalanceFor("mgr", "U5").creditMinor).toBe(700);
+    expect((await openSealedBackup(g, "a brand new passphrase", () => clock.now)).reconcile("aud").ok).toBe(true);
+    await expect(openSealedBackup(g, { recoveryKey: oldKey }, () => clock.now)).rejects.toThrow(/wrong passphrase or damaged/);
+    await expect(openSealedBackup(g, pass, () => clock.now)).rejects.toThrow(/wrong passphrase or damaged/);
+    expect(describeBackup(g).recoveryKeyId).toBe(recoveryKeyId(newKey));
+    // dropping the recovery key altogether is also possible
+    const h = await rewrapBackup(g, { recoveryKey: newKey }, { passphrase: "a brand new passphrase" }, { iterations: 1000 });
+    expect(describeBackup(h).hasRecoveryKey).toBe(false);
+    await expect(openSealedBackup(h, { recoveryKey: newKey }, () => clock.now)).rejects.toThrow(/wrong passphrase or damaged/);
+    // rotation needs a valid current secret and a strong new passphrase
+    await expect(rewrapBackup(f, { recoveryKey: generateRecoveryKey() }, { passphrase: "a brand new passphrase" })).rejects.toThrow(/wrong passphrase or damaged/);
+    await expect(rewrapBackup(f, pass, { passphrase: "short" })).rejects.toThrow(/12/);
+  });
+  it("detects tampering with a key slot, the header or the body", async () => {
+    const key = generateRecoveryKey();
+    const { f, clock } = await seal({ recoveryKey: key });
+    const flip = (x: string) => x.slice(0, 10) + (x[10] === "A" ? "B" : "A") + x.slice(11);
+    const slot = f.slots[1];
+    if (!slot || slot.kind !== "recovery") throw new Error("setup");
+    await expect(openSealedBackup({ ...f, slots: [f.slots[0]!, { ...slot, wrapped: flip(slot.wrapped) }] }, { recoveryKey: key }, () => clock.now)).rejects.toThrow(/damaged/);
+    await expect(openSealedBackup({ ...f, createdAt: "2027-01-01T00:00:00Z" }, { recoveryKey: key }, () => clock.now)).rejects.toThrow(/damaged/);
+    await expect(openSealedBackup({ ...f, ct: flip(f.ct) }, { recoveryKey: key }, () => clock.now)).rejects.toThrow(/damaged/);
+    // the tenant check still applies when the recovery key is used
+    await expect(openSealedBackup(f, { recoveryKey: key }, () => clock.now, { orgId: "org-1", buildingId: "b-9" })).rejects.toThrow(/another building/);
+  });
+  it("still opens RC2 (v1) files with the passphrase and refuses to re-protect them", async () => {
+    const { book, clock } = makeBook();
+    const v1 = await sealBackupV1(book, "mgr", pass, clock.now, { iterations: 1000 });
+    expect(describeBackup(v1)).toEqual({ version: 1, hasRecoveryKey: false });
+    expect((await openSealedBackup(v1, pass, () => clock.now)).reconcile("aud").ok).toBe(true);
+    await expect(openSealedBackup(v1, { recoveryKey: generateRecoveryKey() }, () => clock.now)).rejects.toThrow(/wrong passphrase or damaged/);
+    await expect(rewrapBackup(v1, pass, { passphrase: "a brand new passphrase" })).rejects.toThrow(/only v2/);
+  });
+  it("needs the backup permission to write a backup with a recovery key", async () => {
+    const { book, clock } = makeBook();
+    await expect(sealBackup(book, "own5", pass, clock.now, { iterations: 1000, recoveryKey: generateRecoveryKey() })).rejects.toThrow(PermissionDenied);
   });
 });
 

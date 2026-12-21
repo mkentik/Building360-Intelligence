@@ -246,7 +246,7 @@ describe("RC2 encrypted backup and recovery in the UI", () => {
       expect(saved).toBe("pending");
       const blob = reads[reads.length - 1]!;
       const text = await new Promise<string>((res) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.readAsText(blob); });
-      expect(text).toContain("b360-backup-enc-v1");
+      expect(text).toContain("b360-backup-enc-v2");
       expect(text).not.toContain("journals");
       // Change data, then restore the older file.
       store.book().recordPayment("treas", { unit: "U3", amountMinor: 500, date: "2027-02-09", method: "cash", reference: "after", key: "after-backup" });
