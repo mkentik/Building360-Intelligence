@@ -6,6 +6,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 MIG="$HERE/../migrations"
 BIN="${PG_BIN:-$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)}"
 [ -x "$BIN/initdb" ] || { echo "PostgreSQL binaries not found. Set PG_BIN."; exit 2; }
+export B360_GOLDEN="$HERE/../../tests/golden"
 DIR="$(mktemp -d)"; PORT="${PGTEST_PORT:-54329}"
 RUN=""; if [ "$(id -u)" = 0 ]; then chown postgres "$DIR"; RUN="runuser -u postgres --"; fi
 cleanup() { $RUN "$BIN/pg_ctl" -D "$DIR/data" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$DIR"; }
