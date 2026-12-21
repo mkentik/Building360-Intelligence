@@ -1,4 +1,4 @@
-import type { Book, Portfolio, Subscription } from "@b360/domain";
+import type { Book, PlatformAdmin, Portfolio, Subscription } from "@b360/domain";
 import type { Mods } from "./mods";
 import type { Message, StatementRow } from "./backend";
 import type { Persona } from "./seed";
@@ -30,6 +30,12 @@ export interface AppStore {
   buildingIndex(): number;
   sub(): Subscription;
   portfolio(): Portfolio | null;
+  /** Demo only (optional): platform administration of management companies. Production: not offered here. */
+  platform?(): PlatformAdmin | null;
+  /** Demo only (optional): create a management company. The platform operator never gets its financial data. */
+  createCompany?(userId: string, input: { orgId: string; name: string; firstAdmin: string }): void;
+  /** Demo only (optional): add a newly created building to the active company, bound to sign-in and the plan. */
+  addBuilding?(book: Book): void;
   setBuilding(i: number): void;
   /** Replaces the active building with a verified restored book. The caller must have checked the backup first. */
   replaceBook(book: Book): void;

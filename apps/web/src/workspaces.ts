@@ -27,7 +27,7 @@ export const APT_PERSONAS: readonly Persona[] = [
   { id: "aten7", role: "tenant", unit: "A7" }, { id: "acon", role: "contractor" },
 ];
 export const CO_PERSONAS: readonly Persona[] = [
-  { id: "coadmin", role: "org_admin" }, { id: "costaff", role: "manager" }, { id: "cofield", role: "manager" }, { id: "coaud", role: "auditor" }, { id: "cown", role: "owner", unit: "N1" },
+  { id: "coadmin", role: "org_admin" }, { id: "costaff", role: "manager" }, { id: "cofield", role: "manager" }, { id: "coaud", role: "auditor" }, { id: "cown", role: "owner", unit: "N1" }, { id: "coops", role: "platform_ops" },
 ];
 export const personasFor = (id: WorkspaceId) => (id === "houses" ? HOUSE_PERSONAS : id === "apartment" ? APT_PERSONAS : CO_PERSONAS);
 
@@ -159,7 +159,7 @@ export function seedCompany(now: () => string = () => DEMO_NOW): { books: Book[]
       memberships: [
         { userId: "coadmin", role: "org_admin", validFrom: "2026-01-01" }, { userId: "coaud", role: "auditor", validFrom: "2026-01-01" },
         { userId: bi === 2 ? "cofield" : "costaff", role: "manager" as Role, validFrom: "2026-01-01" },
-        ...(bi === 0 ? [{ userId: "cown", role: "owner" as Role, unit: "N1", validFrom: "2026-01-01" }] : []),
+        ...(bi === 0 ? [{ userId: "cown", role: "owner" as Role, unit: "N1", validFrom: "2026-01-01" }, { userId: "coops", role: "platform_ops" as Role, validFrom: "2026-01-01" }] : []),
       ],
     }, now);
     const mgr = bi === 2 ? "cofield" : "costaff";
@@ -174,6 +174,13 @@ export function seedCompany(now: () => string = () => DEMO_NOW): { books: Book[]
   const org = Portfolio.initial(CO_ORG, "Demo Management Co.");
   const pf = new Portfolio(org, now);
   for (const b of books) pf.attach(b);
+  // Synthetic postal addresses (invented, no real person or place).
+  const streets: Record<string, [string, string]> = { "co-north": ["Odos Dokimis", "10"], "co-south": ["Odos Dokimis", "22"], "co-east": ["Odos Dokimis", "35"] };
+  for (const b of books) {
+    const id = b.info().buildingId;
+    const [street, number] = streets[id] ?? ["Odos Dokimis", "1"];
+    pf.registerIdentity("coadmin", id, { address: { street, number, postalCode: "10000", city: "Athens", country: "GR" } });
+  }
   pf.assignStaff("coadmin", "costaff", ["co-north", "co-south"], "Building manager");
   pf.assignStaff("coadmin", "cofield", ["co-east"], "Field manager");
   return { books, org };

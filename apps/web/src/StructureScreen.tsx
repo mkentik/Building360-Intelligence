@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { UNIT_TYPES, parseCoordinate, planImport, parseDelimited, readXlsx, type ChangeInput, type ImportPlan, type NodeKind, type StructNode, type UnitType } from "@b360/domain";
+import { UNIT_TYPES, parseCoordinate, planImport, parseDelimited, readXlsx, type ChangeInput, type ImportPlan, type NodeKind, type StructNode, type UnitOnboarding, type UnitType } from "@b360/domain";
 import { Feedback, Pill, Select, Table, TextField, useRun, type Ctx } from "./ui";
 import { fmt } from "./i18n";
 
@@ -53,8 +53,11 @@ function Overview({ c, nodes }: { c: Ctx; nodes: StructNode[] }) {
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(date);
   const rows = valid ? st.search(c.userId, date, { ...(q ? { query: q } : {}), ...(type ? { type: type as UnitType } : {}), ...(state ? { active: state === "active" } : {}) }) : [];
   const sums = valid ? st.summaryByNode(c.userId, date) : [];
+  const noOwner = valid ? st.onboardingGaps(c.userId, date) : [];
   return (
     <>
+      <h2>{t.onGapsTitle}</h2>
+      {noOwner.length === 0 ? <p role="status">{t.onNoGaps}</p> : <div role="alert"><ul>{noOwner.slice(0, 50).map((u) => <li key={u}>{fmt(t.onUnitMsg, { unit: u, date })}</li>)}</ul></div>}
       <h2>{t.stNodes}</h2>
       {nodes.length === 0 ? <p>{t.stNoUnits}</p> : (
         <ul aria-label={t.stNodes}>
@@ -89,6 +92,7 @@ function Wizard({ c, nodes, keys, from, setFrom, run, refresh }: { c: Ctx; nodes
   const [count, setCount] = useState("1");
   const [prefix, setPrefix] = useState("A");
   const [features, setFeatures] = useState("");
+  const [own, setOwn] = useState(""), [ev, setEv] = useState(""), [ten, setTen] = useState(""), [pays, setPays] = useState("");
   const wkeys = keys.length ? keys : ["mil"];
   const [w, setW] = useState<Record<string, string>>({});
   const [extra, setExtra] = useState("");
@@ -104,7 +108,9 @@ function Wizard({ c, nodes, keys, from, setFrom, run, refresh }: { c: Ctx; nodes
     const used = new Set(c.book.unitRegistry().map((u) => u.code));
     const units = [];
     for (let i = 1, made = 0; made < n; i++) { const code = `${prefix}${i}`; if (!used.has(code)) { units.push({ code, type: utype, nodeId: place, ownerLabel: code, weights: ws, features: features.split(",").map((x) => x.trim()).filter(Boolean) }); made++; } }
-    return { kind: "addUnits", from, units };
+    const ob = n === 1 ? onboardingOf(own, ev, ten, pays) : undefined;
+    if (!ob && own.trim() && n !== 1) throw new Error(t.onSeveral);
+    return { kind: "addUnits", from, units: ob ? units.map((u) => ({ ...u, onboarding: ob })) : units };
   };
   const stepName = [t.stStepNodes, t.stStepUnits, t.stStepReview][step - 1] ?? "";
   return (
@@ -140,6 +146,7 @@ function Wizard({ c, nodes, keys, from, setFrom, run, refresh }: { c: Ctx; nodes
           <TextField label={t.stCount} value={count} onChange={setCount} inputMode="numeric" />
           <TextField label={t.stPrefix} value={prefix} onChange={setPrefix} />
           <TextField label={t.stFeatures} value={features} onChange={setFeatures} />
+          <OnboardingFields c={c} owners={own} setOwners={setOwn} evidence={ev} setEvidence={setEv} tenant={ten} setTenant={setTen} pays={pays} setPays={setPays} />
           <fieldset><legend>{t.stWeights}</legend>
             {allKeys.map((k) => <TextField key={k} label={fmt(t.stWeightKey, { key: k })} value={w[k] ?? ""} onChange={(v) => setW({ ...w, [k]: v })} inputMode="numeric" />)}
             {keys.length === 0 && <TextField label={t.stNewWeight} value={extra} onChange={setExtra} />}
@@ -163,6 +170,34 @@ function Wizard({ c, nodes, keys, from, setFrom, run, refresh }: { c: Ctx; nodes
   );
 }
 
+
+/** "Maria:1/2,Nikos:1/2" -> owners with exact fractions. Text only, no floating point. */
+function parseOwners(text: string, evidence: string): { holder: string; num: number; den: number; evidence: string }[] {
+  return text.split(",").map((x) => x.trim()).filter(Boolean).map((x) => {
+    const m = /^(.+):(\d{1,6})\/(\d{1,6})$/.exec(x);
+    if (!m) throw new Error(x);
+    return { holder: (m[1] as string).trim(), num: Number(m[2]), den: Number(m[3]), evidence };
+  });
+}
+function onboardingOf(ownersText: string, evidence: string, tenant: string, pays: string): UnitOnboarding | undefined {
+  const owners = parseOwners(ownersText, evidence || "Owners' declaration (not yet verified against a deed)");
+  if (owners.length === 0) return undefined;
+  return { owners, ...(tenant.trim() ? { tenant: { tenant: tenant.trim(), paysServices: pays.split(",").map((x) => x.trim()).filter(Boolean) } } : {}) };
+}
+function OnboardingFields({ c, owners, setOwners, evidence, setEvidence, tenant, setTenant, pays, setPays }: { c: Ctx; owners: string; setOwners: (v: string) => void; evidence: string; setEvidence: (v: string) => void; tenant: string; setTenant: (v: string) => void; pays: string; setPays: (v: string) => void }) {
+  const t = c.t;
+  return (
+    <fieldset>
+      <legend>{t.onTitle}</legend>
+      <p className="note">{t.onHelp}</p>
+      <TextField label={t.onOwners} value={owners} onChange={setOwners} />
+      <TextField label={t.onEvidence} value={evidence} onChange={setEvidence} />
+      <TextField label={t.onTenant} value={tenant} onChange={setTenant} />
+      <TextField label={t.onTenantPays} value={pays} onChange={setPays} />
+    </fieldset>
+  );
+}
+
 function Changes({ c, keys, from, setFrom, run, refresh }: { c: Ctx; keys: string[]; from: string; setFrom: (v: string) => void; run: Run; refresh: () => void }) {
   const t = c.t, st = c.mods.structure;
   const [act, setAct] = useState<"archiveUnit" | "activateUnit" | "setWeights" | "relocate" | "merge" | "split">("archiveUnit");
@@ -171,6 +206,7 @@ function Changes({ c, keys, from, setFrom, run, refresh }: { c: Ctx; keys: strin
   const [text, setText] = useState("");
   const [code, setCode] = useState("");
   const [place, setPlace] = useState("");
+  const [own, setOwn] = useState(""), [ev, setEv] = useState(""), [ten, setTen] = useState(""), [pays, setPays] = useState("");
   const nodes = st.view(c.userId).nodes.filter((n) => n.kind !== "complex" && n.status === "active");
   const parse = (s: string) => Object.fromEntries(s.split(",").map((x) => x.trim()).filter(Boolean).map((x) => { const [k, v] = x.split("="); return [k?.trim() ?? "", num(v ?? "")]; }));
   const input = (): ChangeInput => {
@@ -178,10 +214,12 @@ function Changes({ c, keys, from, setFrom, run, refresh }: { c: Ctx; keys: strin
     if (act === "activateUnit") return { kind: act, from, unit };
     if (act === "setWeights") return { kind: act, from, unit, weights: parse(text) };
     if (act === "relocate") return { kind: act, from, unit, nodeId: place };
-    if (act === "merge") return { kind: act, from, sources: text.split(",").map((x) => x.trim()).filter(Boolean), into: { code, type: "apartment", nodeId: place, ownerLabel: code } };
-    const parts = text.split(",").map((x) => x.trim()).filter(Boolean).map((p) => { const [pc, ...vals] = p.split(":"); return { code: pc?.trim() ?? "", type: "apartment" as UnitType, nodeId: place, ownerLabel: pc?.trim() ?? "", weights: Object.fromEntries(keys.map((k, i) => [k, num(vals[i] ?? "")])) }; });
+    if (act === "merge") return { kind: act, from, sources: text.split(",").map((x) => x.trim()).filter(Boolean), into: { code, type: "apartment", nodeId: place, ownerLabel: code, ...(onb(own) ? { onboarding: onb(own) as UnitOnboarding } : {}) } };
+    const groups = own.split(";");
+    const parts = text.split(",").map((x) => x.trim()).filter(Boolean).map((p, pi) => { const [pc, ...vals] = p.split(":"); const ob = onb(groups[pi] ?? ""); return { code: pc?.trim() ?? "", type: "apartment" as UnitType, nodeId: place, ownerLabel: pc?.trim() ?? "", ...(ob ? { onboarding: ob } : {}), weights: Object.fromEntries(keys.map((k, i) => [k, num(vals[i] ?? "")])) }; });
     return { kind: "split", from, source: unit, into: parts };
   };
+  const onb = (o: string) => onboardingOf(o, ev, ten, pays);
   const acts = ["archiveUnit", "activateUnit", "setWeights", "relocate", "merge", "split"] as const;
   return (
     <div className="form">
@@ -192,6 +230,8 @@ function Changes({ c, keys, from, setFrom, run, refresh }: { c: Ctx; keys: strin
       {act === "merge" && (<><TextField label={t.stSources} value={text} onChange={setText} /><TextField label={t.stNewCode} value={code} onChange={setCode} /></>)}
       {act === "split" && (<><TextField label={fmt(t.stParts, { w1: keys[0] ?? "", w2: keys[1] ?? "" })} value={text} onChange={setText} /><p className="note">{t.stPartsHelp}</p></>)}
       {(act === "relocate" || act === "merge" || act === "split") && <Select label={t.stPlace} value={place} onChange={setPlace} options={[{ value: "", label: "-" }, ...nodes.map((n) => ({ value: n.id, label: pathOf(nodes, n.id) }))]} />}
+      {(act === "merge" || act === "split") && <OnboardingFields c={c} owners={own} setOwners={setOwn} evidence={ev} setEvidence={setEv} tenant={ten} setTenant={setTen} pays={pays} setPays={setPays} />}
+      {act === "split" && <p className="note">{t.onSplitHelp}</p>}
       <TextField label={t.stFrom} value={from} onChange={setFrom} />
       <button type="button" onClick={() => run(() => { const i = st.preview(c.userId, input()); return fmt(t.stImpact, { a: String(i.activeBefore), b: String(i.activeAfter), w: JSON.stringify(i.weightTotalsAfter) }); })}>{t.stPreview}</button>
       <button type="button" onClick={() => run(() => { const r = st.propose(c.userId, input(), reason || act); refresh(); return r.status === "pending" ? fmt(t.stPendingMsg, { id: r.id }) : t.stApplied; })}>{t.stApply}</button>

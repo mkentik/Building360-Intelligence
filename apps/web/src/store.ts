@@ -1,4 +1,4 @@
-import { Auth, Book, Gateway, Portfolio, Subscription, base32Decode, totp, type AuthState, type OrgState, type Session, type SubState } from "@b360/domain";
+import { Auth, Book, Gateway, PlatformAdmin, Portfolio, Subscription, base32Decode, totp, type AuthState, type OrgState, type PlatformState, type Session, type SubState } from "@b360/domain";
 import type { AppStore } from "./appStore";
 import { DEMO_NOW } from "./seed";
 import { WORKSPACES, modsFor, personasFor, seedWorkspace, type Mods, type WorkspaceData, type WorkspaceId } from "./workspaces";
@@ -6,7 +6,7 @@ import { WORKSPACES, modsFor, personasFor, seedWorkspace, type Mods, type Worksp
 const KEY = (id: WorkspaceId) => `b360-rc1-${id}`;
 const WS_KEY = "b360-rc1-workspace";
 type Storage_ = Pick<Storage, "getItem" | "setItem" | "removeItem">;
-interface Saved { v: 3; books: unknown[]; sub: SubState; org?: OrgState; auth: AuthState }
+interface Saved { v: 3; books: unknown[]; sub: SubState; org?: OrgState; auth: AuthState; platform?: PlatformState; companies?: OrgState[] }
 
 /** Password of every synthetic demo account. Demo only: no real person or building uses it. */
 export const DEMO_PASSWORD = "Demo-Passw0rd-2027";
@@ -53,6 +53,10 @@ export function createDemoStore(storage: Storage_ | null = null, clock: () => st
   let mods: Mods;
   let sub: Subscription;
   let portfolio: Portfolio | null = null;
+  let platform: PlatformAdmin | null = null;
+  let platformState: PlatformState | null = null;
+  let companies: OrgState[] = [];
+  let loadedPlatform: { platform?: PlatformState; companies?: OrgState[] } = {};
   let authState: AuthState = Auth.initial();
   let auth: Auth;
   let gateway: Gateway;
@@ -64,7 +68,7 @@ export function createDemoStore(storage: Storage_ | null = null, clock: () => st
   const emit = () => { version += 1; for (const l of listeners) l(); };
   const save = () => {
     try {
-      const s: Saved = { v: 3, books: data.books.map((b) => b.snapshot()), sub: data.sub, auth: authState, ...(data.org ? { org: data.org } : {}) };
+      const s: Saved = { v: 3, books: data.books.map((b) => b.snapshot()), sub: data.sub, auth: authState, ...(data.org ? { org: data.org } : {}), ...(platformState ? { platform: platformState, companies } : {}) };
       storage?.setItem(KEY(data.id), JSON.stringify(s));
       storage?.setItem(WS_KEY, data.id);
     } catch { /* storage full or blocked: keep working in memory */ }
@@ -72,11 +76,13 @@ export function createDemoStore(storage: Storage_ | null = null, clock: () => st
   let loadedAuth: AuthState | null = null;
   const load = (id: WorkspaceId): WorkspaceData => {
     loadedAuth = null;
+    loadedPlatform = {};
     try {
       const raw = storage?.getItem(KEY(id));
       if (raw) {
         const s = JSON.parse(raw) as Saved | { v: 2; books: unknown[]; sub: SubState; org?: OrgState };
         if ((s.v === 3 || s.v === 2) && Array.isArray(s.books) && s.books.length > 0) {
+          loadedPlatform = s.v === 3 ? { ...((s as Saved).platform ? { platform: (s as Saved).platform as PlatformState } : {}), ...((s as Saved).companies ? { companies: (s as Saved).companies as OrgState[] } : {}) } : {};
           loadedAuth = s.v === 3 && s.auth && Array.isArray(s.auth.accounts) && Array.isArray(s.auth.sessions) ? s.auth : Auth.initial();
           return { id, books: s.books.map((b) => Book.restore(b as Parameters<typeof Book.restore>[0], clock)), sub: s.sub, ...(s.org ? { org: s.org } : {}) };
         }
@@ -104,6 +110,16 @@ export function createDemoStore(storage: Storage_ | null = null, clock: () => st
       portfolio = new Portfolio(d.org, clock);
       for (const b of d.books) portfolio.attach(b);
     }
+    // Platform administration (demo): one operator, "ops". The company of this workspace is registered at once.
+    platform = null; platformState = null; companies = [];
+    if (d.org) {
+      platformState = loadedPlatform.platform ?? { ...PlatformAdmin.initial(["coops"]), orgs: [{ orgId: d.org.orgId, name: d.org.name, firstAdmin: "coadmin", status: "active", createdAt: clock(), createdBy: "coops" }] };
+      companies = loadedPlatform.companies ?? [];
+      platform = new PlatformAdmin(platformState, clock);
+      if (portfolio) platform.attach(portfolio);
+      for (const st of companies) platform.attach(new Portfolio(st, clock));
+    }
+    loadedPlatform = {};
   };
   const current = (): { userId: string } | null => {
     if (!token) return null;
@@ -151,6 +167,22 @@ export function createDemoStore(storage: Storage_ | null = null, clock: () => st
     buildingIndex: () => active,
     sub: () => sub,
     portfolio: () => portfolio,
+    platform: () => platform,
+    createCompany(userId, input) {
+      if (!platform) throw new Error("no platform administration here");
+      const st = platform.createOrg(userId, input);
+      companies.push(st);
+      platform.attach(new Portfolio(st, clock));
+      save(); emit();
+    },
+    addBuilding(book) {
+      data.books.push(book); // in place: the gateway reads this array
+      gateway.bind(book); book.setEntitlementGuard((f) => sub.entitled(f));
+      for (const o of offs) o();
+      offs = data.books.map((b) => b.subscribe(() => { save(); emit(); }));
+      if (portfolio) portfolio.attach(book);
+      save(); emit();
+    },
     setWorkspace(id) {
       if (id === data.id) return;
       attach(load(id));
