@@ -178,7 +178,7 @@ jobs:
   macos:
     name: macOS package (${{ matrix.flavor }})
     needs: verify
-    runs-on: macos-14
+    runs-on: macos-latest
     timeout-minutes: 40
     strategy:
       fail-fast: false
@@ -212,7 +212,7 @@ jobs:
   ios:
     name: iOS project (${{ matrix.flavor }})
     needs: verify
-    runs-on: macos-14
+    runs-on: macos-latest
     timeout-minutes: 40
     strategy:
       fail-fast: false
