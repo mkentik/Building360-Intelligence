@@ -1,0 +1,25 @@
+Building360 Intelligence V4.0 RC1
+DEMO ONLY: synthetic data. Not for production. Nothing published.
+Date: 2026-12-21
+Source commit: e9b9cc1e41ebb5a30fe24008dd19a4bdf2eb91c5 (branch claude/practical-turing-omofov, draft PR 1)
+
+Contents and state:
+  Building360-Intelligence-V4.0-RC1-source-review.zip  complete source at the commit above (git archive; no node_modules, no binaries)
+  packages/Building360-RC1-web-pwa.zip                 web/PWA build (apps/web/dist). Tested: 268 browser checks.
+  packages/Building360-RC1-demo-linux-x86_64.AppImage   Linux. Tested: 9 smoke checks on the extracted binary.
+  packages/Building360-RC1-demo-linux-x64.tar.gz        Linux. Same build as the AppImage.
+  packages/Building360-RC1-demo-win-x64.zip            Windows. Unsigned. NOT run.
+  packages/Building360-RC1-demo-mac-x64.zip            macOS (x64). Unsigned, not notarized. NOT run.
+  Android: project only (packaging/mobile/android). APK NOT built (dl.google.com blocked).
+  iOS/iPadOS: project only (packaging/mobile/ios). NOT built (needs macOS and Xcode).
+
+SHA-256:
+e037dd48c996f8b3339e4cb7f85eaf1838966c1a64be3146cbe46850ab2ebb5b  Building360-Intelligence-V4.0-RC1-source-review.zip
+4bc0f44f83037bb98763fa73136276e0e95121a00c025efb967e8e57c0ab5c40  packages/Building360-RC1-demo-linux-x64.tar.gz
+b270bb673af42c4bfa7cfa7321a08660c4e95b666b93038e06db79c813ef7f42  packages/Building360-RC1-demo-linux-x86_64.AppImage
+f2ae0ee9c866f30b9c1e9bc7e49980c411fa36caaaca1320547e48e5e74db2c0  packages/Building360-RC1-demo-mac-x64.zip
+61ef9c3fd232cd58f15eb67b4e18777f430335b71f7457242421711e622cb120  packages/Building360-RC1-demo-win-x64.zip
+7bff2bb80b046e5fae9af1ce5600fa22f43762c56dbea2cdfb15b78404d26bf0  packages/Building360-RC1-web-pwa.zip
+
+Complete ZIP (built after this manifest; contains it):
+5c64ac320f6bc68863c54350f3d7b89ef2c1e556678875df397036ac664150a4  Building360-Intelligence-V4.0-RC1-complete.zip
