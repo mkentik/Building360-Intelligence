@@ -25,3 +25,11 @@
 - Production artifacts carry the suffix `-unconfigured` until the repository variables `B360_SUPABASE_URL` and `B360_SUPABASE_ANON_KEY` are set. Such a build shows the "not configured" screen and fails closed.
 - Android APKs are debug builds, signed with a debug key. The workflow checks with `aapt2` that the demo APK has no INTERNET permission and the production APK has it. The APKs were not run.
 - GitHub artifact downloads were not possible from the build container (the artifact storage host is blocked), so the checksums were read from the manifest job log, not from downloaded files.
+
+## Structure feature (Final Beta)
+
+* No platform administrator screen; organisation and building creation stay server RPCs.
+* Server guard checks append-only history, roles, approval and dates, but does not recompute allocations.
+* Photographs are references only. Equipment and meter editing are not in the wizard.
+* Excel import tested on two synthetic workbooks only.
+* Wizard not run in a real browser yet.

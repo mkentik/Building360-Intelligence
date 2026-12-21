@@ -76,3 +76,7 @@ Tab and Shift+Tab move between controls. Enter or Space activate buttons. Focus 
 ## 6. Limits of this demo
 
 Sign-in runs on this device and is not a substitute for a server. Data lives only on this device (encrypted). No real payments, no AI service. See `docs/KNOWN_ISSUES_RC2.md`.
+
+## Property structure (managers and organisation administrators)
+
+Open the **Structure** tab (Pro mode). Use **Setup wizard** to add complexes, buildings, entrances and floors, then units in bulk. Use **Unit changes** to archive, activate, move, merge or split units and to change weights. Use **Import from file** for CSV or Excel. Every change starts on the 1st of a month after the last published month. Earlier statements, receipts, balances and votes do not change. After the first published month, a second person must approve each financial change in **Approvals and history**.

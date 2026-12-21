@@ -7,8 +7,8 @@ Rule: "Implemented and tested" needs a test that exercises that behaviour. Mocks
 
 | Status | Count |
 |---|---:|
-| Implemented and tested | 203 |
-| Implemented but not fully tested | 137 |
+| Implemented and tested | 204 |
+| Implemented but not fully tested | 136 |
 | Integration-ready | 0 |
 | Simulated | 5 |
 | Blocked | 5 |
@@ -18,7 +18,7 @@ Rule: "Implemented and tested" needs a test that exercises that behaviour. Mocks
 
 | Module | IT | IU | SIM | BL | NI |
 |---|---:|---:|---:|---:|---:|
-| M01 Building configuration | 3 | 4 | 0 | 0 | 1 |
+| M01 Building configuration | 4 | 3 | 0 | 0 | 1 |
 | M02 Identity and occupancy | 5 | 2 | 0 | 0 | 1 |
 | M03 Services | 2 | 5 | 0 | 0 | 1 |
 | M04 Allocation | 6 | 2 | 0 | 0 | 0 |
@@ -79,7 +79,7 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 
 | ID | Requirement | Status | Evidence |
 |---|---|---|---|
-| M01-01 | Complex/building/wing hierarchy | Implemented but not fully tested | code: packages/domain/src/config.ts; tests: packages/domain/src/config.test.ts; note: Complex > structures (multi-building tested); no separate wing level |
+| M01-01 | Complex/building/wing hierarchy | Implemented and tested | code: packages/domain/src/structure.ts; packages/domain/src/structureImport.ts; apps/web/src/StructureScreen.tsx; supabase/migrations/20261222000005_b360_structure.sql; tests: packages/domain/src/structure.test.ts; packages/domain/src/structure.acceptance.test.ts; packages/domain/src/structureImport.test.ts; apps/web/src/structure.test.tsx; supabase/tests/40_structure.sql; apps/web/src/staging.live.test.ts; note: Complex > building > entrance/wing > floor > unit, tested in three acceptance scenarios and on staging. Inside one managed property (one ledger); a management company groups several properties through the portfolio |
 | M01-02 | Independent homes and mixed-use | Implemented and tested | code: packages/domain/src/config.ts; tests: packages/domain/src/config.test.ts; note: house_complex and mixed_use property types; 8-house test |
 | M01-03 | Unit codes and effective dates | Implemented but not fully tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Unit codes; memberships are effective-dated, units themselves are not |
 | M01-04 | Enable optional facilities | Implemented and tested | code: packages/domain/src/config.ts; tests: packages/domain/src/config.test.ts; note: Optional facilities on/off; UI More > Building configuration |
@@ -116,7 +116,7 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M05-03 | Heat-energy weights | Implemented and tested | code: apps/web/src/workspaces.ts; tests: apps/web/src/workspaces.test.ts; note: Apartment demo heating by verified heat readings (A10 > A1) |
 | M05-04 | Floor factors | Implemented but not fully tested | code: packages/domain/src/allocation.ts; tests: packages/domain/src/allocation.test.ts; note: Named weight; floor stored in unit profile; no floor-factor test |
 | M05-05 | Parking participation | Implemented but not fully tested | code: packages/domain/src/allocation.ts; tests: packages/domain/src/allocation.test.ts; note: Participants list; no parking-specific test |
-| M05-06 | Building/group weights | Implemented and tested | code: packages/domain/src/config.ts; tests: packages/domain/src/config.test.ts; note: Obligations scoped by building in a multi-building complex |
+| M05-06 | Building/group weights | Implemented and tested | code: packages/domain/src/structure.ts; packages/domain/src/structureImport.ts; apps/web/src/StructureScreen.tsx; supabase/migrations/20261222000005_b360_structure.sql; tests: packages/domain/src/structure.test.ts; packages/domain/src/structure.acceptance.test.ts; packages/domain/src/structureImport.test.ts; apps/web/src/structure.test.tsx; supabase/tests/40_structure.sql; apps/web/src/staging.live.test.ts; note: Services bound to the whole complex, a building, a floor, a custom group or one unit; participants follow structure changes |
 | M05-07 | Usage-day weights | Implemented but not fully tested | code: packages/domain/src/allocation.ts; tests: packages/domain/src/allocation.test.ts; note: Calendar-day proration tested for manager terms only |
 | M05-08 | Role-based exemption | Implemented and tested | code: packages/domain/src/allocation.ts; tests: packages/domain/src/allocation.test.ts; note: Manager exemption with record, no zero charge |
 | M06-01 | Per-owner weights | Implemented but not fully tested | code: packages/domain/src/allocation.ts; tests: packages/domain/src/allocation.test.ts; note: Named weight per unit; per-owner weights not separate |
@@ -247,7 +247,7 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M21-06 | Retention category | Implemented and tested | code: packages/domain/src/documents.ts; tests: packages/domain/src/maintenance.test.ts; note: Retention |
 | M21-07 | Search metadata | Implemented but not fully tested | code: packages/domain/src/documents.ts; tests: packages/domain/src/maintenance.test.ts; note: Search by text; UI Documents |
 | M21-08 | Export manifest | Implemented and tested | code: packages/domain/src/documents.ts; tests: packages/domain/src/maintenance.test.ts; note: SHA-256 manifest |
-| M22-01 | CSV unit import | Implemented and tested | code: packages/domain/src/security.ts; tests: packages/domain/src/security.test.ts; apps/web/src/rc2.test.tsx; scripts/rc2-browser-e2e.cjs; note: Staged unit import |
+| M22-01 | CSV unit import | Implemented and tested | code: packages/domain/src/structure.ts; packages/domain/src/structureImport.ts; apps/web/src/StructureScreen.tsx; supabase/migrations/20261222000005_b360_structure.sql; tests: packages/domain/src/structure.test.ts; packages/domain/src/structure.acceptance.test.ts; packages/domain/src/structureImport.test.ts; apps/web/src/structure.test.tsx; supabase/tests/40_structure.sql; apps/web/src/staging.live.test.ts; note: Unit import from CSV, TSV and Excel (.xlsx) with a row-by-row error plan and one approved change. Excel reading is tested on two synthetic workbooks only. The older staged import is also tested |
 | M22-02 | Share-table import | Implemented but not fully tested | code: packages/domain/src/security.ts; tests: packages/domain/src/security.test.ts; apps/web/src/rc2.test.tsx; scripts/rc2-browser-e2e.cjs; note: Weights in staged import; share table not tested |
 | M22-03 | Opening balances staged import | Implemented but not fully tested | code: packages/domain/src/security.ts; tests: packages/domain/src/security.test.ts; apps/web/src/rc2.test.tsx; scripts/rc2-browser-e2e.cjs; note: Opening balances; staged path partial |
 | M22-04 | Preview validation | Implemented and tested | code: packages/domain/src/security.ts; tests: packages/domain/src/security.test.ts; apps/web/src/rc2.test.tsx; scripts/rc2-browser-e2e.cjs; note: All errors before any change |
@@ -487,7 +487,7 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M51-06 | Risk advisory | Implemented but not fully tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Replacement year estimate |
 | M51-07 | Technician verification | Implemented and tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Verified completion |
 | M51-08 | Maintenance forecast recalibration | Not implemented |  |
-| M52-01 | Multi-building portfolio | Implemented and tested | code: packages/domain/src/platform.ts; tests: packages/domain/src/platform.test.ts; note: Portfolio consolidation |
+| M52-01 | Multi-building portfolio | Implemented and tested | code: packages/domain/src/structure.ts; packages/domain/src/structureImport.ts; apps/web/src/StructureScreen.tsx; supabase/migrations/20261222000005_b360_structure.sql; tests: packages/domain/src/structure.test.ts; packages/domain/src/structure.acceptance.test.ts; packages/domain/src/structureImport.test.ts; apps/web/src/structure.test.tsx; supabase/tests/40_structure.sql; apps/web/src/staging.live.test.ts; note: Portfolio consolidation, named portfolios, comparison and search across properties; each property keeps its own ledger, access list and audit trail. No platform-admin screen: platform level is the server RPCs only |
 | M52-02 | Staff scopes | Implemented and tested | code: packages/domain/src/platform.ts; tests: packages/domain/src/platform.test.ts; note: Staff per building |
 | M52-03 | Bulk issue controlled queue | Implemented and tested | code: packages/domain/src/platform.ts; tests: packages/domain/src/platform.test.ts; note: Bulk jobs |
 | M52-04 | Organization branding | Implemented and tested | code: packages/domain/src/platform.ts; tests: packages/domain/src/platform.test.ts; note: Branding |

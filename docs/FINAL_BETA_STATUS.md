@@ -31,3 +31,7 @@ Honest status. Full production quality for all 432 features is NOT achieved. See
 ## Known gaps
 - Server authority is coarse. Allocation and approval rules run in the client core. The server checks roles, versions, balanced journals, tenant ids and append-only history.
 - No independent security review. No load test. APK, Windows, macOS and iOS packages were not run on real devices.
+
+## Property structure management (added after the first Final Beta report)
+
+See docs/STRUCTURE_FEATURE.md. Domain, wizard screen (EL/EN), CSV/Excel import, approvals and a server guard (migration 5, applied to staging). Tests: 33 new domain tests, 5 UI tests, 21 SQL tests, 1 live staging test. Known limits are listed in that file.
