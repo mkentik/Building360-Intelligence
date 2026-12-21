@@ -32,11 +32,12 @@ EV = {  # evidence key -> (code, tests)
     "sql": ("supabase/migrations/*.sql", "supabase/tests/10_rls_and_rpc.sql; supabase/tests/20_book_commit.sql; supabase/tests/30_resident.sql (real PostgreSQL 16, auth shim, not real Supabase/GoTrue)"),
     "prod": ("apps/web/src/productionStore.ts; apps/web/src/supabaseBackend.ts", "apps/web/src/production.test.tsx (fake server that mirrors the SQL rules); scripts/check-production-bundle.mjs"),
     "str": (D + "structure.ts; " + D + "structureImport.ts; apps/web/src/StructureScreen.tsx; supabase/migrations/20261222000005_b360_structure.sql", D + "structure.test.ts; " + D + "structure.acceptance.test.ts; " + D + "structureImport.test.ts; apps/web/src/structure.test.tsx; supabase/tests/40_structure.sql; apps/web/src/staging.live.test.ts"),
+    "ent": (D + "platform.ts; " + D + "platformAdmin.ts; " + D + "occupancy.ts; apps/web/src/AdminScreen.tsx; apps/web/src/PlatformScreen.tsx; supabase/migrations/20261222000006_b360_enterprise.sql", D + "enterprise.test.ts; " + D + "onboarding.test.ts; apps/web/src/enterprise.test.tsx; supabase/tests/50_enterprise.sql; apps/web/src/staging.live.test.ts (12 live tests on the staging project)"),
     "desk": ("packaging/desktop", "packaging/desktop/smoke-test.cjs"), "mob": ("packaging/mobile", "packaging/mobile/android (aapt2 and apksigner static checks only; not run on a device)"), "-": ("-", "-"),
 }
 # ID: (status, evidence key, note)
 A = {
-"M01-01": ("IT", "str", "Complex > building > entrance/wing > floor > unit, tested in three acceptance scenarios and on staging. Inside one managed property (one ledger); a management company groups several properties through the portfolio"),
+"M01-01": ("IT", "ent", "Complex > building > entrance/wing > floor > unit, tested in three acceptance scenarios and on staging. Inside one managed property (one ledger); a management company groups several properties through the portfolio. Full building identity (name and postal address) is mandatory for active buildings; the database refuses a building without it"),
 "M01-02": ("IT", "cfg", "house_complex and mixed_use property types; 8-house test"),
 "M01-03": ("IU", "book", "Unit codes; memberships are effective-dated, units themselves are not"),
 "M01-04": ("IT", "cfg", "Optional facilities on/off; UI More > Building configuration"),
@@ -254,7 +255,7 @@ A = {
 "M50-05": ("NI", "-", ""), "M50-06": ("NI", "-", ""), "M50-07": ("NI", "-", ""), "M50-08": ("NI", "-", ""),
 "M51-01": ("IU", "mnt", "Runtime readings"), "M51-02": ("NI", "-", ""), "M51-03": ("NI", "-", ""), "M51-04": ("NI", "-", ""), "M51-05": ("NI", "-", ""),
 "M51-06": ("IU", "mnt", "Replacement year estimate"), "M51-07": ("IT", "mnt", "Verified completion"), "M51-08": ("NI", "-", ""),
-"M52-01": ("IT", "str", "Portfolio consolidation, named portfolios, comparison and search across properties; each property keeps its own ledger, access list and audit trail. No platform-admin screen: platform level is the server RPCs only"), "M52-02": ("IT", "plat", "Staff per building"), "M52-03": ("IT", "plat", "Bulk jobs"),
+"M52-01": ("IU", "ent", "Portfolio consolidation, comparison and search across properties; each building keeps its own ledger, reserve fund, access list and audit trail. Company admin screen and Platform screen (operators see counts only, suspension needs a reason) are tested in the demo store. Server: create_building and update_building_identity RPCs; platform-operator RPCs are not implemented on the server"), "M52-02": ("IT", "plat", "Staff per building"), "M52-03": ("IT", "plat", "Bulk jobs"),
 "M52-04": ("IT", "plat", "Branding"), "M52-05": ("IT", "plat", "Scoped tokens"), "M52-06": ("IT", "cfg", "Regional packs"),
 "M52-07": ("NI", "-", "UI is bilingual; documents are single-language"), "M52-08": ("IU", "plat", "exportAll; no offboarding workflow"),
 "M53-01": ("IT", "sub", "Hard cap"), "M53-02": ("IT", "sub", "AI off on free"), "M53-03": ("IT", "sub", "Reserve then settle"),
@@ -262,8 +263,8 @@ A = {
 "M53-06": ("NI", "-", ""), "M53-07": ("IT", "sub", "Plan change is a request; billing never charges. Plan features are enforced inside the book (denied and audited), tested"), "M53-08": ("IU", "sub", "Usage dashboard; margins use unconfirmed prices"),
 "M54-01": ("IU", "mob", "Debug-signed APK 4.0.0-rc.2 built with the Android SDK (no permissions, no backup). Checked with aapt2 and apksigner. Not run on a device or emulator; not release-signed"),
 "M54-02": ("IU", "desk", "Windows x64 portable zip rebuilt for RC2 (unsigned); not run (no Windows here); no installer"),
-"M54-03": ("BL", "mob", "iOS/iPadOS project is build-ready (bundle id, version 4.0.0, privacy manifest, build script, export options template). Building needs macOS with Xcode and an Apple developer account; not built"),
-"M54-04": ("IU", "desk", "macOS x64 zip rebuilt for RC2 on Linux, unsigned, not notarized, not run"),
+"M54-03": ("IU", "mob", "iOS: the CI job builds the Capacitor project with xcodebuild for the iOS simulator (unsigned, CODE_SIGNING_ALLOWED=NO) in all three flavors and zips the Xcode project. Green in release run 50858473128 (commit 384582e). Not run on a simulator or device; no signed device build or IPA (needs an Apple developer account, not purchased)"),
+"M54-04": ("IU", "desk", "macOS zip built by CI on a macOS runner for demo, staging and production (release run 50858473128, commit 384582e). Unsigned, not notarized, not run on a Mac. Some macOS jobs were first cancelled by GitHub with 'not acquired by runner ... capacity constraints' and passed on re-run"),
 "M54-05": ("IT", "desk", "AppImage and tar.gz built; packaged app smoke-tested (13 checks: security settings, sign-in, payment, encrypted storage, headers)"),
 "M54-06": ("BL", "-", "No signing certificates (owner decision and cost)"),
 "M54-07": ("IU", "desk", "Desktop denies every permission and all outbound network (tested); Android manifest has no permissions (static check); not reviewed on devices"),

@@ -28,8 +28,10 @@
 
 ## Structure feature (Final Beta)
 
-* No platform administrator screen; organisation and building creation stay server RPCs.
-* Server guard checks append-only history, roles, approval and dates, but does not recompute allocations.
+* Platform and Company admin screens exist in the demo store only. The production store has no portfolio object, and there are no server RPCs for platform operators (create company, suspend). A building can be created on the server with `create_building`.
+* The server recomputes charges only for `single` equal or weighted rules. Other rule types (mixed, fixed plus remainder, explicit, measured, manager-exempt) get conservation and membership checks only.
+* The macOS and iOS packages are unsigned, not notarized and were never run on a Mac, iPhone or iPad. The iOS job builds for the simulator and zips the Xcode project. A signed device build needs an Apple developer account (not purchased).
+* The real-browser script covers the structure tab only. The new admin, platform and onboarding screens are tested in jsdom with axe, not in a real browser.
 * Photographs are references only. Equipment and meter editing are not in the wizard.
 * Excel import tested on two synthetic workbooks only.
 * Wizard not run in a real browser yet.

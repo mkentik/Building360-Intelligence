@@ -35,3 +35,9 @@ Honest status. Full production quality for all 432 features is NOT achieved. See
 ## Property structure management (added after the first Final Beta report)
 
 See docs/STRUCTURE_FEATURE.md. Domain, wizard screen (EL/EN), CSV/Excel import, approvals and a server guard (migration 5, applied to staging). Tests: 33 new domain tests, 5 UI tests, 21 SQL tests, 1 live staging test. Known limits are listed in that file.
+
+## Enterprise completion (latest order)
+
+See docs/STRUCTURE_FEATURE.md, section "Enterprise completion". Commits `2571d05` (domain), `b76e5a9` (migration 6, SQL tests, live test) and `384582e` (screens, tests). Local results: domain 209 passed; web 168 passed and 12 skipped (live tests, run separately); SQL "ALL SQL TESTS PASSED"; live staging 12 of 12 passed after migration 6; lint, typecheck, build and bundle gate clean.
+
+Release workflow: macOS and iOS jobs showed "cancelled" twice, for two different causes. (1) Pushing a new commit cancelled the running release run, because the workflow sets `cancel-in-progress: true`. (2) In run 50858473128 no push happened, and GitHub cancelled three queued macOS jobs with "The job was not acquired by Runner of type hosted even after multiple attempts" and "capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times". That is runner capacity, not a code fault. Re-running the failed jobs passed them. Final result for commit 384582e: all jobs green (3 macOS zips, 3 iOS simulator builds and Xcode project zips, 3 APKs, 3 Windows zips, 3 PWAs, source ZIP, manifest). Packages are unsigned and were not run on real devices.

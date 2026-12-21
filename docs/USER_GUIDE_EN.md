@@ -80,3 +80,9 @@ Sign-in runs on this device and is not a substitute for a server. Data lives onl
 ## Property structure (managers and organisation administrators)
 
 Open the **Structure** tab (Pro mode). Use **Setup wizard** to add complexes, buildings, entrances and floors, then units in bulk. Use **Unit changes** to archive, activate, move, merge or split units and to change weights. Use **Import from file** for CSV or Excel. Every change starts on the 1st of a month after the last published month. Earlier statements, receipts, balances and votes do not change. After the first published month, a second person must approve each financial change in **Approvals and history**.
+
+## Company administration and platform (organisation administrators, managers, platform operators)
+
+* **Company admin** tab: lists the buildings of your company with their identity (name and postal address). A building without a postal address is shown as a gap and cannot be active. Use **Create building** (address required), **Create complex**, **Define shared service** and **Record shared expense**. A shared expense is split once between the buildings of the complex and each building keeps its own ledger and reserve fund. Managers record expenses. Organisation administrators cannot.
+* **Platform** tab (platform operators only): companies as counts, create a company, suspend or reactivate with a reason. You see no residents and no debts.
+* When you add, merge or split units in **Structure**, enter the owners (`name:share`, for example `Maria:1/2`), the evidence and, if there is one, the tenant. Shares must add to 1. These screens work in the demo. The production store does not show them yet.

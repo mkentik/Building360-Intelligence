@@ -7,11 +7,11 @@ Rule: "Implemented and tested" needs a test that exercises that behaviour. Mocks
 
 | Status | Count |
 |---|---:|
-| Implemented and tested | 204 |
-| Implemented but not fully tested | 136 |
+| Implemented and tested | 203 |
+| Implemented but not fully tested | 138 |
 | Integration-ready | 0 |
 | Simulated | 5 |
-| Blocked | 5 |
+| Blocked | 4 |
 | Not implemented | 82 |
 
 ## Per module
@@ -69,9 +69,9 @@ Rule: "Implemented and tested" needs a test that exercises that behaviour. Mocks
 | M49 IoT gateway | 0 | 1 | 3 | 0 | 4 |
 | M50 EV and energy planning | 0 | 2 | 0 | 0 | 6 |
 | M51 Asset intelligence | 1 | 2 | 0 | 0 | 5 |
-| M52 Enterprise and international | 6 | 1 | 0 | 0 | 1 |
+| M52 Enterprise and international | 5 | 2 | 0 | 0 | 1 |
 | M53 Profit protection | 4 | 3 | 0 | 0 | 1 |
-| M54 Distribution and device quality | 1 | 5 | 0 | 2 | 0 |
+| M54 Distribution and device quality | 1 | 6 | 0 | 1 | 0 |
 
 IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simulated, BL = Blocked, NI = Not implemented. No feature is "Integration-ready" in RC3.
 
@@ -79,7 +79,7 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 
 | ID | Requirement | Status | Evidence |
 |---|---|---|---|
-| M01-01 | Complex/building/wing hierarchy | Implemented and tested | code: packages/domain/src/structure.ts; packages/domain/src/structureImport.ts; apps/web/src/StructureScreen.tsx; supabase/migrations/20261222000005_b360_structure.sql; tests: packages/domain/src/structure.test.ts; packages/domain/src/structure.acceptance.test.ts; packages/domain/src/structureImport.test.ts; apps/web/src/structure.test.tsx; supabase/tests/40_structure.sql; apps/web/src/staging.live.test.ts; note: Complex > building > entrance/wing > floor > unit, tested in three acceptance scenarios and on staging. Inside one managed property (one ledger); a management company groups several properties through the portfolio |
+| M01-01 | Complex/building/wing hierarchy | Implemented and tested | code: packages/domain/src/platform.ts; packages/domain/src/platformAdmin.ts; packages/domain/src/occupancy.ts; apps/web/src/AdminScreen.tsx; apps/web/src/PlatformScreen.tsx; supabase/migrations/20261222000006_b360_enterprise.sql; tests: packages/domain/src/enterprise.test.ts; packages/domain/src/onboarding.test.ts; apps/web/src/enterprise.test.tsx; supabase/tests/50_enterprise.sql; apps/web/src/staging.live.test.ts (12 live tests on the staging project); note: Complex > building > entrance/wing > floor > unit, tested in three acceptance scenarios and on staging. Inside one managed property (one ledger); a management company groups several properties through the portfolio. Full building identity (name and postal address) is mandatory for active buildings; the database refuses a building without it |
 | M01-02 | Independent homes and mixed-use | Implemented and tested | code: packages/domain/src/config.ts; tests: packages/domain/src/config.test.ts; note: house_complex and mixed_use property types; 8-house test |
 | M01-03 | Unit codes and effective dates | Implemented but not fully tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Unit codes; memberships are effective-dated, units themselves are not |
 | M01-04 | Enable optional facilities | Implemented and tested | code: packages/domain/src/config.ts; tests: packages/domain/src/config.test.ts; note: Optional facilities on/off; UI More > Building configuration |
@@ -487,7 +487,7 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M51-06 | Risk advisory | Implemented but not fully tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Replacement year estimate |
 | M51-07 | Technician verification | Implemented and tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Verified completion |
 | M51-08 | Maintenance forecast recalibration | Not implemented |  |
-| M52-01 | Multi-building portfolio | Implemented and tested | code: packages/domain/src/structure.ts; packages/domain/src/structureImport.ts; apps/web/src/StructureScreen.tsx; supabase/migrations/20261222000005_b360_structure.sql; tests: packages/domain/src/structure.test.ts; packages/domain/src/structure.acceptance.test.ts; packages/domain/src/structureImport.test.ts; apps/web/src/structure.test.tsx; supabase/tests/40_structure.sql; apps/web/src/staging.live.test.ts; note: Portfolio consolidation, named portfolios, comparison and search across properties; each property keeps its own ledger, access list and audit trail. No platform-admin screen: platform level is the server RPCs only |
+| M52-01 | Multi-building portfolio | Implemented but not fully tested | code: packages/domain/src/platform.ts; packages/domain/src/platformAdmin.ts; packages/domain/src/occupancy.ts; apps/web/src/AdminScreen.tsx; apps/web/src/PlatformScreen.tsx; supabase/migrations/20261222000006_b360_enterprise.sql; tests: packages/domain/src/enterprise.test.ts; packages/domain/src/onboarding.test.ts; apps/web/src/enterprise.test.tsx; supabase/tests/50_enterprise.sql; apps/web/src/staging.live.test.ts (12 live tests on the staging project); note: Portfolio consolidation, comparison and search across properties; each building keeps its own ledger, reserve fund, access list and audit trail. Company admin screen and Platform screen (operators see counts only, suspension needs a reason) are tested in the demo store. Server: create_building and update_building_identity RPCs; platform-operator RPCs are not implemented on the server |
 | M52-02 | Staff scopes | Implemented and tested | code: packages/domain/src/platform.ts; tests: packages/domain/src/platform.test.ts; note: Staff per building |
 | M52-03 | Bulk issue controlled queue | Implemented and tested | code: packages/domain/src/platform.ts; tests: packages/domain/src/platform.test.ts; note: Bulk jobs |
 | M52-04 | Organization branding | Implemented and tested | code: packages/domain/src/platform.ts; tests: packages/domain/src/platform.test.ts; note: Branding |
@@ -505,8 +505,8 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M53-08 | Usage and margin dashboard | Implemented but not fully tested | code: packages/domain/src/subscription.ts; tests: packages/domain/src/security.test.ts; note: Usage dashboard; margins use unconfirmed prices |
 | M54-01 | Android wrapper | Implemented but not fully tested | code: packaging/mobile; tests: packaging/mobile/android (aapt2 and apksigner static checks only; not run on a device); note: Debug-signed APK 4.0.0-rc.2 built with the Android SDK (no permissions, no backup). Checked with aapt2 and apksigner. Not run on a device or emulator; not release-signed |
 | M54-02 | Windows installer | Implemented but not fully tested | code: packaging/desktop; tests: packaging/desktop/smoke-test.cjs; note: Windows x64 portable zip rebuilt for RC2 (unsigned); not run (no Windows here); no installer |
-| M54-03 | Apple iOS/iPadOS wrapper | Blocked | code: packaging/mobile; tests: packaging/mobile/android (aapt2 and apksigner static checks only; not run on a device); note: iOS/iPadOS project is build-ready (bundle id, version 4.0.0, privacy manifest, build script, export options template). Building needs macOS with Xcode and an Apple developer account; not built |
-| M54-04 | macOS wrapper | Implemented but not fully tested | code: packaging/desktop; tests: packaging/desktop/smoke-test.cjs; note: macOS x64 zip rebuilt for RC2 on Linux, unsigned, not notarized, not run |
+| M54-03 | Apple iOS/iPadOS wrapper | Implemented but not fully tested | code: packaging/mobile; tests: packaging/mobile/android (aapt2 and apksigner static checks only; not run on a device); note: iOS: the CI job builds the Capacitor project with xcodebuild for the iOS simulator (unsigned, CODE_SIGNING_ALLOWED=NO) in all three flavors and zips the Xcode project. Green in release run 50858473128 (commit 384582e). Not run on a simulator or device; no signed device build or IPA (needs an Apple developer account, not purchased) |
+| M54-04 | macOS wrapper | Implemented but not fully tested | code: packaging/desktop; tests: packaging/desktop/smoke-test.cjs; note: macOS zip built by CI on a macOS runner for demo, staging and production (release run 50858473128, commit 384582e). Unsigned, not notarized, not run on a Mac. Some macOS jobs were first cancelled by GitHub with 'not acquired by runner ... capacity constraints' and passed on re-run |
 | M54-05 | Linux package | Implemented and tested | code: packaging/desktop; tests: packaging/desktop/smoke-test.cjs; note: AppImage and tar.gz built; packaged app smoke-tested (13 checks: security settings, sign-in, payment, encrypted storage, headers) |
 | M54-06 | Signed builds | Blocked | note: No signing certificates (owner decision and cost) |
 | M54-07 | Platform-specific permissions | Implemented but not fully tested | code: packaging/desktop; tests: packaging/desktop/smoke-test.cjs; note: Desktop denies every permission and all outbound network (tested); Android manifest has no permissions (static check); not reviewed on devices |
