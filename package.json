@@ -10,11 +10,12 @@
   },
   "scripts": {
     "check:env": "node scripts/check-env-example.mjs",
+    "check:bundle": "node scripts/check-production-bundle.mjs",
     "lint": "eslint .",
     "typecheck": "pnpm -r --if-present run typecheck",
     "test": "pnpm -r --if-present run test",
     "build": "pnpm -r --if-present run build",
-    "check": "pnpm run check:env && pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build"
+    "check": "pnpm run check:env && pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build && pnpm run check:bundle"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",

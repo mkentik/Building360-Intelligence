@@ -134,7 +134,7 @@ export function LedgerAudit({ c }: { c: Ctx }) {
   );
 }
 
-export function More({ c, onReset }: { c: Ctx; onReset: () => void }) {
+export function More({ c, onReset }: { c: Ctx; onReset?: (() => void) | undefined }) {
   const can = c.can;
   const items = [
     ...(can("service:manage") || can("period:preview") ? [{ id: "services", label: c.t.servicesTitle }] : []),
@@ -162,11 +162,11 @@ export function More({ c, onReset }: { c: Ctx; onReset: () => void }) {
           <p>{c.t.statusText}</p>
           <h3>{c.t.gapsTitle}</h3>
           <ul><li>{c.t.gap1}</li><li>{c.t.gap2}</li><li>{c.t.gap3}</li><li>{c.t.gap4}</li></ul>
-          {!confirm && <button type="button" onClick={() => setConfirm(true)}>{c.t.resetDemo}</button>}
-          {confirm && (
+          {onReset && !confirm && <button type="button" onClick={() => setConfirm(true)}>{c.t.resetDemo}</button>}
+          {onReset && confirm && (
             <div role="group" aria-label={c.t.resetDemo} className="confirm">
               <p>{c.t.resetConfirm}</p>
-              <button type="button" onClick={() => { setConfirm(false); onReset(); }}>{c.t.confirm}</button>
+              <button type="button" onClick={() => { setConfirm(false); onReset?.(); }}>{c.t.confirm}</button>
               <button type="button" onClick={() => setConfirm(false)}>{c.t.cancel}</button>
             </div>
           )}

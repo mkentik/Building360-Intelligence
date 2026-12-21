@@ -2,22 +2,35 @@ import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import type { Plugin } from "vite";
+import { fileURLToPath } from "node:url";
 
 const isTest = Boolean(process.env["VITEST"]);
+/** `VITE_APP_MODE=production` builds the production client: the demo module is replaced by an empty stub, so no demo data or password is bundled. */
+const production = process.env["VITE_APP_MODE"] === "production" && !isTest;
 
 /** Content Security Policy for the built app only (the dev server needs an inline React refresh script).
  *  Same origin only: no external scripts, styles, fonts, images or network calls. frame-ancestors needs an HTTP header and is set by the host. */
-export const CSP = [
+export const cspFor = (backendOrigin?: string): string => [
   "default-src 'self'", "script-src 'self'", "style-src 'self'", "img-src 'self' data: blob:", "font-src 'self'",
-  "connect-src 'self'", "worker-src 'self'", "manifest-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'",
+  `connect-src 'self'${backendOrigin ? ` ${backendOrigin}` : ""}`, "worker-src 'self'", "manifest-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'",
 ].join("; ");
+/** Demo: same origin only. Production: the same plus exactly one origin, the Supabase project from VITE_SUPABASE_URL. */
+const backendOrigin = (): string | undefined => {
+  if (!production) return undefined;
+  try { const u = new URL(process.env["VITE_SUPABASE_URL"] ?? ""); return u.protocol === "https:" || /^(127\.0\.0\.1|localhost)$/.test(u.hostname) ? u.origin : undefined; } catch { return undefined; }
+};
+export const CSP = cspFor(backendOrigin());
 const cspPlugin = (): Plugin => ({
   name: "b360-csp",
   apply: "build",
-  transformIndexHtml: (html) => html.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`),
+  transformIndexHtml: (html) => {
+    const withCsp = html.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`);
+    return production ? withCsp.replace("Building360 Intelligence (DEMO)", "Building360 Intelligence") : withCsp;
+  },
 });
 
 export default defineConfig({
+  resolve: { alias: { "@demo-ui": fileURLToPath(new URL(production ? "./src/demo-ui.stub.tsx" : "./src/demo-ui.tsx", import.meta.url)) } },
   plugins: [
     react(),
     cspPlugin(),
@@ -29,9 +42,9 @@ export default defineConfig({
             registerType: "prompt",
             includeAssets: ["icon.svg"],
             manifest: {
-              name: "Building360 Intelligence (DEMO)",
+              name: production ? "Building360 Intelligence" : "Building360 Intelligence (DEMO)",
               short_name: "Building360",
-              description: "Demo only. Synthetic data. Not a production application.",
+              description: production ? "Residential building management." : "Demo only. Synthetic data. Not a production application.",
               lang: "el",
               start_url: "/",
               display: "standalone",

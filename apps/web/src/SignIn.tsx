@@ -1,14 +1,13 @@
 import { useId, useState, type FormEvent } from "react";
-import { fmt, type Messages } from "./i18n";
-import type { DemoStore } from "./store";
-import { DEMO_PASSWORD } from "./store";
-import { personasFor, type WorkspaceId } from "./workspaces";
+import type { Messages } from "./i18n";
+import type { AppStore } from "./appStore";
+import { DemoAccounts } from "@demo-ui";
 
 type Err = keyof Messages & `err${string}`;
 const codeOf = (e: unknown): string => (e && typeof e === "object" && "code" in e && typeof (e as { code: unknown }).code === "string" ? (e as { code: string }).code : "BAD_CREDENTIALS");
 
-/** Sign-in screen. Shows demo account shortcuts that are labelled as demo only. */
-export function SignIn({ store, t, ws, idle }: { store: DemoStore; t: Messages; ws: WorkspaceId; idle: boolean }) {
+/** Sign-in screen. The demo build adds labelled demo account shortcuts; the production build has none. */
+export function SignIn({ store, t, idle }: { store: AppStore; t: Messages; idle: boolean }) {
   const id = useId();
   const [user, setUser] = useState("");
   const [pw, setPw] = useState("");
@@ -28,21 +27,16 @@ export function SignIn({ store, t, ws, idle }: { store: DemoStore; t: Messages; 
       if (c === "MFA_SETUP_REQUIRED") { try { setSetup(await store.beginMfa(user, pw)); } catch (e2) { setErr(codeOf(e2)); } }
     } finally { setBusy(false); }
   };
-  const confirm = () => {
-    try { store.confirmMfa(user, code); setSetup(null); setCode(""); setErr(null); setDone(true); } catch (e) { setErr(codeOf(e)); }
+  const confirm = async () => {
+    try { await store.confirmMfa(user, code); setSetup(null); setCode(""); setPw(""); setErr(null); setDone(true); } catch (e) { setErr(codeOf(e)); }
   };
-  const fill = async (uid: string) => {
-    setUser(uid); setPw(DEMO_PASSWORD); setErr(null); setBusy(true);
-    try { await store.ready(); setCode(store.demoCode(uid) ?? ""); } finally { setBusy(false); } // the demo accounts are created on first use
-  };
-
   return (
     <main id="main" className="main signin" tabIndex={-1}>
       <h1>{t.signInTitle}</h1>
       {idle && <p role="status" className="note">{t.idleNotice}</p>}
       <form onSubmit={(e) => void submit(e)} aria-describedby={`${id}-note`} noValidate>
-        <div className="field"><label htmlFor={`${id}-u`}>{t.userName}</label>
-          <input id={`${id}-u`} value={user} autoComplete="username" autoCapitalize="none" spellCheck={false} onChange={(e) => setUser(e.target.value)} required /></div>
+        <div className="field"><label htmlFor={`${id}-u`}>{store.kind === "production" ? t.prodEmail : t.userName}</label>
+          <input id={`${id}-u`} value={user} autoComplete="username" type={store.kind === "production" ? "email" : "text"} autoCapitalize="none" spellCheck={false} onChange={(e) => setUser(e.target.value)} required /></div>
         <div className="field"><label htmlFor={`${id}-p`}>{t.password}</label>
           <input id={`${id}-p`} type="password" value={pw} autoComplete="current-password" onChange={(e) => setPw(e.target.value)} required /></div>
         <div className="field"><label htmlFor={`${id}-c`}>{t.authCode}</label>
@@ -56,23 +50,10 @@ export function SignIn({ store, t, ws, idle }: { store: DemoStore; t: Messages; 
           <h2 id={`${id}-mfa`}>{t.mfaSetupTitle}</h2>
           <p>{t.mfaSetupText}</p>
           <dl className="sums wide"><dt>{t.mfaSecret}</dt><dd><code>{setup.secret}</code></dd><dt>{t.mfaUri}</dt><dd><code>{setup.uri}</code></dd></dl>
-          <button type="button" onClick={confirm} disabled={code.length !== 6}>{t.mfaConfirm}</button>
+          <button type="button" onClick={() => void confirm()} disabled={code.length !== 6}>{t.mfaConfirm}</button>
         </section>
       )}
-      <section aria-labelledby={`${id}-demo`}>
-        <h2 id={`${id}-demo`}>{t.demoAccounts}</h2>
-        <p className="note">{t.demoAccountsNote}</p>
-        <ul className="demo-accounts">
-          {personasFor(ws).map((p) => (
-            <li key={p.id}>
-              <button type="button" onClick={() => void fill(p.id)} aria-label={`${t.demoUse}: ${p.id} (${t[`role_${p.role}` as "role_manager"]}${p.unit ? ` ${p.unit}` : ""})`}>
-                <code>{p.id}</code> {t[`role_${p.role}` as "role_manager"]}{p.unit ? ` ${p.unit}` : ""}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <p className="note">{fmt(t.demoPasswordLabel + ": {pw}", { pw: DEMO_PASSWORD })}</p>
-      </section>
+      <DemoAccounts store={store} t={t} onPick={(u, p, c) => { setUser(u); setPw(p); setCode(c); setErr(null); }} />
     </main>
   );
 }

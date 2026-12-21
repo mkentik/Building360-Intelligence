@@ -2,25 +2,14 @@
  * Three synthetic demo workspaces for RC1. No real people, suppliers, prices or records.
  * Every supplier, quote and document below is a labelled demo fixture.
  */
-import {
-  Automation, Book, BuildingConfig, Community, Documents, Energy, Funds, Governance, Maintenance, Occupancy, Portfolio, Procurement,
-  Rotation, Subscription, Treasury, type OrgState, type Role, type SubState,
-} from "@b360/domain";
+import { Book, Portfolio, Subscription, type OrgState, type Role, type SubState } from "@b360/domain";
 import { DEMO_NOW, MIL, createDemoBook, equalRule, sharesRule, type Persona } from "./seed";
 
 export type WorkspaceId = "houses" | "apartment" | "company";
 export const WORKSPACES: readonly WorkspaceId[] = ["houses", "apartment", "company"];
 
-export interface Mods {
-  config: BuildingConfig; funds: Funds; rotation: Rotation; community: Community; governance: Governance; documents: Documents;
-  maintenance: Maintenance; procurement: Procurement; treasury: Treasury; energy: Energy; automation: Automation; occupancy: Occupancy;
-}
-/** Module objects are thin views over book.ext, so they can be rebuilt around a restored book at any time. */
-export const modsFor = (book: Book): Mods => ({
-  config: new BuildingConfig(book), funds: new Funds(book), rotation: new Rotation(book), community: new Community(book), governance: new Governance(book),
-  documents: new Documents(book), maintenance: new Maintenance(book), procurement: new Procurement(book), treasury: new Treasury(book), energy: new Energy(book),
-  automation: new Automation(book), occupancy: new Occupancy(book, () => "demo-invite-code-0001"),
-});
+export { modsFor, type Mods } from "./mods";
+import { modsFor } from "./mods";
 
 export interface WorkspaceData { id: WorkspaceId; books: Book[]; sub: SubState; org?: OrgState }
 export const PDF_HEAD = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37]);

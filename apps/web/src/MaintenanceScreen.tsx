@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { parseEuroToMinor } from "./eur";
-import { personasFor } from "./workspaces";
 import { Empty, Feedback, Pill, Select, Sub, Table, TextField, eur, useRun, type Ctx } from "./ui";
 
 export function MaintenanceScreen({ c }: { c: Ctx }) {
@@ -35,7 +34,7 @@ function WorkOrders({ c }: { c: Ctx }) {
   const [evidence, setEvidence] = useState("");
   const [cost, setCost] = useState("");
   const [title, setTitle] = useState("");
-  const contractors = personasFor(c.store.workspace()).filter((p) => p.role === "contractor");
+  const contractors = c.store.personas().filter((p) => p.role === "contractor");
   const [to, setTo] = useState(contractors[0]?.id ?? "");
   const w = list.find((x) => x.id === sel);
   const costMinor = () => { if (!cost) return undefined; const v = parseEuroToMinor(cost); if (v === null) throw new Error(c.t.amountInvalid); return v; };

@@ -112,6 +112,18 @@ begin
 end $$;
 grant execute on function b360.load_book(uuid, text, integer) to authenticated;
 
+-- Cheap change check for other devices: the newest version number and hash only (no snapshot).
+create function b360.book_head(p_org uuid, p_building text) returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare v_row record;
+begin
+  if auth.uid() is null then perform b360.fail('NOT_AUTHENTICATED', 'sign in first', '28000'); end if;
+  if not b360.is_aal2() then perform b360.fail('MFA_REQUIRED', 'second authentication step required'); end if;
+  if not b360.has_role(p_org, p_building, b360.read_roles()) then perform b360.fail('FORBIDDEN', 'no role that may read this building'); end if;
+  select v.version, v.sha256 into v_row from b360.book_versions v where v.org_id = p_org and v.building_id = p_building order by v.version desc limit 1;
+  return jsonb_build_object('version', coalesce(v_row.version, 0), 'sha256', v_row.sha256);
+end $$;
+grant execute on function b360.book_head(uuid, text) to authenticated;
+
 create function b360.list_versions(p_org uuid, p_building text) returns jsonb language plpgsql stable security definer set search_path = '' as $$
 begin
   if auth.uid() is null then perform b360.fail('NOT_AUTHENTICATED', 'sign in first', '28000'); end if;

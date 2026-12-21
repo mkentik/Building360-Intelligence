@@ -4,13 +4,13 @@ import type { Locale, Messages } from "./i18n";
 import { fmt } from "./i18n";
 import { formatMinor } from "./money";
 import { secureStorage } from "./secureStorage";
-import type { DemoStore } from "./store";
+import type { AppStore } from "./appStore";
 import type { Mods } from "./workspaces";
 
 export interface Ctx {
   book: Book; userId: string; can: (a: Action) => boolean; ownUnit: string | undefined; t: Messages; il: string; locale: Locale;
   /** RC1: module views over the active building, the store, and the UI density mode. */
-  mods: Mods; store: DemoStore; mode: "simple" | "pro";
+  mods: Mods; store: AppStore; mode: "simple" | "pro";
 }
 export const MONTHS = ["2027-01", "2027-02", "2027-03", "2027-04", "2027-05", "2027-06"] as const;
 export const eur = (c: Ctx, minor: number) => formatMinor(minor, c.il);

@@ -17,6 +17,8 @@ const REQUIRED = {
 const SECRET_NAME = /(KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|PRIVATE|SERVICE_ROLE|DSN)/i;
 const SECRET_VALUE = /(sk_(live|test)_|eyJ[A-Za-z0-9_-]{10,}|-----BEGIN|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,}|xox[bap]-)/;
 
+// The Supabase anon key is public by design (row level security protects the data), so its name is allowed with VITE_. Its value must stay empty here.
+const PUBLIC_BY_DESIGN = new Set(["VITE_SUPABASE_ANON_KEY"]);
 const seen = {};
 for (const [i, raw] of lines.entries()) {
   const line = raw.trim();
@@ -25,8 +27,9 @@ for (const [i, raw] of lines.entries()) {
   if (!m) { errors.push(`line ${i + 1}: not KEY=VALUE`); continue; }
   const [, name, value] = m;
   seen[name] = value;
-  if (name.startsWith("VITE_") && SECRET_NAME.test(name)) errors.push(`${name}: secret-like name with VITE_ prefix (public in bundle)`);
-  if (SECRET_NAME.test(name) && value !== "") errors.push(`${name}: secret-like variable must be empty in .env.example`);
+  if (name.startsWith("VITE_") && SECRET_NAME.test(name) && !PUBLIC_BY_DESIGN.has(name)) errors.push(`${name}: secret-like name with VITE_ prefix (public in bundle)`);
+  if (PUBLIC_BY_DESIGN.has(name) && value !== "") errors.push(`${name}: must be empty in .env.example`);
+  if (SECRET_NAME.test(name) && value !== "" && !PUBLIC_BY_DESIGN.has(name)) errors.push(`${name}: secret-like variable must be empty in .env.example`);
   if (SECRET_VALUE.test(value)) errors.push(`${name}: value looks like a real credential`);
 }
 for (const [name, want] of Object.entries(REQUIRED)) {

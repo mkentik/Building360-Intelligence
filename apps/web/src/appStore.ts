@@ -1,0 +1,45 @@
+import type { Book, Portfolio, Subscription } from "@b360/domain";
+import type { Mods } from "./mods";
+import type { Persona } from "./seed";
+
+export type StoreKind = "demo" | "production";
+/** "ready": data is loaded. "loading": waiting for the server. "unavailable": the server cannot be reached or refused the request; nothing is shown (fail closed). */
+export type StoreStatus = "ready" | "loading" | "unavailable";
+/** What the screens need from a store. The demo store and the production store both implement it. */
+export interface AppStore {
+  readonly kind: StoreKind;
+  book(): Book;
+  books(): Book[];
+  mods(): Mods;
+  buildingIndex(): number;
+  sub(): Subscription;
+  portfolio(): Portfolio | null;
+  setBuilding(i: number): void;
+  /** Replaces the active building with a verified restored book. The caller must have checked the backup first. */
+  replaceBook(book: Book): void;
+  /** Persist and re-render after a change outside a Book (plan, usage, organisation state). */
+  touch(): void;
+  /** The users who hold a role in the active building. Demo: the synthetic personas. Production: the server memberships. */
+  personas(): Persona[];
+  session(): { userId: string } | null;
+  endedByTimeout(): boolean;
+  signIn(userId: string, password: string, code?: string): Promise<{ userId: string }>;
+  signOut(): void;
+  activity(): void;
+  beginMfa(userId: string, password: string): Promise<{ secret: string; uri: string }>;
+  confirmMfa(userId: string, code: string): void | Promise<void>;
+  changePassword(userId: string, oldPassword: string, newPassword: string): Promise<void>;
+  status(): StoreStatus;
+  /** A problem the user must see, such as a failed save. Cleared by `dismiss`. */
+  notice(): { code: string } | null;
+  dismiss(): void;
+  /** Name to show for a user id. Demo: the id. Production: the email for yourself, a short id for others. */
+  displayName(userId: string): string;
+  /** The building has no ledger yet and a manager must create it (production only). */
+  needsSetup(): { name: string } | null;
+  initBuilding(units: { code: string; ownerLabel: string; mil: number }[]): Promise<void>;
+  /** Production: try the server again after "unavailable". Demo: no-op. */
+  retry(): Promise<void>;
+  subscribe(fn: () => void): () => void;
+  version(): number;
+}

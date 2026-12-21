@@ -96,6 +96,11 @@ do $$ declare oa uuid := current_setting('t.oa')::uuid; v int; bad jsonb; begin
   perform t.eq((b360.load_book(oa, 'ba') ->> 'version')::int, v, 'load returns the newest version');
   perform t.eq((b360.load_book(oa, 'ba', 1) ->> 'version')::int, 1, 'an older version can be loaded for audit');
   perform t.ok((select count(*) from jsonb_array_elements(b360.list_versions(oa, 'ba'))) = v, 'list_versions lists every version');
+  perform t.eq((b360.book_head(oa, 'ba') ->> 'version')::int, v, 'book_head reports the newest version without the snapshot');
+  perform t.logout();
+  perform t.login('b0000000-0000-0000-0000-000000000008');
+  perform t.throws(format('select b360.book_head(%L::uuid, ''ba'')', oa), 'FORBIDDEN', 'book_head is tenant isolated');
+  perform t.login('b0000000-0000-0000-0000-000000000002');
   perform t.logout();
 end $$;
 

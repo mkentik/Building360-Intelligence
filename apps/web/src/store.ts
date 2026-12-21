@@ -1,4 +1,5 @@
 import { Auth, Book, Gateway, Portfolio, Subscription, base32Decode, totp, type AuthState, type OrgState, type Session, type SubState } from "@b360/domain";
+import type { AppStore } from "./appStore";
 import { DEMO_NOW } from "./seed";
 import { WORKSPACES, modsFor, personasFor, seedWorkspace, type Mods, type WorkspaceData, type WorkspaceId } from "./workspaces";
 
@@ -20,41 +21,17 @@ export interface StoreOptions {
   kdfIterations?: number;
 }
 
-export interface DemoStore {
-  book(): Book;
-  books(): Book[];
-  mods(): Mods;
+export interface DemoStore extends AppStore {
+  readonly kind: "demo";
   workspace(): WorkspaceId;
-  buildingIndex(): number;
-  sub(): Subscription;
-  portfolio(): Portfolio | null;
   setWorkspace(id: WorkspaceId): void;
-  setBuilding(i: number): void;
-  /** Replaces the active building with a verified restored book. The caller must have checked the backup first. */
-  replaceBook(book: Book): void;
-  /** Persist and re-render after a change outside a Book (plan, usage, organisation state). */
-  touch(): void;
   /** The authentication layer of the active workspace. */
   gateway(): Gateway;
   /** Resolves when the demo accounts exist. Sign-in calls it, tests and the demo buttons wait for it. */
   ready(): Promise<void>;
-  /** The signed-in user of this tab, or null. Expired, idle or revoked sessions return null. */
-  session(): { userId: string } | null;
-  /** True when the last session ended by the idle or 12-hour limit (not by signing out). Cleared at the next sign-in. */
-  endedByTimeout(): boolean;
-  signIn(userId: string, password: string, code?: string): Promise<{ userId: string }>;
-  signOut(): void;
-  /** Records activity so the 30-minute idle timer restarts. */
-  activity(): void;
-  /** Two-step enrolment for an account that has none (password is checked again). */
-  beginMfa(userId: string, password: string): Promise<{ secret: string; uri: string }>;
-  confirmMfa(userId: string, code: string): void;
   /** DEMO ONLY: the current code of a demo account, so the demo can be used without an authenticator app. */
   demoCode(userId: string): string | null;
   accountInfo(userId: string): { exists: boolean; mfa: boolean };
-  changePassword(userId: string, oldPassword: string, newPassword: string): Promise<void>;
-  subscribe(fn: () => void): () => void;
-  version(): number;
   reset(): void;
 }
 
@@ -157,6 +134,15 @@ export function createDemoStore(storage: Storage_ | null = null, clock: () => st
   try { const w = storage?.getItem(WS_KEY); if (w && (WORKSPACES as readonly string[]).includes(w)) first = w as WorkspaceId; } catch { /* ignore */ }
   attach(load(first));
   return {
+    kind: "demo" as const,
+    personas: () => [...personasFor(data.id)],
+    displayName: (userId: string) => userId,
+    needsSetup: () => null,
+    initBuilding: () => Promise.reject(new Error("the demo has no setup step")),
+    status: () => "ready" as const,
+    notice: () => null,
+    dismiss() { /* the demo has no server errors */ },
+    retry: () => Promise.resolve(),
     book: () => data.books[active] as Book,
     books: () => data.books,
     mods: () => mods,

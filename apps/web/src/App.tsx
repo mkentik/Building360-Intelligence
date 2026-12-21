@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, useTransition, type CSSProperties } from "react";
 import type { Action, ModuleKey } from "@b360/domain";
 import { LOCALES, detectLocale, fmt, intlLocale, messages, type Locale } from "./i18n";
-import { createDemoStore, type DemoStore } from "./store";
-import { WORKSPACES, personasFor, type WorkspaceId } from "./workspaces";
+import type { AppStore } from "./appStore";
+import { WorkspacePicker, defaultStore, resetDemo, workspaceKey } from "@demo-ui";
 import { SignIn } from "./SignIn";
-import { secureStorage } from "./secureStorage";
+import { SetupScreen } from "./SetupScreen";
 import { Bills } from "./BillsScreens";
 import { Home } from "./HomeScreen";
 import { More } from "./MoreScreens";
@@ -31,19 +31,21 @@ const pref = <T extends string>(k: string, allowed: readonly T[], d: T): T => {
 const keep = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* blocked */ } };
 const FACILITY_MODULES: ModuleKey[] = ["elevator", "heating", "pool", "garden", "parking", "energy", "ev"];
 
-export function App({ initialLocale, store: given }: { initialLocale?: Locale; store?: DemoStore }) {
-  const store = useMemo(() => given ?? createDemoStore(secureStorage()), [given]);
+export function App({ initialLocale, store: given }: { initialLocale?: Locale; store?: AppStore }) {
+  const store = useMemo(() => given ?? defaultStore(), [given]);
   useSyncExternalStore(store.subscribe, store.version);
   const [locale, setLocale] = useState<Locale>(initialLocale ?? detectLocale(navigator.languages ?? [navigator.language]));
-  const ws = store.workspace();
-  const personas = personasFor(ws);
+  const ws = workspaceKey(store);
+  const personas = store.personas();
+  const t0 = messages[locale];
   const [, setTick] = useState(0);
   const [tab, setTab] = useState<Tab>("home");
   const [theme, setTheme] = useState<Theme>(() => pref("b360-theme", ["system", "light", "dark"] as const, "system"));
   const [mode, setMode] = useState<Mode>(() => pref("b360-mode", ["simple", "pro"] as const, "pro"));
   const [pending, startTransition] = useTransition();
   const online = useOnline();
-  const t = messages[locale];
+  const t = t0;
+  const banner = store.kind === "demo" ? t.demoBanner : t.prodBanner;
   const sess = store.session();
   useEffect(() => {
     // Watches the idle limit and records user activity. State is set only inside callbacks.
@@ -58,26 +60,47 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
     return () => { clearInterval(poll); for (const e of evs) window.removeEventListener(e, seen); };
   }, [store]);
   useEffect(() => { document.documentElement.lang = locale; }, [locale]);
+  if (store.status() !== "ready") {
+    return (
+      <div className="shell" lang={locale} data-theme={theme}>
+        <a className="skip" href="#main">{t.skip}</a>
+        <div className="demo-banner" role="status">{banner}</div>
+        <main id="main" className="main" tabIndex={-1}>
+          {store.status() === "loading" ? <p role="status">{t.loading}</p> : (
+            <section role="alert" aria-labelledby="h-unavail">
+              <h1 id="h-unavail">{t.appName}</h1>
+              <p>{t.prodUnavailable}</p>
+              <button type="button" onClick={() => void store.retry()}>{t.prodRetry}</button>
+            </section>
+          )}
+        </main>
+      </div>
+    );
+  }
   if (!sess) {
     return (
       <div className="shell" lang={locale} data-theme={theme}>
         <a className="skip" href="#main">{t.skip}</a>
-        <div className="demo-banner" role="status">{t.demoBanner}</div>
+        <div className="demo-banner" role="status">{banner}</div>
         <header className="topbar">
           <strong>{t.appName}</strong>
           <div className="tools">
-            <label><span className="label">{t.workspace}</span>{" "}
-              <select value={ws} onChange={(e) => { store.setWorkspace(e.target.value as WorkspaceId); }}>
-                {WORKSPACES.map((w) => <option key={w} value={w}>{t[`ws_${w}` as "ws_houses"]}</option>)}
-              </select></label>
+            <WorkspacePicker store={store} t={t} />
             <div role="group" aria-label={t.language} className="lang">
               {LOCALES.map((l) => <button key={l} type="button" aria-pressed={locale === l} onClick={() => setLocale(l)}>{l.toUpperCase()}</button>)}
             </div>
           </div>
         </header>
-        <SignIn store={store} t={t} ws={ws} idle={store.endedByTimeout()} />
+        <SignIn store={store} t={t} idle={store.endedByTimeout()} />
       </div>
     );
+  }
+  const setup = store.needsSetup();
+  if (setup && store.books().length === 0) {
+    return (<div className="shell" lang={locale} data-theme={theme}><div className="demo-banner" role="status">{banner}</div><SetupScreen store={store} t={t} name={setup.name} /></div>);
+  }
+  if (store.books().length === 0) {
+    return (<div className="shell" lang={locale} data-theme={theme}><div className="demo-banner" role="status">{banner}</div><main id="main" className="main" tabIndex={-1}><p role="alert">{t.prodNoAccess}</p><button type="button" onClick={() => store.signOut()}>{t.signOut}</button></main></div>);
   }
   const persona = personas.find((p) => p.id === sess.userId);
   if (!persona) { store.signOut(); return null; }
@@ -96,7 +119,7 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
     { id: "funds", label: t.tabFunds, show: on("funds") && can("fund:read") },
     { id: "community", label: t.tabCommunity, show: on("community") },
     { id: "governance", label: t.tabGovernance, show: on("governance") && can("announcement:read") },
-    { id: "rotation", label: t.tabRotation, show: on("rotation") && (can("rotation:manage") || can("rotation:respond")) && ws === "houses" },
+    { id: "rotation", label: t.tabRotation, show: on("rotation") && (can("rotation:manage") || can("rotation:respond")) && mods.config.view().propertyType === "house_complex" },
     { id: "maintenance", label: t.tabMaintenance, show: on("maintenance") && (can("asset:read") || can("workorder:manage") || can("workorder:read:assigned") || can("booking:create")) },
     { id: "procurement", label: t.tabProcurement, show: on("procurement") && can("quote:read") && plan("procurement") },
     { id: "reports", label: t.tabReports, show: on("reports") && plan("treasury") && (can("report:read") || can("statement:read:any") || can("statement:read:own")) },
@@ -116,17 +139,13 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
   return (
     <div className="shell" lang={locale} data-theme={theme} style={style}>
       <a className="skip" href="#main">{t.skip}</a>
-      <div className="demo-banner" role="status">{t.demoBanner}</div>
+      <div className="demo-banner" role="status">{banner}</div>
       {!online && <div className="offline" role="status">{t.offline}</div>}
+      {store.notice() && <div className="offline" role="alert">{(t[`prod${store.notice()?.code === "VERSION_CONFLICT" ? "Conflict" : "SaveFailed"}` as "prodConflict"])} <button type="button" onClick={() => store.dismiss()}>{t.prodDismiss}</button></div>}
       <header className="topbar">
         <strong>{brand?.displayName ?? t.appName}</strong>
         <div className="tools">
-          <label>
-            <span className="label">{t.workspace}</span>{" "}
-            <select value={ws} onChange={(e) => go(() => { store.setWorkspace(e.target.value as WorkspaceId); setTab("home"); })}>
-              {WORKSPACES.map((w) => <option key={w} value={w}>{t[`ws_${w}` as "ws_houses"]}</option>)}
-            </select>
-          </label>
+          <WorkspacePicker store={store} t={t} onChange={() => setTab("home")} />
           {store.books().length > 1 && (
             <label>
               <span className="label">{t.building}</span>{" "}
@@ -135,7 +154,7 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
               </select>
             </label>
           )}
-          <span className="account">{fmt(t.signedInAs, { user: `${persona.id} (${t[`role_${persona.role}` as "role_manager"]}${persona.unit ? ` ${persona.unit}` : ""})` })}</span>
+          <span className="account">{fmt(t.signedInAs, { user: `${store.displayName(persona.id)} (${t[`role_${persona.role}` as "role_manager"]}${persona.unit ? ` ${persona.unit}` : ""})` })}</span>
           <button type="button" onClick={() => store.signOut()}>{t.signOut}</button>
           <div role="group" aria-label={t.language} className="lang">
             {LOCALES.map((l) => <button key={l} type="button" aria-pressed={locale === l} onClick={() => setLocale(l)}>{l.toUpperCase()}</button>)}
@@ -173,7 +192,7 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
             {current === "documents" && <DocumentsScreen c={c} />}
             {current === "insights" && <InsightsScreen c={c} />}
             {current === "portfolio" && <PortfolioScreen c={c} />}
-            {current === "more" && <More key={`${ws}-${persona.id}`} c={c} onReset={() => store.reset()} />}
+            {current === "more" && <More key={`${ws}-${persona.id}`} c={c} onReset={store.kind === "demo" ? () => resetDemo(store) : undefined} />}
           </ScreenBoundary>
         )}
       </main>

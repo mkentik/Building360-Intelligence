@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { personasFor } from "./workspaces";
 import { Empty, Feedback, Pill, Select, Table, TextField, useRun, type Ctx } from "./ui";
 
 export function GovernanceScreen({ c }: { c: Ctx }) {
@@ -7,7 +6,7 @@ export function GovernanceScreen({ c }: { c: Ctx }) {
   const { run, error, ok } = useRun();
   const list = g.list(c.userId);
   const reg = g.register(c.userId);
-  const owners = personasFor(c.store.workspace()).filter((p) => p.role === "owner");
+  const owners = c.store.personas().filter((p) => p.role === "owner");
   const [who, setWho] = useState(owners[0]?.id ?? "");
   const [minutes, setMinutes] = useState("");
   const [proxy, setProxy] = useState({ to: "", doc: "" });

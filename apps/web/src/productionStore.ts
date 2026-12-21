@@ -1,0 +1,299 @@
+import { Book, Portfolio, Subscription, type BookState, type Role } from "@b360/domain";
+import type { AppStore, StoreStatus } from "./appStore";
+import { BackendError, type AccessInfo, type AuthResult, type Backend, type MembershipRow } from "./backend";
+import { modsFor, randomInviteCode, type Mods } from "./mods";
+import type { Persona } from "./seed";
+
+const ROLES: readonly string[] = ["platform_ops", "org_admin", "manager", "deputy", "treasurer", "auditor", "owner", "tenant", "contractor", "committee_voter"];
+/** Same lists as the server (b360.read_roles / b360.write_roles). The server decides; this only avoids useless calls. */
+const READ_ROLES: readonly string[] = ["org_admin", "manager", "deputy", "treasurer", "auditor"];
+const WRITE_ROLES: readonly string[] = ["org_admin", "manager", "deputy", "treasurer"];
+const IDLE_MS = 30 * 60 * 1000;
+const MAX_MS = 12 * 60 * 60 * 1000;
+
+export interface ProductionOptions {
+  backend: Backend;
+  /** Milliseconds since 1970. Tests inject a fake clock. */
+  now?: () => number;
+  /** How often to look for a newer version written by another device. 0 turns it off. */
+  pollMs?: number;
+  /** Makes occupancy invite codes. Must be unguessable. */
+  inviteCode?: () => string;
+}
+export interface ProductionStore extends AppStore {
+  readonly kind: "production";
+  /** Look for a newer version on the server now (the timer calls this too). */
+  sync(): Promise<void>;
+  /** Resolves when every queued save has finished. */
+  settled(): Promise<void>;
+  /** True while a change waits for the server. */
+  saving(): boolean;
+}
+
+interface Slot { orgId: string; buildingId: string; name: string; book: Book | null; version: number; committed: string | null; writable: boolean; members: MembershipRow[]; dirty: boolean; gen: number }
+
+const isoNow = () => new Date().toISOString();
+
+/**
+ * The production store. The browser keeps nothing on disk: tokens and the ledger live in memory only, so closing the tab signs out.
+ * Roles come from the server (memberships), every save goes through `commit_book`, and a refused or failed save is undone on
+ * this device. When the server cannot be reached the store reports "unavailable" and the UI shows no data.
+ */
+export function createProductionStore(opts: ProductionOptions): ProductionStore {
+  const { backend } = opts;
+  const nowMs = opts.now ?? (() => Date.now());
+  const inviteCode = opts.inviteCode ?? randomInviteCode;
+  const pollMs = opts.pollMs ?? 15000;
+  const clock = () => (opts.now ? new Date(nowMs()).toISOString() : isoNow());
+  let version = 0;
+  const listeners = new Set<() => void>();
+  const emit = () => { version += 1; for (const l of listeners) l(); };
+
+  let auth: AuthResult | null = null;
+  let signedAt = 0;
+  let lastActive = 0;
+  let timedOut = false;
+  let access: AccessInfo | null = null;
+  let slots: Slot[] = [];
+  let active = 0;
+  let phase: StoreStatus = "ready";
+  let note: { code: string } | null = null;
+  let enroll: { token: string; factorId: string } | null = null;
+  let mods: Mods | null = null;
+  let sub: Subscription | null = null;
+  let timer: ReturnType<typeof setInterval> | null = null;
+  let queue: Promise<void> = Promise.resolve();
+  let pending = 0;
+  let offs: (() => void)[] = [];
+  let guarded = new WeakSet<Book>();
+
+  const live = (): boolean => auth !== null && nowMs() - lastActive <= IDLE_MS && nowMs() - signedAt <= MAX_MS;
+  const token = async (): Promise<string> => {
+    if (!auth) throw new BackendError("SESSION_INVALID");
+    if (auth.expiresAt - nowMs() / 1000 < 90) {
+      const r = await backend.refresh(auth.refreshToken);
+      if (r.aal !== "aal2") throw new BackendError("SESSION_INVALID", "the refreshed session lost its second step");
+      auth = r;
+    }
+    return auth.accessToken;
+  };
+  const clear = (): void => {
+    if (timer) { clearInterval(timer); timer = null; }
+    for (const o of offs) o();
+    offs = []; guarded = new WeakSet<Book>(); slots = []; access = null; auth = null; enroll = null; mods = null; sub = null; active = 0; pending = 0; queue = Promise.resolve(); phase = "ready";
+  };
+  const bookFrom = (s: Slot, snapshot: unknown, members: MembershipRow[]): Book => {
+    const state = snapshot as BookState;
+    const memberships = members.filter((m) => ROLES.includes(m.role)).map((m) => ({
+      id: m.id, userId: m.userId ?? "", orgId: s.orgId, buildingId: s.buildingId, role: m.role as Role, validFrom: m.validFrom,
+      ...(m.validTo ? { validTo: m.validTo } : {}), ...(m.unit ? { unit: m.unit } : {}),
+    }));
+    return Book.restore({ ...state, memberships }, clock);
+  };
+  const stripped = (b: Book): string => JSON.stringify({ ...b.snapshot(), memberships: [] });
+
+  const loadSlot = async (s: Slot): Promise<void> => {
+    const r = await backend.loadBook(await token(), s.orgId, s.buildingId);
+    s.members = r.memberships;
+    s.version = r.version;
+    s.dirty = false;
+    if (r.snapshot === null) { s.book = null; s.committed = null; return; }
+    const book = bookFrom(s, r.snapshot, r.memberships);
+    s.book = book;
+    s.committed = stripped(book); // the book's own canonical form, so an untouched book is never mistaken for an unsaved change
+  };
+  const wireAll = (): void => {
+    for (const o of offs) o();
+    offs = [];
+    const first = slots[active]?.book ?? slots.find((x) => x.book)?.book ?? null;
+    for (const s of slots) {
+      if (!s.book) continue;
+      const b = s.book;
+      if (!guarded.has(b)) { // a guard can be set once per book
+        b.setAccessGuard((u) => live() && auth !== null && u === auth.userId);
+        if (sub) { const p = sub; b.setEntitlementGuard((f) => p.entitled(f)); }
+        guarded.add(b);
+      }
+      offs.push(b.subscribe(() => { if (s.writable) { s.dirty = true; s.gen += 1; enqueue(s); } emit(); }));
+    }
+    const cur = slots[active]?.book ?? first;
+    mods = cur ? modsFor(cur, inviteCode) : null;
+  };
+
+  const fail = (e: unknown): void => {
+    const code = e instanceof BackendError ? e.code : "UNAVAILABLE";
+    if (code === "SESSION_INVALID") { clear(); emit(); return; }
+    if (code === "UNAVAILABLE") { phase = "unavailable"; emit(); return; }
+    note = { code }; emit();
+  };
+  /** Undo a change the server did not accept: go back to the last version the server holds. */
+  const revert = async (s: Slot): Promise<void> => {
+    try { await loadSlot(s); } catch (e) { fail(e); return; }
+    wireAll(); emit();
+  };
+  const commitOne = async (s: Slot): Promise<void> => {
+    if (!s.book || !live() || phase === "unavailable") return;
+    const now = stripped(s.book);
+    if (now === s.committed) { s.dirty = false; return; }
+    const gen = s.gen;
+    try {
+      const snap = JSON.parse(now) as unknown;
+      const r = await backend.commitBook(await token(), s.orgId, s.buildingId, s.version, snap);
+      s.version = r.version; s.committed = now; s.dirty = s.gen !== gen; // a change that arrived while saving stays unsaved
+    } catch (e) {
+      const code = e instanceof BackendError ? e.code : "UNAVAILABLE";
+      if (code === "UNAVAILABLE") { phase = "unavailable"; emit(); return; }
+      if (code === "SESSION_INVALID") { fail(e); return; }
+      note = { code: code === "VERSION_CONFLICT" ? "VERSION_CONFLICT" : "SAVE_FAILED" };
+      await revert(s);
+    }
+    emit();
+  };
+  const enqueue = (s: Slot): void => {
+    pending += 1;
+    queue = queue.then(() => commitOne(s)).catch(() => undefined).finally(() => { pending -= 1; emit(); });
+  };
+
+  const startPolling = (): void => {
+    if (timer || pollMs <= 0) return;
+    timer = setInterval(() => { void api.sync(); }, pollMs);
+  };
+
+  const finishLogin = async (a: AuthResult): Promise<{ userId: string }> => {
+    if (a.aal !== "aal2") throw new BackendError("MFA_REQUIRED");
+    auth = a; signedAt = nowMs(); lastActive = signedAt; timedOut = false;
+    try {
+      access = await backend.myAccess(a.accessToken);
+      if (access.userId !== a.userId) throw new BackendError("SESSION_INVALID");
+      const mine = access.memberships.filter((m) => ROLES.includes(m.role));
+      const readable = access.buildings.filter((b) => mine.some((m) => READ_ROLES.includes(m.role) && m.orgId === b.orgId && (m.buildingId === b.buildingId || (m.role === "org_admin" && m.buildingId === null))));
+      if (readable.length === 0) throw new BackendError(mine.length > 0 ? "RESIDENT_BLOCKED" : "NO_ACCESS");
+      sub = new Subscription({ ...Subscription.initial(clock()), tier: "enterprise" }, clock); // pilot: billing is off and the plan is not managed on the server
+      slots = readable.map((b) => ({ orgId: b.orgId, buildingId: b.buildingId, name: b.name, book: null, version: 0, committed: null, members: [], dirty: false, gen: 0, writable: mine.some((m) => WRITE_ROLES.includes(m.role) && m.orgId === b.orgId && (m.buildingId === b.buildingId || m.buildingId === null)) }));
+      for (const s of slots) await loadSlot(s);
+      active = 0;
+      wireAll();
+      phase = "ready";
+      startPolling();
+      emit();
+      return { userId: a.userId };
+    } catch (e) {
+      const code = e instanceof BackendError ? e.code : "UNAVAILABLE";
+      try { await backend.signOut(a.accessToken); } catch { /* the token expires on its own */ }
+      clear(); emit();
+      throw new BackendError(code);
+    }
+  };
+
+  const api: ProductionStore = {
+    kind: "production",
+    book() { const b = slots[active]?.book; if (!b) throw new BackendError("NO_BOOK"); return b; },
+    books: () => slots.flatMap((s) => (s.book ? [s.book] : [])),
+    mods() { if (!mods) throw new BackendError("NO_BOOK"); return mods; },
+    buildingIndex: () => active,
+    sub() { if (!sub) throw new BackendError("NO_BOOK"); return sub; },
+    portfolio: () => (null as Portfolio | null),
+    setBuilding(i) {
+      if (i < 0 || i >= slots.length || i === active || !slots[i]?.book) return;
+      active = i; mods = modsFor(slots[i]?.book as Book, inviteCode); emit();
+    },
+    replaceBook(book) {
+      const s = slots[active]; if (!s) return;
+      s.book = book; wireAll();
+      if (s.writable) enqueue(s);
+      emit();
+    },
+    touch() { emit(); },
+    personas(): Persona[] {
+      const s = slots[active]; if (!s) return [];
+      const rank = (r: string) => { const i = ["org_admin", "manager", "treasurer", "deputy", "auditor", "owner", "tenant", "committee_voter", "contractor", "platform_ops"].indexOf(r); return i < 0 ? 99 : i; };
+      return s.members.filter((m) => m.userId && ROLES.includes(m.role)).sort((a, b) => rank(a.role) - rank(b.role))
+        .map((m) => ({ id: m.userId as string, role: m.role as Role, ...(m.unit ? { unit: m.unit } : {}) }));
+    },
+    displayName(userId) { return auth && userId === auth.userId ? (auth.email || userId.slice(0, 8)) : userId.slice(0, 8); },
+    session() {
+      if (!auth) return null;
+      if (!live()) { timedOut = true; const t = auth.accessToken; clear(); void backend.signOut(t).catch(() => undefined); emit(); return null; }
+      return { userId: auth.userId };
+    },
+    endedByTimeout: () => timedOut,
+    async signIn(userId, password, code) {
+      const email = userId.trim().toLowerCase();
+      const a = await backend.signInPassword(email, password);
+      const verified = a.factors.find((f) => f.type === "totp" && f.status === "verified");
+      if (!verified) throw new BackendError("MFA_SETUP_REQUIRED");
+      if (!code?.trim()) throw new BackendError("MFA_REQUIRED");
+      return finishLogin(await backend.verifyTotp(a.accessToken, verified.id, code.trim()));
+    },
+    signOut() {
+      const t = auth?.accessToken;
+      timedOut = false;
+      clear();
+      if (t) void backend.signOut(t).catch(() => undefined);
+      emit();
+    },
+    activity() { if (auth && live()) lastActive = nowMs(); },
+    async beginMfa(userId, password) {
+      const a = await backend.signInPassword(userId.trim().toLowerCase(), password); // the password is checked again
+      for (const f of a.factors) if (f.type === "totp" && f.status === "unverified") await backend.dropFactor(a.accessToken, f.id);
+      const e = await backend.enrollTotp(a.accessToken);
+      enroll = { token: a.accessToken, factorId: e.factorId };
+      return { secret: e.secret, uri: e.uri };
+    },
+    async confirmMfa(_userId, code) {
+      if (!enroll) throw new BackendError("SESSION_INVALID");
+      const e = enroll;
+      const a = await backend.verifyTotp(e.token, e.factorId, code.trim());
+      enroll = null;
+      await finishLogin(a);
+    },
+    async changePassword(userId, oldPassword, newPassword) {
+      if (newPassword.length < 12 || !/[A-Za-z]/.test(newPassword) || !/\d/.test(newPassword)) throw new BackendError("WEAK_PASSWORD");
+      const email = userId.includes("@") ? userId : auth?.email ?? "";
+      await backend.signInPassword(email, oldPassword);
+      await backend.updatePassword(await token(), newPassword);
+      api.signOut();
+    },
+    status: () => phase,
+    notice: () => note,
+    dismiss() { note = null; emit(); },
+    async retry() {
+      if (!auth) { phase = "ready"; emit(); return; }
+      phase = "loading"; emit();
+      try { for (const s of slots) await loadSlot(s); wireAll(); phase = "ready"; } catch (e) { fail(e); }
+      emit();
+    },
+    needsSetup() { const s = slots.find((x) => !x.book && x.writable); return s ? { name: s.name } : null; },
+    async initBuilding(units: { code: string; ownerLabel: string; mil: number }[]) {
+      const s = slots.find((x) => !x.book && x.writable);
+      if (!s || !auth) throw new BackendError("FORBIDDEN");
+      if (units.length === 0) throw new BackendError("BAD_INPUT");
+      const book = Book.create({
+        orgId: s.orgId, buildingId: s.buildingId, name: s.name, units: units.map((u) => ({ code: u.code, ownerLabel: u.ownerLabel, weights: { mil: u.mil } })), memberships: [],
+      }, clock);
+      const snap = JSON.stringify({ ...book.snapshot(), memberships: [] });
+      try {
+        const r = await backend.commitBook(await token(), s.orgId, s.buildingId, s.version, JSON.parse(snap) as unknown);
+        s.version = r.version; s.committed = snap; s.dirty = false;
+      } catch (e) { fail(e); throw e; }
+      await loadSlot(s); wireAll(); emit();
+    },
+    async sync() {
+      if (!live() || phase !== "ready" || pending > 0) return;
+      try {
+        let changed = false;
+        for (const s of slots) {
+          if (s.dirty) continue; // unsaved local change: never overwrite it
+          const h = await backend.bookHead(await token(), s.orgId, s.buildingId);
+          if (h.version > s.version) { await loadSlot(s); changed = true; }
+        }
+        if (changed) { wireAll(); emit(); }
+      } catch (e) { fail(e); }
+    },
+    settled: async () => { await queue; },
+    saving: () => pending > 0,
+    subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
+    version: () => version,
+  };
+  return api;
+}
