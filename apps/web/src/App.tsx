@@ -19,9 +19,10 @@ import { EnergyScreen } from "./EnergyScreen";
 import { DocumentsScreen } from "./DocumentsScreen";
 import { InsightsScreen } from "./InsightsScreen";
 import { PortfolioScreen } from "./PortfolioScreen";
+import { MessagesScreen, ResidentApp } from "./MessagesScreen";
 import { ScreenBoundary, useOnline, type Ctx } from "./ui";
 
-type Tab = "home" | "bills" | "funds" | "community" | "governance" | "rotation" | "maintenance" | "procurement" | "reports" | "energy" | "documents" | "insights" | "portfolio" | "more";
+type Tab = "home" | "bills" | "funds" | "community" | "governance" | "rotation" | "maintenance" | "procurement" | "reports" | "energy" | "documents" | "insights" | "portfolio" | "messages" | "more";
 type Theme = "system" | "light" | "dark";
 type Mode = "simple" | "pro";
 const SIMPLE: Tab[] = ["home", "bills", "community", "documents", "maintenance", "more"];
@@ -99,6 +100,10 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
   if (setup && store.books().length === 0) {
     return (<div className="shell" lang={locale} data-theme={theme}><div className="demo-banner" role="status">{banner}</div><SetupScreen store={store} t={t} name={setup.name} /></div>);
   }
+  const inbox = store.inbox();
+  if (store.books().length === 0 && inbox && inbox.mode === "resident") {
+    return (<div className="shell" lang={locale} data-theme={theme}><div className="demo-banner" role="status">{banner}</div><ResidentApp inbox={inbox} t={t} locale={locale} il={intlLocale[locale]} onSignOut={() => store.signOut()} /></div>);
+  }
   if (store.books().length === 0) {
     return (<div className="shell" lang={locale} data-theme={theme}><div className="demo-banner" role="status">{banner}</div><main id="main" className="main" tabIndex={-1}><p role="alert">{t.prodNoAccess}</p><button type="button" onClick={() => store.signOut()}>{t.signOut}</button></main></div>);
   }
@@ -127,6 +132,7 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
     { id: "documents", label: t.tabDocuments, show: on("documents") && (can("document:read") || can("document:read:own")) },
     { id: "insights", label: t.tabInsights, show: (can("ai:use") || (can("summary:read") && can("expense:draft"))) },
     { id: "portfolio", label: t.tabPortfolio, show: store.portfolio() !== null && can("summary:read") },
+    { id: "messages", label: t.tabMessages, show: inbox !== null && inbox.mode === "management" },
     { id: "more", label: t.tabMore, show: true },
   ];
   const tabs = all.filter((x) => x.show && (mode === "pro" || SIMPLE.includes(x.id)));
@@ -192,6 +198,7 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
             {current === "documents" && <DocumentsScreen c={c} />}
             {current === "insights" && <InsightsScreen c={c} />}
             {current === "portfolio" && <PortfolioScreen c={c} />}
+            {current === "messages" && inbox && <MessagesScreen key={persona.id} c={c} inbox={inbox} />}
             {current === "more" && <More key={`${ws}-${persona.id}`} c={c} onReset={store.kind === "demo" ? () => resetDemo(store) : undefined} />}
           </ScreenBoundary>
         )}

@@ -1,14 +1,14 @@
 # Known issues (RC3)
 
 ## Blocked or needing the owner
-- No hosted Supabase project exists. Production mode has never talked to a real Supabase/GoTrue. Needs the owner to create a project (free tier) and set two repository variables.
+- A Supabase Free Tier staging project exists (see `FINAL_BETA_STATUS.md`). A production project does not. Production mode against a production project needs the owner to create it and set two repository variables.
 - Apple export compliance is pending verification. No iOS build.
 - Windows and macOS packages are unsigned. No code-signing certificate was bought.
 - Real payments, e-invoicing, bank feeds, OCR, search service and AI are not connected. Payments are sandbox only. AI is simulated.
 
 ## Not implemented or incomplete
 - 82 of 432 features are Not implemented (see `FEATURE_COVERAGE_RC3.md`). 137 are Implemented but not fully tested, 5 Simulated, 5 Blocked, 203 Implemented and tested. RC3 added backend security and recovery, not new feature coverage, so the counts match RC2.
-- Resident messaging and statements exist on the server (tables, functions, SQL tests). The client does not use them. Residents cannot sign in to production.
+- Resident messaging and statements: server, client store, resident screen and management screen exist and are tested with a fake server and with the live staging project (store and RPC level). The screens were not exercised against the live staging project in a browser.
 - Synchronization is polling of a version number every 15 seconds. A conflict reloads the server version. There is no merge.
 - Server authority is coarse (see `DEPLOYMENT_SUPABASE.md`).
 - Portfolio, plan and usage are not stored on the server.

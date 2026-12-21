@@ -1,4 +1,4 @@
-import { BackendError, type AccessInfo, type AuthResult, type Backend, type Factor, type LoadedBook, type MembershipRow } from "./backend";
+import { BackendError, type AccessInfo, type AuthResult, type Backend, type Factor, type LoadedBook, type MembershipRow, type Message, type StatementRow } from "./backend";
 import type { ProdConfig } from "./prodConfig";
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
@@ -71,6 +71,18 @@ export function createSupabaseBackend(cfg: ProdConfig, fetchFn: Fetch = (i, o) =
       if (!j || typeof j.version !== "number") throw new BackendError("UNAVAILABLE", "unexpected answer from the server");
       return { version: j.version, sha256: j.sha256 ?? null };
     },
+    async listMessages(token, org, building, after) {
+      const j = await rpc("list_messages", token, { p_org: org, p_building: building, p_after: after });
+      if (!Array.isArray(j)) throw new BackendError("UNAVAILABLE", "unexpected answer from the server");
+      return j as Message[];
+    },
+    async postMessage(token, org, building, unit, body) { await rpc("post_message", token, { p_org: org, p_building: building, p_unit: unit, p_body: body }); },
+    async myStatements(token, org, building) {
+      const j = await rpc("my_statements", token, { p_org: org, p_building: building });
+      if (!Array.isArray(j)) throw new BackendError("UNAVAILABLE", "unexpected answer from the server");
+      return j as StatementRow[];
+    },
+    async publishStatement(token, org, building, unit, period, payload) { await rpc("publish_statement", token, { p_org: org, p_building: building, p_unit: unit, p_period: period, p_payload: payload }); },
     async commitBook(token, org, building, expected, snapshot) {
       const j = (await rpc("commit_book", token, { p_org: org, p_building: building, p_expected: expected, p_snapshot: snapshot })) as { version?: number; sha256?: string; denied?: boolean; code?: string } | null;
       if (j?.denied) throw new BackendError(j.code ?? "FORBIDDEN", "the server refused the change");

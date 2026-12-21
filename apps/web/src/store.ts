@@ -138,6 +138,7 @@ export function createDemoStore(storage: Storage_ | null = null, clock: () => st
     personas: () => [...personasFor(data.id)],
     displayName: (userId: string) => userId,
     needsSetup: () => null,
+    inbox: () => null,
     initBuilding: () => Promise.reject(new Error("the demo has no setup step")),
     status: () => "ready" as const,
     notice: () => null,

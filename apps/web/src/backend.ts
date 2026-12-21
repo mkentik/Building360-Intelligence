@@ -18,7 +18,13 @@ export interface AccessInfo {
 }
 export interface LoadedBook { version: number; sha256: string | null; snapshot: unknown; memberships: MembershipRow[] }
 export interface CommitResult { version: number; sha256: string }
+export interface Message { id: number; unit: string | null; author: string; authorRole: string; body: string; at: string }
+export interface StatementRow { unit: string; period: string; payload: Record<string, unknown>; publishedAt: string }
 export interface Backend {
+  listMessages(token: string, org: string, building: string, after: number): Promise<Message[]>;
+  postMessage(token: string, org: string, building: string, unit: string | null, body: string): Promise<void>;
+  myStatements(token: string, org: string, building: string): Promise<StatementRow[]>;
+  publishStatement(token: string, org: string, building: string, unit: string, period: string, payload: Record<string, unknown>): Promise<void>;
   signInPassword(email: string, password: string): Promise<AuthResult>;
   refresh(refreshToken: string): Promise<AuthResult>;
   enrollTotp(token: string): Promise<{ factorId: string; secret: string; uri: string }>;

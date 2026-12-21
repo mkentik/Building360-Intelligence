@@ -107,13 +107,40 @@ describe("production store: sign-in and access", () => {
     await store.confirmMfa("new@example.invalid", srv.code("new@example.invalid"));
     expect(store.session()?.userId).toBe("u-new");
   });
-  it("blocks residents and users without a role, and signs them out", async () => {
+  it("puts residents in resident mode with no management book, and blocks users without a role", async () => {
     const srv = world(); const store = mkStore(srv);
-    await expect(login(store, srv, "own@example.invalid")).rejects.toMatchObject({ code: "RESIDENT_BLOCKED" });
-    expect(store.session()).toBeNull();
+    await login(store, srv, "own@example.invalid");
+    expect(store.session()?.userId).toBe(U.own);
+    expect(store.books()).toHaveLength(0);
+    expect(store.inbox()?.mode).toBe("resident");
+    expect(store.inbox()?.units).toEqual(["U1"]);
+    expect(() => store.book()).toThrow();
+    store.signOut();
+    expect(store.inbox()).toBeNull();
     await expect(login(store, srv, "none@example.invalid")).rejects.toMatchObject({ code: "NO_ACCESS" });
     expect(store.session()).toBeNull();
     expect(() => store.book()).toThrow();
+  });
+  it("messages and statements follow unit isolation", async () => {
+    const srv = world();
+    const mgr = mkStore(srv); await login(mgr, srv, "mgr@example.invalid");
+    const mi = mgr.inbox();
+    expect(mi?.mode).toBe("management");
+    await mi?.post(null, "Water cut on Monday");
+    await mi?.post("U2", "Private note for U2");
+    await mi?.publish("U1", "2027-01", { unit: "U1", totalDueMinor: 1234, lines: [] });
+    await mi?.publish("U2", "2027-01", { unit: "U2", totalDueMinor: 9999, lines: [] });
+    const own = mkStore(srv); await login(own, srv, "own@example.invalid");
+    const oi = own.inbox();
+    await oi?.refresh();
+    expect(oi && own.inbox()?.messages.map((m) => m.body)).toEqual(["Water cut on Monday"]);
+    expect(own.inbox()?.statements.map((x) => x.unit)).toEqual(["U1"]);
+    await expect(oi?.post("U2", "x")).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(oi?.publish("U1", "2027-02", {})).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await oi?.post("U1", "Hello from owner");
+    expect(own.inbox()?.messages.map((m) => m.body)).toContain("Hello from owner");
+    const aud = mkStore(srv); await login(aud, srv, "aud@example.invalid");
+    await expect(aud.inbox()?.post(null, "x")).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
   it("fails closed when the server is down at sign-in", async () => {
     const srv = world(); const store = mkStore(srv); srv.down = true;
@@ -248,14 +275,21 @@ describe("production UI", () => {
     await user.click(screen.getByRole("button", { name: /try again/i }));
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
-  it("shows an error for a resident", async () => {
+  it("shows the resident view with own statements and messages only", async () => {
     const srv = world(); const store = mkStore(srv); const user = userEvent.setup();
     render(<App store={store} initialLocale="el" />);
     await user.type(screen.getByLabelText("Διεύθυνση email"), "own@example.invalid");
     await user.type(screen.getByLabelText("Κωδικός"), "Correct-Horse-9");
     await user.type(screen.getByLabelText(/εφαρμογής ταυτοποίησης/), srv.code("own@example.invalid"));
     await user.click(screen.getByRole("button", { name: /σύνδεση/i }));
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("πλήρες βιβλίο"));
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Synthetic building" })).toBeDefined());
+    expect(screen.getByText(/Οι μονάδες σας: U1/)).toBeDefined();
+    expect(screen.queryByRole("navigation")).toBeNull();
+    await user.type(screen.getByLabelText(/Μήνυμα \(έως/), "Γεια σας");
+    await user.click(screen.getByRole("button", { name: "Αποστολή" }));
+    await waitFor(() => expect(screen.getByText("Γεια σας")).toBeDefined());
+    const results = await axe.run(document.body, { rules: { "color-contrast": { enabled: false } } });
+    expect(results.violations).toEqual([]);
   });
 });
 void BackendError;

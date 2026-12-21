@@ -1,6 +1,6 @@
 import { Book, Portfolio, Subscription, type BookState, type Role } from "@b360/domain";
-import type { AppStore, StoreStatus } from "./appStore";
-import { BackendError, type AccessInfo, type AuthResult, type Backend, type MembershipRow } from "./backend";
+import type { AppStore, Inbox, StoreStatus } from "./appStore";
+import { BackendError, type AccessInfo, type AuthResult, type Backend, type MembershipRow, type Message, type StatementRow } from "./backend";
 import { modsFor, randomInviteCode, type Mods } from "./mods";
 import type { Persona } from "./seed";
 
@@ -66,6 +66,12 @@ export function createProductionStore(opts: ProductionOptions): ProductionStore 
   let pending = 0;
   let offs: (() => void)[] = [];
   let guarded = new WeakSet<Book>();
+  // Resident mode: the user holds only owner or tenant roles. There is no ledger on this device, only messages and own statements.
+  let resident: { orgId: string; buildingId: string; name: string; units: string[] } | null = null;
+  let msgs: Message[] = [];
+  let stmts: StatementRow[] = [];
+  let inboxError: string | null = null;
+  let inboxKey = "";
 
   const live = (): boolean => auth !== null && nowMs() - lastActive <= IDLE_MS && nowMs() - signedAt <= MAX_MS;
   const token = async (): Promise<string> => {
@@ -80,7 +86,7 @@ export function createProductionStore(opts: ProductionOptions): ProductionStore 
   const clear = (): void => {
     if (timer) { clearInterval(timer); timer = null; }
     for (const o of offs) o();
-    offs = []; guarded = new WeakSet<Book>(); slots = []; access = null; auth = null; enroll = null; mods = null; sub = null; active = 0; pending = 0; queue = Promise.resolve(); phase = "ready";
+    offs = []; guarded = new WeakSet<Book>(); slots = []; resident = null; msgs = []; stmts = []; inboxError = null; inboxKey = ""; access = null; auth = null; enroll = null; mods = null; sub = null; active = 0; pending = 0; queue = Promise.resolve(); phase = "ready";
   };
   const bookFrom = (s: Slot, snapshot: unknown, members: MembershipRow[]): Book => {
     const state = snapshot as BookState;
@@ -118,6 +124,35 @@ export function createProductionStore(opts: ProductionOptions): ProductionStore 
     }
     const cur = slots[active]?.book ?? first;
     mods = cur ? modsFor(cur, inviteCode) : null;
+  };
+
+  const scope = (): { orgId: string; buildingId: string } | null => {
+    if (resident) return resident;
+    const s = slots[active];
+    return s ? { orgId: s.orgId, buildingId: s.buildingId } : null;
+  };
+  /** Loads new messages (and own statements for residents). Returns true when something changed. */
+  const refreshInbox = async (): Promise<boolean> => {
+    const sc = scope();
+    if (!sc || !live()) return false;
+    const key = `${sc.orgId}/${sc.buildingId}`;
+    if (key !== inboxKey) { msgs = []; stmts = []; inboxKey = key; }
+    const t = await token();
+    const last = msgs.reduce((m, x) => Math.max(m, x.id), 0);
+    const fresh = await backend.listMessages(t, sc.orgId, sc.buildingId, last);
+    let changed = fresh.length > 0;
+    if (fresh.length > 0) msgs = [...msgs, ...fresh];
+    if (resident) { const next = await backend.myStatements(t, sc.orgId, sc.buildingId); if (JSON.stringify(next) !== JSON.stringify(stmts)) { stmts = next; changed = true; } }
+    inboxError = null;
+    return changed;
+  };
+  const guardInbox = async <T,>(fn: () => Promise<T>): Promise<T> => {
+    try { const r = await fn(); inboxError = null; return r; } catch (e) {
+      const code = e instanceof BackendError ? e.code : "UNAVAILABLE";
+      inboxError = code;
+      if (code === "SESSION_INVALID") { clear(); emit(); } else if (code === "UNAVAILABLE") { phase = "unavailable"; emit(); } else emit();
+      throw e;
+    }
   };
 
   const fail = (e: unknown): void => {
@@ -167,6 +202,17 @@ export function createProductionStore(opts: ProductionOptions): ProductionStore 
       if (access.userId !== a.userId) throw new BackendError("SESSION_INVALID");
       const mine = access.memberships.filter((m) => ROLES.includes(m.role));
       const readable = access.buildings.filter((b) => mine.some((m) => READ_ROLES.includes(m.role) && m.orgId === b.orgId && (m.buildingId === b.buildingId || (m.role === "org_admin" && m.buildingId === null))));
+      const homes = access.memberships.filter((m) => (m.role === "owner" || m.role === "tenant") && m.buildingId !== null && m.unit);
+      if (readable.length === 0 && homes.length > 0) {
+        const h = homes[0] as (typeof homes)[number];
+        const b = access.buildings.find((x) => x.orgId === h.orgId && x.buildingId === h.buildingId);
+        resident = { orgId: h.orgId, buildingId: h.buildingId as string, name: b?.name ?? (h.buildingId as string), units: [...new Set(homes.filter((m) => m.orgId === h.orgId && m.buildingId === h.buildingId).map((m) => m.unit as string))] };
+        sub = new Subscription({ ...Subscription.initial(clock()), tier: "enterprise" }, clock);
+        slots = []; mods = null; active = 0; phase = "ready";
+        await refreshInbox();
+        startPolling(); emit();
+        return { userId: a.userId };
+      }
       if (readable.length === 0) throw new BackendError(mine.length > 0 ? "RESIDENT_BLOCKED" : "NO_ACCESS");
       sub = new Subscription({ ...Subscription.initial(clock()), tier: "enterprise" }, clock); // pilot: billing is off and the plan is not managed on the server
       slots = readable.map((b) => ({ orgId: b.orgId, buildingId: b.buildingId, name: b.name, book: null, version: 0, committed: null, members: [], dirty: false, gen: 0, writable: mine.some((m) => WRITE_ROLES.includes(m.role) && m.orgId === b.orgId && (m.buildingId === b.buildingId || m.buildingId === null)) }));
@@ -287,8 +333,26 @@ export function createProductionStore(opts: ProductionOptions): ProductionStore 
           const h = await backend.bookHead(await token(), s.orgId, s.buildingId);
           if (h.version > s.version) { await loadSlot(s); changed = true; }
         }
-        if (changed) { wireAll(); emit(); }
+        if (changed) wireAll();
+        const inboxChanged = await refreshInbox().catch((e: unknown) => { if (e instanceof BackendError && e.code === "UNAVAILABLE") throw e; return false; });
+        if (changed || inboxChanged) emit();
       } catch (e) { fail(e); }
+    },
+    inbox(): Inbox | null {
+      if (!auth) return null;
+      const sc = scope();
+      if (!sc) return null;
+      const s = slots[active];
+      const mgmt = !resident;
+      return {
+        mode: mgmt ? "management" : "resident",
+        buildingName: resident ? resident.name : s?.name ?? sc.buildingId,
+        units: resident ? resident.units : s?.book?.unitCodes() ?? [],
+        messages: msgs, statements: stmts, error: inboxError,
+        refresh: async () => { await guardInbox(async () => { await refreshInbox(); }); emit(); },
+        post: async (unit, body) => { await guardInbox(async () => { await backend.postMessage(await token(), sc.orgId, sc.buildingId, unit, body); await refreshInbox(); }); emit(); },
+        publish: async (unit, period, payload) => { await guardInbox(async () => { await backend.publishStatement(await token(), sc.orgId, sc.buildingId, unit, period, payload); }); emit(); },
+      };
     },
     settled: async () => { await queue; },
     saving: () => pending > 0,

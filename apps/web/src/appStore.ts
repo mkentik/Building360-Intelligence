@@ -1,10 +1,26 @@
 import type { Book, Portfolio, Subscription } from "@b360/domain";
 import type { Mods } from "./mods";
+import type { Message, StatementRow } from "./backend";
 import type { Persona } from "./seed";
 
 export type StoreKind = "demo" | "production";
 /** "ready": data is loaded. "loading": waiting for the server. "unavailable": the server cannot be reached or refused the request; nothing is shown (fail closed). */
 export type StoreStatus = "ready" | "loading" | "unavailable";
+/** Messages and published statements of one building. Residents see only what the server lets them see. */
+export interface Inbox {
+  mode: "resident" | "management";
+  buildingName: string;
+  /** Resident: own units. Management: every unit of the building. */
+  units: string[];
+  messages: Message[];
+  statements: StatementRow[];
+  /** Message or statement could not be saved or loaded; the code is stable. */
+  error: string | null;
+  refresh(): Promise<void>;
+  post(unit: string | null, body: string): Promise<void>;
+  /** Management only: store the statement of one unit. The numbers come from the management client; the server stores them as sent. */
+  publish(unit: string, period: string, payload: Record<string, unknown>): Promise<void>;
+}
 /** What the screens need from a store. The demo store and the production store both implement it. */
 export interface AppStore {
   readonly kind: StoreKind;
@@ -40,6 +56,8 @@ export interface AppStore {
   initBuilding(units: { code: string; ownerLabel: string; mil: number }[]): Promise<void>;
   /** Production: try the server again after "unavailable". Demo: no-op. */
   retry(): Promise<void>;
+  /** Production only. Demo: null. */
+  inbox(): Inbox | null;
   subscribe(fn: () => void): () => void;
   version(): number;
 }
