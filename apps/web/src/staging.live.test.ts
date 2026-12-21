@@ -10,6 +10,7 @@ import { Book, PropertyStructure, base32Decode, totp } from "@b360/domain";
 import { BackendError, type AuthResult } from "./backend";
 import { createSupabaseBackend } from "./supabaseBackend";
 import { equalRule } from "./seed";
+const ADDR = { street: "Test St", number: "1", postalCode: "10000", city: "Athens", country: "GR" };
 
 const env = process.env;
 const on = Boolean(env["B360_LIVE_URL"] && env["B360_LIVE_ANON"] && env["B360_LIVE_USERS"] && env["B360_LIVE_ORG"] && env["B360_LIVE_STATE"]);
@@ -170,7 +171,7 @@ describe.skipIf(!on)("staging: real server, eight sessions", () => {
     const members = l.memberships.map((m) => ({ ...m, orgId: ORG, buildingId: BID }));
     const book = Book.restore({ ...(l.snapshot as never as ReturnType<Book["snapshot"]>), memberships: members as never }, when);
     const st = new PropertyStructure(book);
-    st.addNode(mgr.id, { kind: "building", name: "Staging block (synthetic)" });
+    st.addNode(mgr.id, { kind: "building", address: ADDR, name: "Staging block (synthetic)" });
     const pending = st.propose(mgr.id, { kind: "archiveUnit", from: "2027-03-01", unit: "U8", reason: "synthetic test" }, "live structure test");
     expect(pending.status).toBe("pending"); // February is published: a second person must approve
     const c3 = await be.commitBook(mt, ORG, BID, l.version, { ...book.snapshot(), memberships: [] });

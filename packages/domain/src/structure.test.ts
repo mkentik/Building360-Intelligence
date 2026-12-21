@@ -4,6 +4,7 @@ import { PropertyStructure, parseCoordinate } from "./structure";
 import { Rotation } from "./rotation";
 import { Governance } from "./governance";
 import { PermissionDenied } from "./errors";
+const ADDR = { street: "Test St", number: "1", postalCode: "10000", city: "Athens", country: "GR" };
 
 /** A published January 2027 on the fixture book, then structure changes that start on 2027-03-01. */
 function live() {
@@ -11,7 +12,7 @@ function live() {
   book.defineService("mgr", { id: "fee", labels: { el: "Αμοιβή", en: "Fee" }, category: "management", payer: "owner", payableTo: "manager", rule: sharesRule({ denominator: { kind: "eligible" }, effectiveFrom: "2027-01-01" }) });
   book.addRecurring("mgr", { serviceId: "fee", amountMinor: 10_000, description: "Fee", startsMonth: "2027-01" });
   const st = new PropertyStructure(book);
-  const b = st.addNode("mgr", { kind: "building", name: "Block A" });
+  const b = st.addNode("mgr", { kind: "building", address: ADDR, name: "Block A" });
   const f = st.addNode("mgr", { kind: "floor", parentId: b.id, name: "Floor 1", level: 1 });
   return { book, clock, st, b, f };
 }
@@ -36,7 +37,7 @@ describe("hierarchy", () => {
   });
   it("refuses wrong parents, bad coordinates and unknown ids", () => {
     const { st, f } = live();
-    expect(() => st.addNode("mgr", { kind: "building", parentId: f.id, name: "x" })).toThrow();
+    expect(() => st.addNode("mgr", { kind: "building", address: ADDR, parentId: f.id, name: "x" })).toThrow();
     expect(() => parseCoordinate("91", 90)).toThrow(/within 90/);
     expect(() => parseCoordinate("abc", 180)).toThrow();
     expect(parseCoordinate("-23.5", 180)).toBe(-23_500_000);
@@ -146,7 +147,7 @@ describe("history is preserved", () => {
 describe("services, scopes and automatic recalculation", () => {
   it("binds a service to one building so future units join it automatically", () => {
     const { st, book, b, f } = live();
-    st.addNode("mgr", { kind: "building", name: "Block B" });
+    st.addNode("mgr", { kind: "building", address: ADDR, name: "Block B" });
     book.defineService("mgr", { id: "lift-a", labels: { el: "Ανελκυστήρας Α", en: "Lift A" }, category: "operations", payer: "owner", payableTo: "supplier", rule: equalRule({ effectiveFrom: "2027-01-01" }) });
     const e = st.propose("mgr", { kind: "addUnits", from: "2027-03-01", units: [
       { code: "A1", type: "apartment", nodeId: f.id, ownerLabel: "A1", weights: { mil: 100, m2: 80 } },
@@ -199,14 +200,14 @@ describe("permissions", () => {
   it("denies treasurer, auditor, deputy, contractor and owners; allows manager and org admin", () => {
     const { st } = live();
     for (const u of ["treas", "aud", "dep", "con", "own1", "ten2", "vot"]) {
-      expect(() => st.addNode(u, { kind: "building", name: "x" }), u).toThrow(PermissionDenied);
+      expect(() => st.addNode(u, { kind: "building", address: ADDR, name: "x" }), u).toThrow(PermissionDenied);
       expect(() => st.propose(u, { kind: "archiveUnit", from: "2027-03-01", unit: "U8", reason: "x" }, "r"), u).toThrow(PermissionDenied);
     }
-    expect(() => st.addNode("org", { kind: "building", name: "ok" })).not.toThrow();
+    expect(() => st.addNode("org", { kind: "building", address: ADDR, name: "ok" })).not.toThrow();
   });
   it("limits a manager to the buildings assigned to them", () => {
     const { st, book, b, f } = live();
-    const b2 = st.addNode("mgr", { kind: "building", name: "Block B" });
+    const b2 = st.addNode("mgr", { kind: "building", address: ADDR, name: "Block B" });
     const f2 = st.addNode("mgr", { kind: "floor", parentId: b2.id, name: "Floor 1", level: 1 });
     book.grantMembership("org", { userId: "mgr2", role: "manager", validFrom: "2026-01-01" });
     st.updateNode("org", b.id, { managerUserIds: ["mgr2"] });

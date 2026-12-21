@@ -223,7 +223,7 @@ function ImportTab({ c, from, setFrom, run, refresh }: { c: Ctx; from: string; s
       const made = st.addNode(c.userId, { kind: n.kind, ...(parent ? { parentId: parent } : {}), name: n.path.at(-1) as string, ...(n.level !== undefined ? { level: n.level } : {}), ...(n.address ? { address: n.address } : {}), ...(n.latMicro !== undefined && n.lonMicro !== undefined ? { latMicro: n.latMicro, lonMicro: n.lonMicro } : {}) });
       ids.set(key(n.path), made.id);
     }
-    const r = st.propose(c.userId, { kind: "addUnits", from: plan.from, units: plan.units.map((u) => ({ code: u.code, type: u.type, nodeId: ids.get(key(u.nodePath)) as string, ownerLabel: u.ownerLabel, weights: u.weights, features: u.features })) }, "import");
+    const r = st.propose(c.userId, { kind: "addUnits", from: plan.from, units: plan.units.map((u) => ({ code: u.code, type: u.type, nodeId: ids.get(key(u.nodePath)) as string, ownerLabel: u.ownerLabel, weights: u.weights, features: u.features, ...(u.onboarding ? { onboarding: u.onboarding } : {}) })) }, "import");
     setPlan(null); refresh();
     return r.status === "pending" ? fmt(t.stPendingMsg, { id: r.id }) : t.stApplied;
   });

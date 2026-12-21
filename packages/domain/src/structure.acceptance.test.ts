@@ -8,10 +8,12 @@
 import { describe, expect, it } from "vitest";
 import { Book } from "./book";
 import { Portfolio } from "./platform";
+import { Occupancy } from "./occupancy";
 import { PropertyStructure, type NewUnit } from "./structure";
 import { equalRule, mem } from "./fixtures";
 import { parseDelimited, planImport } from "./structureImport";
 import type { UnitType } from "./config";
+const ADDR = { street: "Test St", number: "1", postalCode: "10000", city: "Athens", country: "GR" };
 
 const W = (mil: number, m2: number) => ({ mil, m2 });
 function empty(orgId: string, buildingId: string, name: string, clock = { now: "2027-01-05T09:00:00Z" }, extra: ReturnType<typeof mem>[] = []) {
@@ -28,9 +30,9 @@ describe("A. residential complex with different buildings", () => {
   it("builds three buildings with different unit counts and mixes and allocates per scope", () => {
     const { book, st, mgr } = empty("org-A", "cx-1", "Synthetic Complex");
     const cx = st.addNode(mgr, { kind: "complex", name: "Synthetic Complex" });
-    const b1 = st.addNode(mgr, { kind: "building", parentId: cx.id, name: "Building 1" });
-    const b2 = st.addNode(mgr, { kind: "building", parentId: cx.id, name: "Building 2" });
-    const b3 = st.addNode(mgr, { kind: "building", parentId: cx.id, name: "Building 3" });
+    const b1 = st.addNode(mgr, { kind: "building", address: ADDR, parentId: cx.id, name: "Building 1" });
+    const b2 = st.addNode(mgr, { kind: "building", address: ADDR, parentId: cx.id, name: "Building 2" });
+    const b3 = st.addNode(mgr, { kind: "building", address: ADDR, parentId: cx.id, name: "Building 3" });
     const e1 = st.addNode(mgr, { kind: "entrance", parentId: b1.id, name: "Entrance A" });
     const f2 = st.addNode(mgr, { kind: "floor", parentId: b2.id, name: "Ground", level: 0 });
     st.propose(mgr, { kind: "addUnits", from: "2027-02-01", units: [
@@ -60,8 +62,8 @@ describe("A. residential complex with different buildings", () => {
   });
   it("different buildings keep their own manager and the order of operations is deterministic", () => {
     const { st, mgr, book } = empty("org-A", "cx-2", "Complex 2");
-    const b1 = st.addNode(mgr, { kind: "building", name: "B1" });
-    const b2 = st.addNode(mgr, { kind: "building", name: "B2" });
+    const b1 = st.addNode(mgr, { kind: "building", address: ADDR, name: "B1" });
+    const b2 = st.addNode(mgr, { kind: "building", address: ADDR, name: "B2" });
     book.grantMembership(`cx-2-org`, { userId: "mgr-b2", role: "manager", validFrom: "2026-01-01" });
     st.updateNode(`cx-2-org`, b1.id, { managerUserIds: [mgr] });
     st.updateNode(`cx-2-org`, b2.id, { managerUserIds: ["mgr-b2"] });
@@ -76,8 +78,8 @@ describe("B. mixed-use complex", () => {
   it("handles shops, offices, parking, storage and EV charging with groups", () => {
     const { book, st, mgr } = empty("org-B", "mx-1", "Mixed Use");
     const cx = st.addNode(mgr, { kind: "complex", name: "Mixed Use" });
-    const tower = st.addNode(mgr, { kind: "building", parentId: cx.id, name: "Tower" });
-    const garage = st.addNode(mgr, { kind: "building", parentId: cx.id, name: "Garage" });
+    const tower = st.addNode(mgr, { kind: "building", address: ADDR, parentId: cx.id, name: "Tower" });
+    const garage = st.addNode(mgr, { kind: "building", address: ADDR, parentId: cx.id, name: "Garage" });
     const gf = st.addNode(mgr, { kind: "floor", parentId: tower.id, name: "Ground", level: 0 });
     const o3 = st.addNode(mgr, { kind: "floor", parentId: tower.id, name: "Floor 3", level: 3 });
     const bs = st.addNode(mgr, { kind: "floor", parentId: garage.id, name: "Basement", level: -1 });
@@ -125,12 +127,12 @@ describe("C. management company with different property structures", () => {
     const b = empty("org-C", "prop-b", "Court B", clock, [mem("boss", "org_admin"), mem("shared-mgr", "manager")]);
     const c = empty("org-C", "prop-c", "Plaza C", clock, [mem("boss", "org_admin")]);
     for (const x of [a, b, c]) p.attach(x.book);
-    a.st.addNode("boss", { kind: "building", name: "Residence A" });
+    a.st.addNode("boss", { kind: "building", address: ADDR, name: "Residence A" });
     const na = a.st.findNodes("boss", "Residence")[0]!;
     a.st.propose("boss", { kind: "addUnits", from: "2027-04-01", units: units("A", 12, "apartment", na.id, 80, 70) }, "init");
     const nb = b.st.addNode("boss", { kind: "building", name: "Court B", address: { street: "Test Rd", number: "7", postalCode: "11111", city: "Patras", country: "GR" } });
     b.st.propose("boss", { kind: "addUnits", from: "2027-04-01", units: [...units("H", 5, "house", nb.id, 150, 120), ...units("G", 5, "parking", nb.id, 10, 12)] }, "init");
-    const nc = c.st.addNode("boss", { kind: "building", name: "Plaza C" });
+    const nc = c.st.addNode("boss", { kind: "building", address: ADDR, name: "Plaza C" });
     c.st.propose("boss", { kind: "addUnits", from: "2027-04-01", units: [...units("S", 8, "shop", nc.id, 100, 50), ...units("O", 3, "office", nc.id, 100, 80)] }, "init");
     return { p, a, b, c, clock };
   }
@@ -169,7 +171,7 @@ describe("import plan to applied structure", () => {
     "complex;building;entrance;floor;code;type;owner;w_mil;w_m2;features;street;number;postal_code;city;country;lat;lon",
     "Cx;Block 1;A;0;A1;shop;Shop One;120;70;;Test St;1;10000;Athens;gr;37.975;23.7348",
     "Cx;Block 1;A;1;A2;apartment;Flat 2;100;80;ev;;;;;;;",
-    "Cx;Block 2;;-1;P1;parking;Parking 1;5;12;ev;;;;;;;",
+    "Cx;Block 2;;-1;P1;parking;Parking 1;5;12;ev;Test St;3;10000;Athens;GR;;",
   ].join("\n");
   it("parses semicolon CSV with quotes and a BOM and builds a plan", () => {
     const t = parseDelimited(`\uFEFF${csv}`);
@@ -183,19 +185,25 @@ describe("import plan to applied structure", () => {
   });
   it("reports every bad row and refuses formulas, duplicates, reused codes and unknown types", () => {
     const bad = [
-      "building,code,type,w_mil",
-      "B,X1,apartment,100",
-      "B,X1,apartment,100",
-      "B,X2,castle,100",
-      "B,X3,shop,-5",
-      "B,X4,shop,1.5",
-      "B,=cmd|' /C calc'!A0,shop,10",
-      "B,OLD,shop,10",
-      ",X5,shop,10",
+      "building,code,type,w_mil,street,number,postal_code,city,country",
+      "B,X1,apartment,100,Test St,1,10000,Athens,GR",
+      "B,X1,apartment,100,,,,,",
+      "B,X2,castle,100,,,,,",
+      "B,X3,shop,-5,,,,,",
+      "B,X4,shop,1.5,,,,,",
+      "B,=cmd|' /C calc'!A0,shop,10,,,,,",
+      "B,OLD,shop,10,,,,,",
+      ",X5,shop,10,,,,,",
     ].join("\n");
     const plan = planImport(parseDelimited(bad), { from: "2027-02-01", existingCodes: ["OLD"] });
     expect(plan.units.map((u) => u.code)).toEqual(["X1"]);
     expect(plan.errors.map((e) => e.row)).toEqual([3, 4, 5, 6, 7, 8, 9]);
+  });
+  it("refuses a building without a full postal address, even when units are valid", () => {
+    const rows = parseDelimited("building,code,type,w_mil,street,number,postal_code,city,country\nB,X1,shop,10,Test St,1,,Athens,GR");
+    expect(planImport(rows, { from: "2027-02-01", existingCodes: [] }).errors[0]?.message).toMatch(/street, number, postal_code, city and country together/);
+    const none = parseDelimited("building,code,type,w_mil\nB,X1,shop,10");
+    expect(planImport(none, { from: "2027-02-01", existingCodes: [] }).errors[0]?.message).toMatch(/no postal address/);
   });
   it("requires the needed columns and limits the size", () => {
     expect(planImport(parseDelimited("code,type\nA,shop"), { from: "2027-02-01", existingCodes: [] }).errors.length).toBeGreaterThan(0);
@@ -211,9 +219,12 @@ describe("import plan to applied structure", () => {
       const made = st.addNode(mgr, { kind: n.kind, ...(parent ? { parentId: parent } : {}), name: n.path.at(-1) as string, ...(n.level !== undefined ? { level: n.level } : {}), ...(n.address ? { address: n.address } : {}), ...(n.latMicro !== undefined ? { latMicro: n.latMicro, lonMicro: n.lonMicro as number } : {}) });
       ids.set(key, made.id);
     }
-    const c = st.propose(mgr, { kind: "addUnits", from: plan.from, units: plan.units.map((u) => ({ code: u.code, type: u.type, nodeId: ids.get(u.nodePath.join("/")) as string, ownerLabel: u.ownerLabel, weights: u.weights, features: u.features })) }, "import");
+    const c = st.propose(mgr, { kind: "addUnits", from: plan.from, units: plan.units.map((u) => ({ code: u.code, type: u.type, nodeId: ids.get(u.nodePath.join("/")) as string, ownerLabel: u.ownerLabel, weights: u.weights, features: u.features, ...(u.onboarding ? { onboarding: u.onboarding } : {}) })) }, "import");
     expect(c.status).toBe("applied");
     expect(book.activeUnitCodes("2027-02-01")).toEqual(["A1", "A2", "P1"]);
     expect(st.search(mgr, "2027-02-01", { feature: "ev" }).map((u) => u.code)).toEqual(["A2", "P1"]);
+    // the owner column became an ownership record, marked as not yet verified against a deed
+    const oh = new Occupancy(book).ownersAt(mgr, "A1", "2027-02-01");
+    expect(oh).toEqual([expect.objectContaining({ holder: "Shop One", evidence: expect.stringMatching(/not yet verified/) })]);
   });
 });

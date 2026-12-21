@@ -19,6 +19,8 @@ import { UNIT_TYPES, type UnitType } from "./config";
 import { DomainError } from "./errors";
 import { Module, clone, req, text } from "./module";
 import type { Unit } from "./types";
+import { Occupancy, type UnitOnboarding } from "./occupancy";
+export type { UnitOnboarding } from "./occupancy";
 
 export const NODE_KINDS = ["complex", "building", "entrance", "floor"] as const;
 export type NodeKind = (typeof NODE_KINDS)[number];
@@ -51,7 +53,7 @@ export type Scope =
 export interface Group { id: string; name: string; units: string[] }
 export interface Binding { id: string; serviceId: string; scope: Scope; from: IsoDate }
 
-export interface NewUnit { code: string; type: UnitType; nodeId: string; ownerLabel: string; weights: Record<string, number>; features?: string[] }
+export interface NewUnit { code: string; type: UnitType; nodeId: string; ownerLabel: string; weights: Record<string, number>; features?: string[]; /** Owners and tenant, recorded in the same step so the new unit never starts without them. */ onboarding?: UnitOnboarding }
 export type ChangeInput =
   | { kind: "addUnits"; from: IsoDate; units: NewUnit[] }
   | { kind: "setWeights"; from: IsoDate; unit: string; weights: Record<string, number> }
@@ -211,8 +213,27 @@ export class PropertyStructure extends Module<State> {
     this.book.audit(userId, "structure.scope.denied", b.id);
     throw new DomainError("PERMISSION_DENIED", "this building is assigned to other managers");
   }
+  /** Full postal address: every field but the region is required, the country is a two-letter code. */
+  private cleanAddress(a: Address | undefined): Address {
+    req(!!a, "BUILDING_ADDRESS_REQUIRED", "an active building needs a full postal address: street, number, postal code, city and country");
+    const x = a as Address;
+    const out: Address = { street: text(x.street, "street", 120), number: text(x.number, "number", 20), postalCode: text(x.postalCode, "postal code", 12), city: text(x.city, "city", 80), country: text(x.country, "country", 2), ...(x.region ? { region: text(x.region, "region", 80) } : {}) };
+    req(/^[A-Z]{2}$/.test(out.country), "INVALID_COUNTRY", "country is a two-letter code");
+    return out;
+  }
+  /** Active buildings that lack identification. Name and id always exist. The postal address is mandatory. Coordinates are reported, not required. */
+  identityGaps(userId: string): { id: string; name: string; missing: string[]; advice: string[] }[] {
+    this.read(userId);
+    return this.st.nodes.filter((n) => n.kind === "building" && n.status === "active").map((n) => {
+      const a = n.address;
+      const missing = [!a?.street && "street", !a?.number && "number", !a?.postalCode && "postalCode", !a?.city && "city", !a?.country && "country"].filter(Boolean) as string[];
+      const advice = n.latMicro === undefined ? ["coordinates"] : [];
+      return { id: n.id, name: n.name, missing, advice };
+    }).filter((g) => g.missing.length > 0 || g.advice.length > 0);
+  }
   addNode(userId: string, input: { kind: NodeKind; parentId?: string; name: string; level?: number; address?: Address; latMicro?: number; lonMicro?: number }): StructNode {
     this.need(userId, "structure:manage");
+    if (input.kind === "building") this.cleanAddress(input.address);
     req(NODE_KINDS.includes(input.kind), "INVALID_KIND", "unknown node kind");
     const parent = input.parentId ? this.nodeOf(input.parentId) : undefined;
     if (parent) this.scopeCheck(userId, parent.id);
@@ -237,9 +258,7 @@ export class PropertyStructure extends Module<State> {
     if (patch.level !== undefined) { req(n.kind === "floor" && Number.isSafeInteger(patch.level), "INVALID_LEVEL", "only floors have a level"); n.level = patch.level; }
     if (patch.address) {
       req(n.kind === "building" || n.kind === "complex", "ADDRESS_ON_BUILDING", "the postal address belongs to a building or complex");
-      const a = patch.address;
-      n.address = { street: text(a.street, "street", 120), number: text(a.number, "number", 20), postalCode: text(a.postalCode, "postal code", 12), city: text(a.city, "city", 80), country: text(a.country, "country", 2), ...(a.region ? { region: text(a.region, "region", 80) } : {}) };
-      req(/^[A-Z]{2}$/.test(n.address.country), "INVALID_COUNTRY", "country is a two-letter code");
+      n.address = this.cleanAddress(patch.address);
     }
     if (patch.latMicro !== undefined || patch.lonMicro !== undefined) {
       const lat = patch.latMicro ?? n.latMicro, lon = patch.lonMicro ?? n.lonMicro;
@@ -303,10 +322,33 @@ export class PropertyStructure extends Module<State> {
     const node = this.nodeOf(u.nodeId);
     req(node.kind !== "complex" && node.status === "active", "INVALID_PLACEMENT", "place a unit in a building, entrance or floor that is active");
     this.scopeCheck(userId, u.nodeId);
+    this.needIdentified(u.nodeId);
     req(keys.every((k) => Number.isSafeInteger(u.weights[k]) && (u.weights[k] as number) >= 0), "MISSING_WEIGHT", `unit ${u.code} needs these integer weights: ${keys.join(", ")}`);
     req(Object.keys(u.weights).every((k) => keys.includes(k)) || keys.length === 0, "UNKNOWN_WEIGHT", `unit ${u.code} has a weight no other unit has`);
     this.book.registerUnit(userId, { code: u.code, ownerLabel: text(u.ownerLabel, "owner label", 120), weights: { ...u.weights } });
     this.st.units[u.code] = { code: u.code, type: u.type, features: [...new Set(u.features ?? [])], placements: [{ nodeId: u.nodeId, from }], periods: [{ from }], weightVersions: [{ from, weights: { ...u.weights } }], successors: [], predecessors: [] };
+  }
+  private occ?: Occupancy;
+  private occupancy(): Occupancy { return (this.occ ??= new Occupancy(this.book)); }
+  private onboard(userId: string, u: { code: string; onboarding?: UnitOnboarding }, from: IsoDate) {
+    if (u.onboarding) runAsSystem(this.book, () => this.occupancy().onboardUnit(userId, u.code, from, u.onboarding as UnitOnboarding));
+  }
+  /** Owners of units that leave billing are ended by a merge or split. The new unit must then say who owns it. */
+  private needOnboarding(sources: string[], into: { code: string; onboarding?: UnitOnboarding }[], prev: IsoDate) {
+    const owned = sources.filter((s) => runAsSystem(this.book, () => this.occupancy().hasOwners(s, prev)));
+    if (owned.length === 0) return;
+    const missing = into.filter((u) => !u.onboarding).map((u) => u.code);
+    req(missing.length === 0, "ONBOARDING_REQUIRED", `unit(s) ${owned.join(", ")} have recorded owners; say who owns ${missing.join(", ")} from the change date`);
+  }
+  /** Active units without a complete (100%) ownership record on a date. */
+  onboardingGaps(userId: string, date: IsoDate): string[] {
+    this.read(userId);
+    return this.book.unitsAt(date).map((u) => u.code).filter((c) => { const own = runAsSystem(this.book, () => this.occupancy().coverageGaps("system", date)); return own.includes(c); });
+  }
+  /** A unit can be placed only in a building whose identification is complete. */
+  private needIdentified(nodeId: string) {
+    const b = this.buildingOf(nodeId);
+    req(!b || (!!b.address?.street && !!b.address.number && !!b.address.postalCode && !!b.address.city && !!b.address.country), "BUILDING_INCOMPLETE", `building ${b?.name ?? ""} has no full postal address`);
   }
   private weightKeys(): string[] {
     const reg = this.book.unitRegistry();
@@ -324,7 +366,7 @@ export class PropertyStructure extends Module<State> {
     if (c.kind === "addUnits") {
       req(c.units.length > 0 && c.units.length <= 2000, "INVALID_UNITS", "1 to 2000 units per change");
       const keys = this.book.unitRegistry().length ? this.weightKeys() : Object.keys(c.units[0]?.weights ?? {});
-      for (const u of c.units) this.newUnit(userId, u, from, keys.length ? keys : Object.keys(u.weights));
+      for (const u of c.units) { this.newUnit(userId, u, from, keys.length ? keys : Object.keys(u.weights)); this.onboard(userId, u, from); }
     } else if (c.kind === "setWeights") {
       const m = this.ensureMeta(c.unit);
       req(activeOn(m, from) || m.periods.some((p) => p.from >= from), "UNIT_INACTIVE", "the unit is not active on this date");
@@ -350,6 +392,7 @@ export class PropertyStructure extends Module<State> {
       req(node.kind !== "complex" && node.status === "active", "INVALID_PLACEMENT", "place a unit in a building, entrance or floor that is active");
       const cur = this.placementOn(m, from);
       this.scopeCheck(userId, cur); this.scopeCheck(userId, c.nodeId);
+      this.needIdentified(c.nodeId);
       const last = [...m.placements].sort((a, b) => (a.from < b.from ? -1 : 1)).pop();
       req(!last || from >= last.from, "PLACEMENT_ORDER", "a move must not start before the current placement");
       if (last && last.from === from) last.nodeId = c.nodeId; else m.placements.push({ nodeId: c.nodeId, from });
@@ -359,8 +402,11 @@ export class PropertyStructure extends Module<State> {
       const sum = this.sumAt(c.sources, prev);
       for (const s of c.sources) { const m = this.ensureMeta(s); req(activeOn(m, prev), "UNIT_INACTIVE", `unit ${s} is not active before the merge date`); this.scopeCheck(userId, this.placementOn(m, prev)); }
       if (c.into.weights) req(Object.keys(sum).every((k) => c.into.weights?.[k] === sum[k]) && Object.keys(c.into.weights).length === Object.keys(sum).length, "WEIGHT_NOT_CONSERVED", "a merge keeps the weight totals exactly; change weights as a separate approved change");
+      this.needOnboarding(c.sources, [c.into], prev);
       for (const s of c.sources) { const p = this.ensureMeta(s).periods.find((x) => x.to === undefined); (p as { to?: IsoDate }).to = from; }
       this.newUnit(userId, { ...c.into, weights: sum }, from, Object.keys(sum));
+      for (const s of c.sources) this.occupancy().closeUnit(userId, s, from);
+      this.onboard(userId, c.into, from);
       const created = this.st.units[c.into.code] as UnitMeta;
       created.predecessors = [...c.sources];
       for (const s of c.sources) this.ensureMeta(s).successors.push(c.into.code);
@@ -375,7 +421,10 @@ export class PropertyStructure extends Module<State> {
       for (const k of Object.keys(whole)) parts[k] = c.into.reduce((a, u) => a + (u.weights[k] ?? 0), 0);
       req(Object.keys(whole).every((k) => parts[k] === whole[k]) && c.into.every((u) => Object.keys(u.weights).every((k) => k in whole)), "WEIGHT_NOT_CONSERVED", "the parts must add up exactly to the weights of the original unit");
       const p = m.periods.find((x) => x.to === undefined); (p as { to?: IsoDate }).to = from;
+      this.needOnboarding(c.source ? [c.source] : [], c.into, prev);
       for (const u of c.into) { this.newUnit(userId, u, from, Object.keys(whole)); (this.st.units[u.code] as UnitMeta).predecessors = [c.source]; m.successors.push(u.code); }
+      this.occupancy().closeUnit(userId, c.source, from);
+      for (const u of c.into) this.onboard(userId, u, from);
     } else if (c.kind === "participation") {
       this.rulePatch(userId, c.serviceId, from, `change ${id}`, (cur) => ({ units: this.nextParticipants(cur, c.unit, c.participates, from) }));
     } else {

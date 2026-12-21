@@ -119,10 +119,11 @@ export async function readXlsx(bytes: Uint8Array): Promise<Table> {
 
 /* ---------------- plan ---------------- */
 export interface PlannedNode { kind: NodeKind; path: string[]; level?: number; address?: Address; latMicro?: number; lonMicro?: number }
-export interface PlannedUnit { code: string; type: UnitType; ownerLabel: string; weights: Record<string, number>; features: string[]; nodePath: string[]; row: number }
+import type { UnitOnboarding } from "./occupancy";
+export interface PlannedUnit { code: string; type: UnitType; ownerLabel: string; weights: Record<string, number>; features: string[]; nodePath: string[]; row: number; /** Present when the file names an owner. The evidence is the "evidence" column or a note that the file is unverified. */ onboarding?: UnitOnboarding }
 export interface ImportPlan { from: IsoDate; nodes: PlannedNode[]; units: PlannedUnit[]; errors: { row: number; message: string }[]; weightKeys: string[]; unknownColumns: string[] }
 
-const KNOWN = new Set(["complex", "building", "entrance", "floor", "code", "type", "owner", "features", "from", "street", "number", "postal_code", "city", "country", "region", "lat", "lon"]);
+const KNOWN = new Set(["complex", "building", "entrance", "floor", "code", "type", "owner", "evidence", "tenant", "features", "from", "street", "number", "postal_code", "city", "country", "region", "lat", "lon"]);
 const BAD_START = /^[=@\t\r]/;
 /**
  * Turns a table into a plan. Nothing is applied here. `existingCodes` are unit codes already in the register
@@ -141,7 +142,14 @@ export function planImport(table: Table, opts: { from: IsoDate; existingCodes: r
   if (plan.errors.length) return plan;
   const seen = new Set(opts.existingCodes);
   const nodeKey = new Set<string>();
-  const addNode = (n: PlannedNode) => { const k = `${n.kind}|${n.path.join("/")}`; if (!nodeKey.has(k)) { nodeKey.add(k); plan.nodes.push(n); } };
+  const addNode = (n: PlannedNode) => {
+    const k = `${n.kind}|${n.path.join("/")}`;
+    if (!nodeKey.has(k)) { nodeKey.add(k); plan.nodes.push(n); return; }
+    // The address may be given on any row of the building. The first complete one is kept.
+    const have = plan.nodes.find((x) => x.kind === n.kind && x.path.join("/") === n.path.join("/"));
+    if (have && n.kind === "building" && !have.address && n.address) { have.address = n.address; if (n.latMicro !== undefined) { have.latMicro = n.latMicro; if (n.lonMicro !== undefined) have.lonMicro = n.lonMicro; } }
+  };
+  const firstRow = new Map<string, number>();
   for (let r = 1; r < table.length; r++) {
     const rowNo = r + 1;
     const row = table[r] as string[];
@@ -171,9 +179,12 @@ export function planImport(table: Table, opts: { from: IsoDate; existingCodes: r
     let nodePath = bPath;
     try {
       if (complex) addNode({ kind: "complex", path: [complex] });
+      const parts = ["street", "number", "postal_code", "city", "country"].map((k) => get(k));
+      if (parts.some(Boolean) && !parts.every(Boolean)) throw new Error("a building address needs street, number, postal_code, city and country together");
       const addr = get("street") ? { street: get("street"), number: get("number"), postalCode: get("postal_code"), city: get("city"), country: get("country").toUpperCase(), ...(get("region") ? { region: get("region") } : {}) } : undefined;
       const geo = get("lat") && get("lon") ? { latMicro: parseCoordinate(get("lat"), 90), lonMicro: parseCoordinate(get("lon"), 180) } : {};
       addNode({ kind: "building", path: bPath, ...(addr ? { address: addr } : {}), ...geo });
+      if (!firstRow.has(bPath.join("/"))) firstRow.set(bPath.join("/"), rowNo);
       if (get("entrance")) { nodePath = [...nodePath, get("entrance")]; addNode({ kind: "entrance", path: nodePath }); }
       if (get("floor") !== "") {
         if (!/^-?\d{1,3}$/.test(get("floor"))) throw new Error("floor must be a whole number such as 0, 1 or -1");
@@ -182,8 +193,14 @@ export function planImport(table: Table, opts: { from: IsoDate; existingCodes: r
       }
     } catch (e) { err(e instanceof Error ? e.message : "invalid location"); continue; }
     seen.add(code);
-    plan.units.push({ code, type, ownerLabel: get("owner") || code, weights, features: get("features").split(";").map((x) => x.trim()).filter(Boolean), nodePath, row: rowNo });
+    const owner = get("owner");
+    const onboarding: UnitOnboarding | undefined = owner && owner !== code
+      ? { owners: [{ holder: owner, num: 1, den: 1, evidence: get("evidence") || `Import file ${opts.from}: ownership not yet verified against a deed` }], ...(get("tenant") ? { tenant: { tenant: get("tenant") } } : {}) }
+      : undefined;
+    plan.units.push({ code, type, ownerLabel: owner || code, weights, features: get("features").split(";").map((x) => x.trim()).filter(Boolean), nodePath, row: rowNo, ...(onboarding ? { onboarding } : {}) });
   }
+  // Every active building needs a full postal address. Rows of a building without one are refused as a whole.
+  for (const n of plan.nodes) if (n.kind === "building" && !n.address) plan.errors.push({ row: firstRow.get(n.path.join("/")) ?? 1, message: `building "${n.path.at(-1)}" has no postal address; street, number, postal_code, city and country are required` });
   if (plan.units.length === 0 && plan.errors.length === 0) plan.errors.push({ row: 1, message: "the file has no unit rows" });
   return plan;
 }

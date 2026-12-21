@@ -26,3 +26,4 @@ export * from "./security";
 export * from "./platform";
 export * from "./structure";
 export * from "./structureImport";
+export * from "./platformAdmin";

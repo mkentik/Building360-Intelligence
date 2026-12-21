@@ -11,6 +11,11 @@ import type { Role } from "./permissions";
 export interface Ownership { id: string; unit: string; holder: string; num: number; den: number; from: string; to?: string; evidence: string }
 export interface Tenancy { id: string; unit: string; tenant: string; from: string; to?: string; paysServices: string[] }
 export interface Invitation { id: string; unit?: string; role: Role; codeHash: string; expires: string; usedBy?: string; revoked?: boolean }
+/** Ownership and occupancy supplied with a new, merged or split unit. Shares are exact fractions that add up to 100%. */
+export interface UnitOnboarding {
+  owners: { holder: string; num: number; den: number; evidence: string }[];
+  tenant?: { tenant: string; paysServices?: string[]; to?: string };
+}
 interface OccState { ownerships: Ownership[]; tenancies: Tenancy[]; invitations: Invitation[] }
 
 const active = (from: string, to: string | undefined, d: string) => from <= d && (to === undefined || d < to);
@@ -52,6 +57,35 @@ export class Occupancy extends Module<OccState> {
       for (const o of this.st.ownerships) if (o.unit === unit && active(o.from, o.to, date)) o.to = date;
       return to.map((x) => this.addOwnership(userId, { unit, holder: x.holder, num: x.num, den: x.den, from: date, evidence }));
     });
+  }
+  /**
+   * Records the owners (and a tenant) of a unit from a date. Used by structure changes, which have already been authorised.
+   * Shares must add up to exactly 100%. Nothing is recorded unless all of it is valid.
+   */
+  onboardUnit(userId: string, unit: string, date: string, spec: UnitOnboarding) {
+    req(spec.owners.length >= 1 && spec.owners.length <= 50, "ONBOARDING_OWNERS", "a unit needs at least one owner");
+    const sum = spec.owners.reduce<[number, number]>(([n, d], x) => {
+      req(Number.isSafeInteger(x.num) && Number.isSafeInteger(x.den) && x.num > 0 && x.den > 0 && x.num <= x.den, "INVALID_SHARE", "share must be a fraction between 0 and 1");
+      const nn = n * x.den + x.num * d, dd = d * x.den, g = gcd(nn, dd);
+      return [nn / g, dd / g];
+    }, [0, 1]);
+    req(sum[0] === sum[1], "SHARE_NOT_100", `the owner shares of unit ${unit} must add up to exactly 100%`);
+    this.book.transaction(() => {
+      for (const o of spec.owners) this.addOwnership(userId, { unit, holder: o.holder, num: o.num, den: o.den, from: date, evidence: o.evidence });
+      if (spec.tenant) this.addTenancy(userId, { unit, tenant: spec.tenant.tenant, from: date, ...(spec.tenant.to ? { to: spec.tenant.to } : {}), paysServices: [...(spec.tenant.paysServices ?? [])] });
+    });
+  }
+  /** Ends every ownership and tenancy of a unit that leaves billing (merge, split). The records stay as history. */
+  closeUnit(userId: string, unit: string, date: string) {
+    let n = 0;
+    for (const o of this.st.ownerships) if (o.unit === unit && o.from < date && (o.to === undefined || o.to > date)) { o.to = date; n++; }
+    for (const t of this.st.tenancies) if (t.unit === unit && t.from < date && (t.to === undefined || t.to > date)) { t.to = date; n++; }
+    if (n) this.done(userId, "occupancy.close", unit, { records: n, date });
+    return n;
+  }
+  /** True when the unit has any ownership record active on the date. */
+  hasOwners(unit: string, date: string): boolean {
+    return this.st.ownerships.some((o) => o.unit === unit && active(o.from, o.to, date));
   }
   ownersAt(userId: string, unit: string, date: string): Ownership[] {
     this.ownRead(userId, unit);

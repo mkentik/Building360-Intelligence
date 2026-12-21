@@ -11,7 +11,11 @@ describe("xlsx reader", () => {
     it(`reads shared strings, inline strings and numbers (${name})`, async () => {
       const t = await readXlsx(bytes(data));
       expect(t).toEqual([["building", "code", "type", "w_mil"], ["Block & One", "X1", "apartment", "120"], ["Block & One", "X2", "apartment", "80"]]);
-      const plan = planImport(t, { from: "2027-02-01", existingCodes: [] });
+      // A building without a postal address is refused as a whole.
+      const noAddr = planImport(t, { from: "2027-02-01", existingCodes: [] });
+      expect(noAddr.errors.map((e) => e.message).join()).toMatch(/no postal address/);
+      const withAddr = t.map((r, i) => [...r, ...(i === 0 ? ["street", "number", "postal_code", "city", "country"] : i === 1 ? ["Test St", "1", "10000", "Athens", "GR"] : ["", "", "", "", ""])]);
+      const plan = planImport(withAddr, { from: "2027-02-01", existingCodes: [] });
       expect(plan.errors).toEqual([]);
       expect(plan.units.map((u) => u.weights["mil"])).toEqual([120, 80]);
     });
