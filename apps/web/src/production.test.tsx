@@ -68,6 +68,8 @@ describe("supabase backend maps server answers", () => {
     await expect(be(() => res(400, { error_code: "invalid_credentials", msg: "Invalid login credentials" })).signInPassword("a", "b")).rejects.toMatchObject({ code: "BAD_CREDENTIALS" });
     await expect(be(() => res(429, {})).signInPassword("a", "b")).rejects.toMatchObject({ code: "LOCKED" });
     await expect(be(() => res(503, {})).bookHead("t", O, B)).rejects.toMatchObject({ code: "UNAVAILABLE" });
+    // PostgREST answers our SQLSTATE 40001 (version conflict) with HTTP 503: it must not look like an outage.
+    await expect(be(() => res(503, { code: "40001", message: "VERSION_CONFLICT: the building changed" })).commitBook("t", O, B, 1, {})).rejects.toMatchObject({ code: "VERSION_CONFLICT" });
     await expect(be(() => Promise.reject(new TypeError("network"))).bookHead("t", O, B)).rejects.toMatchObject({ code: "UNAVAILABLE" });
     await expect(be(() => res(400, { code: "P0001", message: "VERSION_CONFLICT: the building changed" })).commitBook("t", O, B, 1, {})).rejects.toMatchObject({ code: "VERSION_CONFLICT" });
     await expect(be(() => res(403, { code: "42501", message: "FORBIDDEN: no role" })).loadBook("t", O, B)).rejects.toMatchObject({ code: "FORBIDDEN" });

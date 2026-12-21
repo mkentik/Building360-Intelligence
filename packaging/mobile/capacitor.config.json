@@ -1,5 +1,5 @@
 {
-  "appId": "demo.building360.intelligence",
+  "appId": "com.mkentik.building360.demo",
   "appName": "Building360 RC3 Demo",
   "webDir": "www",
   "android": { "allowMixedContent": false, "webContentsDebuggingEnabled": false },

@@ -11,7 +11,7 @@ android {
     namespace = "demo.building360.intelligence"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "demo.building360.intelligence"
+        applicationId "com.mkentik.building360.demo"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 3
         versionName "4.0.0-rc.3"

@@ -1,0 +1,205 @@
+/**
+ * Live multi-user test against a real Supabase project (staging). Synthetic data only.
+ * Skipped unless B360_LIVE_URL, B360_LIVE_ANON, B360_LIVE_USERS (json file), B360_LIVE_ORG and B360_LIVE_STATE are set.
+ * Eight separate sessions (admin, manager, treasurer/accountant, auditor, two owners, one tenant, one contractor) talk to the
+ * real GoTrue and PostgREST. Nothing here uses the service role.
+ */
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { Book, base32Decode, totp } from "@b360/domain";
+import { BackendError, type AuthResult } from "./backend";
+import { createSupabaseBackend } from "./supabaseBackend";
+import { equalRule } from "./seed";
+
+const env = process.env;
+const on = Boolean(env["B360_LIVE_URL"] && env["B360_LIVE_ANON"] && env["B360_LIVE_USERS"] && env["B360_LIVE_ORG"] && env["B360_LIVE_STATE"]);
+const URL_ = env["B360_LIVE_URL"] ?? "";
+const ANON = env["B360_LIVE_ANON"] ?? "";
+const ORG = env["B360_LIVE_ORG"] ?? "";
+const BID = env["B360_LIVE_BUILDING"] ?? `complex-${Date.now().toString(36)}`;
+const be = createSupabaseBackend({ url: URL_, anonKey: ANON });
+const nowS = () => { const ms = Date.now(); return (ms - (ms % 1000)) / 1000; };
+
+async function rpc<T = unknown>(token: string, name: string, args: Record<string, unknown>): Promise<{ ok: boolean; status: number; body: T }> {
+  const r = await fetch(`${URL_}/rest/v1/rpc/${name}`, { method: "POST", headers: { apikey: ANON, Authorization: `Bearer ${token}`, "Content-Type": "application/json", "Content-Profile": "b360" }, body: JSON.stringify(args) });
+  const text = await r.text();
+  return { ok: r.ok, status: r.status, body: (text ? JSON.parse(text) : null) as T };
+}
+const msg = (r: { body: unknown }) => JSON.stringify(r.body);
+
+type U = { id: string; email: string; password: string };
+const users: Record<string, U> = on ? JSON.parse(readFileSync(env["B360_LIVE_USERS"] as string, "utf8")) : {};
+const stateFile = env["B360_LIVE_STATE"] ?? "";
+const secrets: Record<string, { factorId: string; secret: string }> = on && existsSync(stateFile) ? JSON.parse(readFileSync(stateFile, "utf8")) : {};
+const s1: Record<string, AuthResult> = {}; // aal1
+const s2: Record<string, AuthResult> = {}; // aal2
+
+describe.skipIf(!on)("staging: real server, eight sessions", () => {
+  it("every user signs in with a password (aal1) and completes TOTP (aal2)", async () => {
+    for (const [name, u] of Object.entries(users)) {
+      const a1 = await be.signInPassword(u.email, u.password);
+      expect(a1.aal).toBe("aal1");
+      s1[name] = a1;
+      let sec = secrets[name];
+      if (!sec) {
+        const e = await be.enrollTotp(a1.accessToken);
+        sec = { factorId: e.factorId, secret: e.secret };
+        secrets[name] = sec;
+        writeFileSync(stateFile, JSON.stringify(secrets));
+      }
+      const a2 = await be.verifyTotp(a1.accessToken, sec.factorId, totp(base32Decode(sec.secret), nowS()));
+      expect(a2.aal).toBe("aal2");
+      s2[name] = a2;
+    }
+    expect(Object.keys(s2)).toHaveLength(8);
+  }, 120000);
+
+  it("a wrong password and a wrong code are refused", async () => {
+    await expect(be.signInPassword(users["manager"]?.email ?? "", "not-the-password-1")).rejects.toMatchObject({ code: "BAD_CREDENTIALS" });
+    await expect(be.verifyTotp((s1["owner1"] as AuthResult).accessToken, (secrets["owner1"] as { factorId: string }).factorId, "000000")).rejects.toBeInstanceOf(BackendError);
+  });
+
+  it("the administrator creates the building and grants roles; nobody else can", async () => {
+    const t = (s2["admin"] as AuthResult).accessToken;
+    expect((await rpc(t, "create_building", { p_org: ORG, p_id: BID, p_name: "Staging eight-house complex (synthetic)" })).ok).toBe(true);
+    const grant = async (user: string, role: string, unit?: string) => {
+      const r = await rpc(t, "grant_membership", { p_org: ORG, p_building: BID, p_user: (users[user] as U).id, p_role: role, ...(unit ? { p_unit: unit } : {}) });
+      expect(r.ok, msg(r)).toBe(true);
+    };
+    await grant("manager", "manager"); await grant("treasurer", "treasurer"); await grant("auditor", "auditor");
+    await grant("owner1", "owner", "U1"); await grant("owner2", "owner", "U2"); await grant("tenant1", "tenant", "U1"); await grant("contractor", "contractor");
+    const denied = await rpc((s2["manager"] as AuthResult).accessToken, "grant_membership", { p_org: ORG, p_building: BID, p_user: (users["owner2"] as U).id, p_role: "manager" });
+    expect(denied.ok).toBe(false);
+    expect(msg(denied)).toMatch(/FORBIDDEN/);
+    const aal1 = await rpc((s1["admin"] as AuthResult).accessToken, "grant_membership", { p_org: ORG, p_building: BID, p_user: (users["owner2"] as U).id, p_role: "manager" });
+    expect(aal1.ok).toBe(false);
+    expect((await rpc(t, "grant_membership", { p_org: ORG, p_building: BID, p_user: (users["owner2"] as U).id, p_role: "platform_ops" })).ok).toBe(false);
+  }, 60000);
+
+  it("each session sees only its own access", async () => {
+    const m = await be.myAccess((s2["manager"] as AuthResult).accessToken);
+    expect(m.memberships.filter((x) => x.buildingId === BID).map((x) => x.role)).toEqual(["manager"]);
+    const o = await be.myAccess((s2["owner2"] as AuthResult).accessToken);
+    expect(o.memberships.filter((x) => x.buildingId === BID).map((x) => `${x.role}:${x.unit}`)).toEqual(["owner:U2"]);
+    const c = await be.myAccess((s2["contractor"] as AuthResult).accessToken);
+    expect(c.memberships.filter((x) => x.buildingId === BID).map((x) => x.role)).toEqual(["contractor"]);
+  });
+
+  it("residents and contractors cannot read or write the ledger; aal1 cannot either", async () => {
+    for (const who of ["owner1", "owner2", "tenant1", "contractor"]) {
+      await expect(be.loadBook((s2[who] as AuthResult).accessToken, ORG, BID)).rejects.toMatchObject({ code: "FORBIDDEN" });
+      await expect(be.commitBook((s2[who] as AuthResult).accessToken, ORG, BID, 0, {})).rejects.toBeInstanceOf(BackendError);
+    }
+    await expect(be.loadBook((s1["manager"] as AuthResult).accessToken, ORG, BID)).rejects.toMatchObject({ code: "MFA_REQUIRED" });
+    const direct = await fetch(`${URL_}/rest/v1/book_versions?select=*`, { headers: { apikey: ANON, Authorization: `Bearer ${(s2["manager"] as AuthResult).accessToken}`, "Accept-Profile": "b360" } });
+    expect(direct.ok).toBe(false); // the table is closed to every client
+    const anonRpc = await rpc(ANON, "load_book", { p_org: ORG, p_building: BID });
+    expect(anonRpc.ok).toBe(false);
+  });
+
+  const when = () => "2027-02-10T09:00:00Z";
+  const mkBook = (members: { id: string; role: string; unit?: string }[]) => {
+    const memberships = members.map((m) => ({ id: `m-${m.id}-${m.role}`, userId: m.id, orgId: ORG, buildingId: BID, role: m.role, validFrom: "2026-01-01", ...(m.unit ? { unit: m.unit } : {}) }));
+    return memberships as never[];
+  };
+  const MIL = [150, 150, 125, 125, 125, 125, 100, 100];
+  let v1sha = "";
+
+  it("the manager commits the eight-house book; the accountant and auditor read the same bytes", async () => {
+    const mgr = users["manager"] as U;
+    const empty = await be.loadBook((s2["manager"] as AuthResult).accessToken, ORG, BID);
+    expect(empty.version).toBe(0);
+    const book = Book.create({ orgId: ORG, buildingId: BID, name: "Staging complex", units: MIL.map((m, i) => ({ code: `U${i + 1}`, ownerLabel: `Owner ${i + 1}`, weights: { mil: m } })), memberships: mkBook([{ id: mgr.id, role: "manager" }]) }, when);
+    book.defineService(mgr.id, { id: "lights", labels: { el: "Φωτισμός", en: "Lighting" }, category: "utilities", payer: "owner", payableTo: "supplier", rule: equalRule({ split: { kind: "single", method: { kind: "weighted", weight: "mil" } }, denominator: { kind: "fixedTotal", total: 1000 }, effectiveFrom: "2027-01-01" }) });
+    book.draftExpense(mgr.id, { serviceId: "lights", month: "2027-02", amountMinor: 100003, description: "Lighting February", evidence: "SYN-INV-1", date: "2027-02-05" });
+    const pv = book.previewPeriod(mgr.id, "2027-02");
+    expect(Object.values(pv.totalsByUnit).reduce((a, b) => a + b, 0)).toBe(100003); // exact allocation, no lost cent
+    book.publishPeriod(mgr.id, "2027-02", pv.token, "pub-2027-02");
+    const r = await be.commitBook((s2["manager"] as AuthResult).accessToken, ORG, BID, 0, { ...book.snapshot(), memberships: [] });
+    expect(r.version).toBe(1);
+    v1sha = r.sha256;
+    for (const who of ["treasurer", "auditor"]) {
+      const l = await be.loadBook((s2[who] as AuthResult).accessToken, ORG, BID);
+      expect(l.version).toBe(1); expect(l.sha256).toBe(v1sha);
+      expect(l.memberships.map((m) => m.role).sort()).toEqual(expect.arrayContaining(["manager", "treasurer", "auditor"]));
+      expect(l.memberships.some((m) => m.userId === (users["owner1"] as U).id)).toBe(true);
+    }
+  }, 60000);
+
+  it("the accountant records partial payments on the server version; conflict and denial paths work", async () => {
+    const tr = users["treasurer"] as U;
+    const tok = (s2["treasurer"] as AuthResult).accessToken;
+    const l = await be.loadBook(tok, ORG, BID);
+    const members = l.memberships.map((m) => ({ ...m, orgId: ORG, buildingId: BID }));
+    const book = Book.restore({ ...(l.snapshot as never as ReturnType<Book["snapshot"]>), memberships: members as never }, when);
+    const before = book.unitBalanceFor(tr.id, "U1").outstandingMinor;
+    expect(before).toBeGreaterThan(5000);
+    book.recordPayment(tr.id, { unit: "U1", amountMinor: 5000, date: "2027-02-10", method: "bank", reference: "SYN-BANK-1", key: "pay-u1-a" });
+    const mid = book.unitBalanceFor(tr.id, "U1");
+    expect(mid.outstandingMinor).toBe(before - 5000); // partial payment: the rest stays open
+    expect(book.reconcile(tr.id).ok).toBe(true);
+    const c = await be.commitBook(tok, ORG, BID, 1, { ...book.snapshot(), memberships: [] });
+    expect(c.version).toBe(2);
+    // the manager still holds version 1: a second writer gets a conflict, not a silent overwrite
+    await expect(be.commitBook((s2["manager"] as AuthResult).accessToken, ORG, BID, 1, { ...book.snapshot(), memberships: [] })).rejects.toMatchObject({ code: "VERSION_CONFLICT" });
+    // the auditor may read but not write
+    await expect(be.commitBook((s2["auditor"] as AuthResult).accessToken, ORG, BID, 2, { ...book.snapshot(), memberships: [] })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    const head = await be.bookHead((s2["auditor"] as AuthResult).accessToken, ORG, BID);
+    expect(head.version).toBe(2);
+  }, 60000);
+
+  it("the server refuses a rewritten history and a snapshot of another building", async () => {
+    const tok = (s2["treasurer"] as AuthResult).accessToken;
+    const l = await be.loadBook(tok, ORG, BID);
+    const snap = JSON.parse(JSON.stringify(l.snapshot)) as { journals: { lines: { debit: number }[] }[]; buildingId: string };
+    const bad = JSON.parse(JSON.stringify(snap)) as typeof snap;
+    (bad.journals[0] as { lines: { debit: number }[] }).lines[0]!.debit += 1; // unbalanced and changed
+    await expect(be.commitBook(tok, ORG, BID, 2, bad)).rejects.toBeInstanceOf(BackendError);
+    const other = { ...snap, buildingId: "someone-else" };
+    await expect(be.commitBook(tok, ORG, BID, 2, other)).rejects.toMatchObject({ code: "TENANT_MISMATCH" });
+    const dropped = { ...snap, journals: snap.journals.slice(1) };
+    await expect(be.commitBook(tok, ORG, BID, 2, dropped)).rejects.toBeInstanceOf(BackendError);
+    expect((await be.bookHead(tok, ORG, BID)).version).toBe(2);
+  });
+
+  it("messages: announcements reach residents; private threads stay private; contractors see nothing", async () => {
+    const mgr = (s2["manager"] as AuthResult).accessToken;
+    expect((await rpc(mgr, "post_message", { p_org: ORG, p_building: BID, p_unit: null, p_body: "Stairwell cleaning on Monday (synthetic)" })).ok).toBe(true);
+    expect((await rpc(mgr, "post_message", { p_org: ORG, p_building: BID, p_unit: "U2", p_body: "Private note to U2 (synthetic)" })).ok).toBe(true);
+    const o1 = await rpc<{ body: string }[]>((s2["owner1"] as AuthResult).accessToken, "post_message", { p_org: ORG, p_building: BID, p_unit: "U1", p_body: "Question from U1 (synthetic)" });
+    expect(o1.ok, msg(o1)).toBe(true);
+    const o1bad = await rpc((s2["owner1"] as AuthResult).accessToken, "post_message", { p_org: ORG, p_building: BID, p_unit: "U2", p_body: "x" });
+    expect(o1bad.ok).toBe(false);
+    const read = async (who: string) => (await rpc<{ body: string }[]>((s2[who] as AuthResult).accessToken, "list_messages", { p_org: ORG, p_building: BID })).body;
+    const own1 = await read("owner1"); const ten1 = await read("tenant1"); const own2 = await read("owner2");
+    expect(own1.map((m) => m.body).join("|")).toMatch(/Stairwell/); expect(own1.map((m) => m.body).join("|")).not.toMatch(/Private note to U2/);
+    expect(ten1.map((m) => m.body).join("|")).toMatch(/Question from U1/); // tenant of U1 shares the thread
+    expect(own2.map((m) => m.body).join("|")).toMatch(/Private note to U2/); expect(own2.map((m) => m.body).join("|")).not.toMatch(/Question from U1/);
+    expect((await rpc((s2["contractor"] as AuthResult).accessToken, "list_messages", { p_org: ORG, p_building: BID })).ok).toBe(false);
+    expect((await rpc((s1["owner1"] as AuthResult).accessToken, "list_messages", { p_org: ORG, p_building: BID })).ok).toBe(false);
+  }, 60000);
+
+  it("statements: a resident sees only their unit's published statement", async () => {
+    const tr = (s2["treasurer"] as AuthResult).accessToken;
+    expect((await rpc(tr, "publish_statement", { p_org: ORG, p_building: BID, p_unit: "U1", p_period: "2027-02", p_payload: { dueMinor: 15000, paidMinor: 5000 } })).ok).toBe(true);
+    expect((await rpc(tr, "publish_statement", { p_org: ORG, p_building: BID, p_unit: "U2", p_period: "2027-02", p_payload: { dueMinor: 15000, paidMinor: 0 } })).ok).toBe(true);
+    const mine = await rpc<{ unit: string; payload: { paidMinor: number } }[]>((s2["owner1"] as AuthResult).accessToken, "my_statements", { p_org: ORG, p_building: BID });
+    expect(mine.body.map((s) => s.unit)).toEqual(["U1"]);
+    expect(mine.body[0]?.payload.paidMinor).toBe(5000);
+    expect((await rpc((s2["owner1"] as AuthResult).accessToken, "publish_statement", { p_org: ORG, p_building: BID, p_unit: "U1", p_period: "2027-03", p_payload: {} })).ok).toBe(false);
+    expect((await rpc((s2["contractor"] as AuthResult).accessToken, "my_statements", { p_org: ORG, p_building: BID })).ok).toBe(false);
+  }, 60000);
+
+  it("revoking a membership ends access on the server at once", async () => {
+    const adm = (s2["admin"] as AuthResult).accessToken;
+    const mine = await rpc<{ id: string }[]>((s2["auditor"] as AuthResult).accessToken, "my_access", {});
+    expect(mine.ok).toBe(true);
+    const acc = await be.myAccess((s2["auditor"] as AuthResult).accessToken);
+    const mid = acc.memberships.find((m) => m.role === "auditor")?.id as string;
+    expect((await rpc(adm, "revoke_membership", { p_org: ORG, p_membership: mid })).ok).toBe(true);
+    await expect(be.loadBook((s2["auditor"] as AuthResult).accessToken, ORG, BID)).rejects.toMatchObject({ code: "FORBIDDEN" });
+    const last = await rpc(adm, "revoke_membership", { p_org: ORG, p_membership: (await be.myAccess(adm)).memberships[0]?.id });
+    expect(last.ok).toBe(false); // the last administrator cannot be removed
+    expect(msg(last)).toMatch(/LAST_ADMIN/);
+  }, 60000);
+});

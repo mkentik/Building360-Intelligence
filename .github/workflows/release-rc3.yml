@@ -77,7 +77,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        flavor: [demo, production]
+        flavor: [demo, staging, production]
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
@@ -88,13 +88,7 @@ jobs:
       - name: Build
         shell: bash
         run: |
-          suffix=""
-          if [ "${{ matrix.flavor }}" = "production" ]; then
-            if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then suffix="-unconfigured"; fi
-            export VITE_APP_MODE=production VITE_SUPABASE_URL="${SUPABASE_URL:-}" VITE_SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY:-}"
-          else
-            export VITE_APP_MODE=demo
-          fi
+          . scripts/flavor-env.sh "${{ matrix.flavor }}"
           pnpm --filter @b360/web exec vite build
           mkdir -p out
           (cd apps/web/dist && zip -qr "../../../out/Building360-RC3-pwa-${{ matrix.flavor }}${suffix}-${GITHUB_SHA::12}.zip" .)
@@ -110,7 +104,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        flavor: [demo, production]
+        flavor: [demo, staging, production]
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
@@ -123,16 +117,10 @@ jobs:
       - name: Build the web app and the APK (debug-signed, unsigned for any store)
         shell: bash
         run: |
-          suffix=""
-          if [ "${{ matrix.flavor }}" = "production" ]; then
-            if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then suffix="-unconfigured"; fi
-            export VITE_APP_MODE=production VITE_SUPABASE_URL="${SUPABASE_URL:-}" VITE_SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY:-}"
-          else
-            export VITE_APP_MODE=demo
-          fi
+          . scripts/flavor-env.sh "${{ matrix.flavor }}"
           pnpm --filter @b360/web exec vite build
           cd packaging/mobile
-          [ "${{ matrix.flavor }}" = "production" ] && node ../set-production-flavor.cjs
+          node ../set-flavor.cjs "${{ matrix.flavor }}"
           npm ci
           npm run copy-web
           npx cap sync android
@@ -161,7 +149,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        flavor: [demo, production]
+        flavor: [demo, staging, production]
     defaults:
       run:
         shell: bash
@@ -174,16 +162,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Build the web app and the Windows package (unsigned)
         run: |
-          suffix=""
-          if [ "${{ matrix.flavor }}" = "production" ]; then
-            if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then suffix="-unconfigured"; fi
-            export VITE_APP_MODE=production VITE_SUPABASE_URL="${SUPABASE_URL:-}" VITE_SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY:-}" B360_BACKEND_ORIGIN="${SUPABASE_URL:-}"
-          else
-            export VITE_APP_MODE=demo
-          fi
+          . scripts/flavor-env.sh "${{ matrix.flavor }}"
           pnpm --filter @b360/web exec vite build
           cd packaging/desktop
-          [ "${{ matrix.flavor }}" = "production" ] && node ../set-production-flavor.cjs
+          node ../set-flavor.cjs "${{ matrix.flavor }}"
           npm ci
           node copy-web.cjs
           npx electron-builder --win zip nsis --x64 --publish never
@@ -193,9 +175,82 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: "rc3-windows-${{ matrix.flavor }}", path: out, if-no-files-found: error }
 
+  macos:
+    name: macOS package (${{ matrix.flavor }})
+    needs: verify
+    runs-on: macos-14
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        flavor: [demo, staging, production]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: "24" }
+      - run: npm install --global pnpm@12.30.1
+      - run: pnpm install --frozen-lockfile
+      - name: Build the web app and the macOS package (unsigned, not notarized)
+        run: |
+          . scripts/flavor-env.sh "${{ matrix.flavor }}"
+          pnpm --filter @b360/web exec vite build
+          cd packaging/desktop
+          node ../set-flavor.cjs "${{ matrix.flavor }}"
+          npm ci
+          node copy-web.cjs
+          CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --mac zip --publish never
+          mkdir -p ../../out
+          for f in release/*.zip; do b=$(basename "$f"); cp "$f" "../../out/${b%.*}${suffix}-${GITHUB_SHA::12}.${b##*.}"; done
+          ls -l ../../out
+      - uses: actions/upload-artifact@v4
+        with: { name: "rc3-macos-${{ matrix.flavor }}", path: out, if-no-files-found: error }
+
+  ios:
+    name: iOS project (${{ matrix.flavor }})
+    needs: verify
+    runs-on: macos-14
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        flavor: [demo, staging, production]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: "24" }
+      - run: npm install --global pnpm@12.30.1
+      - run: pnpm install --frozen-lockfile
+      - name: Build the web app, sync the iOS project, compile for the simulator without signing
+        run: |
+          . scripts/flavor-env.sh "${{ matrix.flavor }}"
+          pnpm --filter @b360/web exec vite build
+          cd packaging/mobile
+          node ../set-flavor.cjs "${{ matrix.flavor }}"
+          npm ci
+          npm run copy-web
+          npx cap sync ios
+          mkdir -p ../../out
+          # Build-ready project, for opening in Xcode with YOUR Apple team. No signing identity, no export, no upload.
+          (cd ios && zip -qr "../../../out/Building360-RC3-ios-project-${{ matrix.flavor }}${suffix}-${GITHUB_SHA::12}.zip" . -x "*/build/*" -x "*/DerivedData/*")
+          cd ios/App
+          if [ -d App.xcworkspace ]; then T="-workspace App.xcworkspace"; else T="-project App.xcodeproj"; fi
+          xcodebuild $T -scheme App -sdk iphonesimulator -configuration Debug -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO build 2>&1 | tail -n 40 | tee ../../../../out/xcodebuild-simulator-tail.txt
+          test "${PIPESTATUS[0]}" = "0"
+          ls -l ../../../../out
+      - uses: actions/upload-artifact@v4
+        with: { name: "rc3-ios-${{ matrix.flavor }}", path: out, if-no-files-found: error }
+
   manifest:
     name: Release manifest and SHA-256 checksums
-    needs: [verify, source, web, android, windows]
+    needs: [verify, source, web, android, windows, macos, ios]
     if: ${{ always() && needs.verify.result == 'success' && needs.source.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10

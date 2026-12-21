@@ -14,7 +14,7 @@
     "dist:mac": "npm run copy-web && electron-builder --mac dmg zip --publish never"
   },
   "build": {
-    "appId": "demo.building360.intelligence",
+    "appId": "com.mkentik.building360.demo",
     "productName": "Building360 Intelligence RC3 Demo",
     "artifactName": "Building360-RC3-demo-${os}-${arch}.${ext}",
     "directories": {

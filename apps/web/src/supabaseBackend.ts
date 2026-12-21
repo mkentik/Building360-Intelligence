@@ -84,6 +84,11 @@ function mapError(status: number, json: unknown): BackendError {
   const o = (json ?? {}) as { code?: unknown; error_code?: unknown; msg?: unknown; message?: unknown; error_description?: unknown };
   const msg = String(o.message ?? o.msg ?? o.error_description ?? "");
   const code = String(o.error_code ?? o.code ?? "");
+  // Our own functions raise "CODE: text". PostgREST answers SQLSTATE 40001 (our version conflict) with HTTP 503, so this check
+  // must come before the "5xx means unavailable" rule. Found by the live staging test.
+  const own0 = /^([A-Z][A-Z_]+):/.exec(msg);
+  if (own0 && code !== "") return new BackendError(own0[1] as string, msg);
+  if (code === "40001") return new BackendError("VERSION_CONFLICT", msg);
   if (status >= 500 || status === 0) return new BackendError("UNAVAILABLE", "the server failed");
   if (status === 429 || code === "over_request_rate_limit") return new BackendError("LOCKED", "too many attempts");
   if (code === "invalid_credentials" || (status === 400 && /invalid login/i.test(msg))) return new BackendError("BAD_CREDENTIALS", "wrong credentials");
