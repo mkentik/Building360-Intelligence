@@ -25,3 +25,4 @@ export * from "./subscription";
 export * from "./security";
 export * from "./platform";
 export * from "./structure";
+export * from "./structureImport";

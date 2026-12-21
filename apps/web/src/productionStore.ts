@@ -123,7 +123,7 @@ export function createProductionStore(opts: ProductionOptions): ProductionStore 
       offs.push(b.subscribe(() => { if (s.writable) { s.dirty = true; s.gen += 1; enqueue(s); } emit(); }));
     }
     const cur = slots[active]?.book ?? first;
-    mods = cur ? modsFor(cur, inviteCode) : null;
+    mods = cur ? modsFor(cur, inviteCode, (n) => { if (sub) sub.checkUnits(n, slots.length); }) : null;
   };
 
   const scope = (): { orgId: string; buildingId: string } | null => {
@@ -241,7 +241,7 @@ export function createProductionStore(opts: ProductionOptions): ProductionStore 
     portfolio: () => (null as Portfolio | null),
     setBuilding(i) {
       if (i < 0 || i >= slots.length || i === active || !slots[i]?.book) return;
-      active = i; mods = modsFor(slots[i]?.book as Book, inviteCode); emit();
+      active = i; mods = modsFor(slots[i]?.book as Book, inviteCode, (n) => { if (sub) sub.checkUnits(n, slots.length); }); emit();
     },
     replaceBook(book) {
       const s = slots[active]; if (!s) return;

@@ -98,7 +98,7 @@ export function createDemoStore(storage: Storage_ | null = null, clock: () => st
     for (const b of d.books) { gateway.bind(b); b.setEntitlementGuard((f) => sub.entitled(f)); } // a book answers only for signed-in users and entitled features
     active = 0;
     offs = d.books.map((b) => b.subscribe(() => { save(); emit(); }));
-    mods = modsFor(d.books[0] as Book);
+    mods = modsFor(d.books[0] as Book, undefined, (n) => sub.checkUnits(n, d.books.length));
     portfolio = null;
     if (d.org) {
       portfolio = new Portfolio(d.org, clock);
@@ -160,7 +160,7 @@ export function createDemoStore(storage: Storage_ | null = null, clock: () => st
     setBuilding(i) {
       if (i < 0 || i >= data.books.length || i === active) return;
       active = i;
-      mods = modsFor(data.books[i] as Book);
+      mods = modsFor(data.books[i] as Book, undefined, (n) => sub.checkUnits(n, data.books.length));
       emit();
     },
     replaceBook(book) {
@@ -168,7 +168,7 @@ export function createDemoStore(storage: Storage_ | null = null, clock: () => st
       gateway.bind(book); book.setEntitlementGuard((f) => sub.entitled(f));
       for (const o of offs) o();
       offs = data.books.map((b) => b.subscribe(() => { save(); emit(); }));
-      mods = modsFor(book);
+      mods = modsFor(book, undefined, (n) => sub.checkUnits(n, data.books.length));
       if (data.org) { portfolio = new Portfolio(data.org, clock); for (const b of data.books) portfolio.attach(b); }
       save(); emit();
     },

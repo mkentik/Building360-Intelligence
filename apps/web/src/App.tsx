@@ -19,10 +19,11 @@ import { EnergyScreen } from "./EnergyScreen";
 import { DocumentsScreen } from "./DocumentsScreen";
 import { InsightsScreen } from "./InsightsScreen";
 import { PortfolioScreen } from "./PortfolioScreen";
+import { StructureScreen } from "./StructureScreen";
 import { MessagesScreen, ResidentApp } from "./MessagesScreen";
 import { ScreenBoundary, useOnline, type Ctx } from "./ui";
 
-type Tab = "home" | "bills" | "funds" | "community" | "governance" | "rotation" | "maintenance" | "procurement" | "reports" | "energy" | "documents" | "insights" | "portfolio" | "messages" | "more";
+type Tab = "home" | "bills" | "funds" | "community" | "governance" | "rotation" | "maintenance" | "procurement" | "reports" | "energy" | "documents" | "insights" | "portfolio" | "messages" | "structure" | "more";
 type Theme = "system" | "light" | "dark";
 type Mode = "simple" | "pro";
 const SIMPLE: Tab[] = ["home", "bills", "community", "documents", "maintenance", "more"];
@@ -133,6 +134,7 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
     { id: "insights", label: t.tabInsights, show: (can("ai:use") || (can("summary:read") && can("expense:draft"))) },
     { id: "portfolio", label: t.tabPortfolio, show: store.portfolio() !== null && can("summary:read") },
     { id: "messages", label: t.tabMessages, show: inbox !== null && inbox.mode === "management" },
+    { id: "structure", label: t.tabStructure, show: can("structure:manage") || can("summary:read") },
     { id: "more", label: t.tabMore, show: true },
   ];
   const tabs = all.filter((x) => x.show && (mode === "pro" || SIMPLE.includes(x.id)));
@@ -199,6 +201,7 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
             {current === "insights" && <InsightsScreen c={c} />}
             {current === "portfolio" && <PortfolioScreen c={c} />}
             {current === "messages" && inbox && <MessagesScreen key={persona.id} c={c} inbox={inbox} />}
+            {current === "structure" && <StructureScreen key={`${ws}-${persona.id}`} c={c} />}
             {current === "more" && <More key={`${ws}-${persona.id}`} c={c} onReset={store.kind === "demo" ? () => resetDemo(store) : undefined} />}
           </ScreenBoundary>
         )}

@@ -6,7 +6,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { Book, base32Decode, totp } from "@b360/domain";
+import { Book, PropertyStructure, base32Decode, totp } from "@b360/domain";
 import { BackendError, type AuthResult } from "./backend";
 import { createSupabaseBackend } from "./supabaseBackend";
 import { equalRule } from "./seed";
@@ -161,6 +161,40 @@ describe.skipIf(!on)("staging: real server, eight sessions", () => {
     await expect(be.commitBook(tok, ORG, BID, 2, dropped)).rejects.toBeInstanceOf(BackendError);
     expect((await be.bookHead(tok, ORG, BID)).version).toBe(2);
   });
+
+  it("structure: the server enforces who may change the structure and who may approve it", async () => {
+    const mgr = users["manager"] as U;
+    const adm = users["admin"] as U;
+    const mt = (s2["manager"] as AuthResult).accessToken;
+    const l = await be.loadBook(mt, ORG, BID);
+    const members = l.memberships.map((m) => ({ ...m, orgId: ORG, buildingId: BID }));
+    const book = Book.restore({ ...(l.snapshot as never as ReturnType<Book["snapshot"]>), memberships: members as never }, when);
+    const st = new PropertyStructure(book);
+    st.addNode(mgr.id, { kind: "building", name: "Staging block (synthetic)" });
+    const pending = st.propose(mgr.id, { kind: "archiveUnit", from: "2027-03-01", unit: "U8", reason: "synthetic test" }, "live structure test");
+    expect(pending.status).toBe("pending"); // February is published: a second person must approve
+    const c3 = await be.commitBook(mt, ORG, BID, l.version, { ...book.snapshot(), memberships: [] });
+    expect(c3.version).toBe(l.version + 1);
+    const snap = JSON.parse(JSON.stringify(book.snapshot())) as { ext: { structure: { nodes: unknown[]; changes: Record<string, unknown>[]; units: Record<string, { periods: { from: string; to?: string }[] }> } } };
+    const forge = (fn: (s: typeof snap) => void) => { const x = JSON.parse(JSON.stringify(snap)) as typeof snap; fn(x); return { ...x, memberships: [] } as never; };
+    // a treasurer may write the ledger but not the structure
+    const tt = (s2["treasurer"] as AuthResult).accessToken;
+    await expect(be.commitBook(tt, ORG, BID, c3.version, forge((x) => { x.ext.structure.nodes.push({ id: "N-FORGED", kind: "building", name: "x", createdAt: "2027-02-10T09:00:00Z", createdBy: "x" }); }))).rejects.toMatchObject({ code: "STRUCTURE_FORBIDDEN" });
+    // the proposer cannot approve their own change
+    const self = forge((x) => { Object.assign(x.ext.structure.changes[0] as object, { status: "applied", mode: "approved", decidedBy: mgr.id }); x.ext.structure.units["U8"] = { periods: [{ from: "1970-01-01", to: "2027-03-01" }], weightVersions: [{ from: "1970-01-01", weights: { mil: 100 } }] } as never; });
+    await expect(be.commitBook(mt, ORG, BID, c3.version, self)).rejects.toMatchObject({ code: "SELF_APPROVAL" });
+    // a direct significant change after go-live is refused
+    const direct = forge((x) => { x.ext.structure.changes.push({ id: "CHG-FORGED", kind: "archiveUnit", input: { kind: "archiveUnit", from: "2027-04-01", unit: "U7", reason: "x" }, status: "applied", mode: "direct", proposedBy: mgr.id, decidedBy: mgr.id, impact: {} }); });
+    await expect(be.commitBook(mt, ORG, BID, c3.version, direct)).rejects.toMatchObject({ code: "STRUCTURE_APPROVAL" });
+    // a unit cannot be removed from the register
+    const gone = forge((x) => { (x as unknown as { units: unknown[] }).units.pop(); });
+    await expect(be.commitBook(mt, ORG, BID, c3.version, gone)).rejects.toMatchObject({ code: "UNITS_REWRITTEN" });
+    // the organisation administrator, a different person, approves
+    const at = (s2["admin"] as AuthResult).accessToken;
+    const ok = forge((x) => { Object.assign(x.ext.structure.changes[0] as object, { status: "applied", mode: "approved", decidedBy: adm.id }); x.ext.structure.units["U8"] = { periods: [{ from: "1970-01-01", to: "2027-03-01" }], weightVersions: [{ from: "1970-01-01", weights: { mil: 100 } }] } as never; });
+    const c4 = await be.commitBook(at, ORG, BID, c3.version, ok);
+    expect(c4.version).toBe(c3.version + 1);
+  }, 90000);
 
   it("messages: announcements reach residents; private threads stay private; contractors see nothing", async () => {
     const mgr = (s2["manager"] as AuthResult).accessToken;
