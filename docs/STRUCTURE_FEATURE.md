@@ -52,3 +52,6 @@ Columns: `building`, `code`, `type`, `w_<name>` (one or more), optional `complex
 * Ownership and occupancy records for new, merged or split units must be entered in the Occupancy module. They are not copied automatically.
 * Equipment, meters and maintenance contracts exist per node as lists and in the existing modules. The wizard screen does not edit them yet.
 * The wizard and import ran in jsdom and against the staging server through the domain. They were not run in a real browser in this change.
+
+## Real-browser check
+`scripts/structure-browser-e2e.cjs` (Chromium, 390 px phone and 1440 px desktop) signs in as the demo manager, opens the Structure tab, adds a building in the wizard, opens the import tab, and checks keyboard focus, horizontal overflow and console errors. Result: 12 of 12 checks passed (`docs/STRUCTURE_BROWSER_RESULTS.json`, screenshots in `docs/screenshots/structure/`). It covers one happy path only. It does not cover Greek labels, the approval flow or xlsx upload in a browser. Those are covered by the jsdom UI tests.

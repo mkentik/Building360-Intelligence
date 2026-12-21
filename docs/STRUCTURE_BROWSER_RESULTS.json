@@ -1,0 +1,65 @@
+{
+ "date": "2026-12-21",
+ "results": [
+  {
+   "name": "phone-open",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "phone-add-building",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "phone-no-horizontal-overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "phone-import-tab",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "phone-keyboard-focus",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "phone-no-console-errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-open",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-add-building",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-no-horizontal-overflow",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-import-tab",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-keyboard-focus",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-no-console-errors",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}
