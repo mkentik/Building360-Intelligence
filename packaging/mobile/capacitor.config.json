@@ -1,6 +1,6 @@
 {
   "appId": "demo.building360.intelligence",
-  "appName": "Building360 RC2 Demo",
+  "appName": "Building360 RC3 Demo",
   "webDir": "www",
   "android": { "allowMixedContent": false, "webContentsDebuggingEnabled": false },
   "ios": { "contentInset": "automatic", "limitsNavigationsToAppBoundDomains": true },

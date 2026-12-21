@@ -54,6 +54,18 @@ jobs:
         run: pnpm run test
       - name: Build
         run: pnpm run build
+      - name: Production bundle has no demo content
+        run: pnpm run check:bundle
       # Moderate advisories in build-time workbox-build>glob are a known gap (docs/P0_REPORT.md). Block on high and above.
       - name: Dependency audit (high and above)
         run: pnpm audit --audit-level=high
+
+  database:
+    name: Database tests (real PostgreSQL, RLS and tenant isolation)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash supabase/tests/run.sh

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the iOS/iPadOS app. Run on a Mac with Xcode 16 or newer. NOT run in the RC2 delivery (no Mac was available).
+# Builds the iOS/iPadOS app. Run on a Mac with Xcode 16 or newer. NOT run in the RC2 or RC3 delivery (no Mac was available).
 # Usage: TEAM_ID=XXXXXXXXXX ./ios/build-ios.sh (from packaging/mobile) simulator|archive
 set -euo pipefail
 cd "$(dirname "$0")/.."   # packaging/mobile

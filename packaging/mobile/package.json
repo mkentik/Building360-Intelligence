@@ -1,8 +1,8 @@
 {
   "name": "building360-mobile",
-  "version": "4.0.0-rc.2",
+  "version": "4.0.0-rc.3",
   "private": true,
-  "description": "Building360 Intelligence V4.0 RC2 Android and iOS shells (Capacitor). DEMO ONLY, synthetic data. Platform adapter kept outside the pnpm workspace.",
+  "description": "Building360 Intelligence V4.0 RC3 Android and iOS shells (Capacitor). DEMO ONLY, synthetic data. Platform adapter kept outside the pnpm workspace.",
   "license": "UNLICENSED",
   "scripts": {
     "copy-web": "node ../desktop/copy-web.cjs && rm -rf www && cp -r ../desktop/web www",
