@@ -1,4 +1,4 @@
-// Building360 Intelligence V4.0 RC1 desktop wrapper. DEMO ONLY: synthetic data, no network services.
+// Building360 Intelligence V4.0 RC2 desktop wrapper. DEMO ONLY: synthetic data, no network services.
 // Security: no Node in the renderer, context isolation, sandbox, a private app:// scheme that serves only
 // the bundled files, no new windows, no navigation away from the app, external links refused.
 const { app, BrowserWindow, protocol, net, session, shell } = require('electron');
@@ -21,7 +21,7 @@ function serveBundled() {
 
 function createWindow() {
   const win = new BrowserWindow({
-    width: 1280, height: 860, minWidth: 360, minHeight: 600, title: 'Building360 Intelligence RC1 (DEMO)',
+    width: 1280, height: 860, minWidth: 360, minHeight: 600, title: 'Building360 Intelligence RC2 (DEMO)',
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true, spellcheck: false },
   });
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) void shell.openExternal(url); return { action: 'deny' }; });
@@ -37,6 +37,12 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
   // Block all outbound network requests from the renderer: the demo is fully local.
   session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] }, (_d, cb) => cb({ cancel: true }));
+  // Security headers on every bundled response (the same policy as the web build, plus frame and type protections).
+  session.defaultSession.webRequest.onHeadersReceived((d, cb) => cb({ responseHeaders: {
+    ...d.responseHeaders,
+    'Content-Security-Policy': ["default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"],
+    'X-Content-Type-Options': ['nosniff'], 'Referrer-Policy': ['no-referrer'], 'Cross-Origin-Opener-Policy': ['same-origin'],
+  } }));
   serveBundled();
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });

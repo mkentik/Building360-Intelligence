@@ -1,8 +1,8 @@
 {
- "when": "2026-12-21T05:50:14.282Z",
+ "when": "2026-12-21T05:59:08.927Z",
  "browser": "chromium (playwright 1.63.0)",
  "base": "http://localhost:4173/",
- "durationMs": 16661,
+ "durationMs": 15969,
  "passed": 310,
  "failed": 0,
  "results": [
@@ -34,7 +34,7 @@
   {
    "name": "tab-switch-under-1s-Home-phone-light",
    "ok": true,
-   "detail": "49ms"
+   "detail": "33ms"
   },
   {
    "name": "no-overflow-Bills-phone-light",
@@ -49,7 +49,7 @@
   {
    "name": "tab-switch-under-1s-Bills-phone-light",
    "ok": true,
-   "detail": "47ms"
+   "detail": "48ms"
   },
   {
    "name": "no-overflow-Reserves-phone-light",
@@ -64,7 +64,7 @@
   {
    "name": "tab-switch-under-1s-Reserves-phone-light",
    "ok": true,
-   "detail": "47ms"
+   "detail": "49ms"
   },
   {
    "name": "no-overflow-Community-phone-light",
@@ -79,7 +79,7 @@
   {
    "name": "tab-switch-under-1s-Community-phone-light",
    "ok": true,
-   "detail": "57ms"
+   "detail": "43ms"
   },
   {
    "name": "no-overflow-Assemblies-phone-light",
@@ -94,7 +94,7 @@
   {
    "name": "tab-switch-under-1s-Assemblies-phone-light",
    "ok": true,
-   "detail": "57ms"
+   "detail": "37ms"
   },
   {
    "name": "no-overflow-Manager rotation-phone-light",
@@ -109,7 +109,7 @@
   {
    "name": "tab-switch-under-1s-Manager rotation-phone-light",
    "ok": true,
-   "detail": "46ms"
+   "detail": "54ms"
   },
   {
    "name": "no-overflow-Maintenance-phone-light",
@@ -139,7 +139,7 @@
   {
    "name": "tab-switch-under-1s-Quotes-phone-light",
    "ok": true,
-   "detail": "51ms"
+   "detail": "45ms"
   },
   {
    "name": "no-overflow-Reports-phone-light",
@@ -154,7 +154,7 @@
   {
    "name": "tab-switch-under-1s-Reports-phone-light",
    "ok": true,
-   "detail": "49ms"
+   "detail": "31ms"
   },
   {
    "name": "no-overflow-Energy-phone-light",
@@ -169,7 +169,7 @@
   {
    "name": "tab-switch-under-1s-Energy-phone-light",
    "ok": true,
-   "detail": "50ms"
+   "detail": "31ms"
   },
   {
    "name": "no-overflow-Documents-phone-light",
@@ -214,7 +214,7 @@
   {
    "name": "tab-switch-under-1s-More-phone-light",
    "ok": true,
-   "detail": "60ms"
+   "detail": "46ms"
   },
   {
    "name": "console-errors-phone-light",
@@ -224,7 +224,7 @@
   {
    "name": "load-ms-phone",
    "ok": true,
-   "detail": "97"
+   "detail": "92"
   },
   {
    "name": "signin-no-overflow-phone-dark",
@@ -254,7 +254,7 @@
   {
    "name": "tab-switch-under-1s-Home-phone-dark",
    "ok": true,
-   "detail": "32ms"
+   "detail": "38ms"
   },
   {
    "name": "no-overflow-Bills-phone-dark",
@@ -269,7 +269,7 @@
   {
    "name": "tab-switch-under-1s-Bills-phone-dark",
    "ok": true,
-   "detail": "47ms"
+   "detail": "48ms"
   },
   {
    "name": "no-overflow-Reserves-phone-dark",
@@ -284,7 +284,7 @@
   {
    "name": "tab-switch-under-1s-Reserves-phone-dark",
    "ok": true,
-   "detail": "53ms"
+   "detail": "49ms"
   },
   {
    "name": "no-overflow-Community-phone-dark",
@@ -299,7 +299,7 @@
   {
    "name": "tab-switch-under-1s-Community-phone-dark",
    "ok": true,
-   "detail": "45ms"
+   "detail": "47ms"
   },
   {
    "name": "no-overflow-Assemblies-phone-dark",
@@ -314,7 +314,7 @@
   {
    "name": "tab-switch-under-1s-Assemblies-phone-dark",
    "ok": true,
-   "detail": "43ms"
+   "detail": "44ms"
   },
   {
    "name": "no-overflow-Manager rotation-phone-dark",
@@ -329,7 +329,7 @@
   {
    "name": "tab-switch-under-1s-Manager rotation-phone-dark",
    "ok": true,
-   "detail": "45ms"
+   "detail": "46ms"
   },
   {
    "name": "no-overflow-Maintenance-phone-dark",
@@ -344,7 +344,7 @@
   {
    "name": "tab-switch-under-1s-Maintenance-phone-dark",
    "ok": true,
-   "detail": "38ms"
+   "detail": "39ms"
   },
   {
    "name": "no-overflow-Quotes-phone-dark",
@@ -359,7 +359,7 @@
   {
    "name": "tab-switch-under-1s-Quotes-phone-dark",
    "ok": true,
-   "detail": "45ms"
+   "detail": "31ms"
   },
   {
    "name": "no-overflow-Reports-phone-dark",
@@ -374,7 +374,7 @@
   {
    "name": "tab-switch-under-1s-Reports-phone-dark",
    "ok": true,
-   "detail": "49ms"
+   "detail": "33ms"
   },
   {
    "name": "no-overflow-Energy-phone-dark",
@@ -389,7 +389,7 @@
   {
    "name": "tab-switch-under-1s-Energy-phone-dark",
    "ok": true,
-   "detail": "49ms"
+   "detail": "47ms"
   },
   {
    "name": "no-overflow-Documents-phone-dark",
@@ -404,7 +404,7 @@
   {
    "name": "tab-switch-under-1s-Documents-phone-dark",
    "ok": true,
-   "detail": "50ms"
+   "detail": "55ms"
   },
   {
    "name": "no-overflow-Insights-phone-dark",
@@ -419,7 +419,7 @@
   {
    "name": "tab-switch-under-1s-Insights-phone-dark",
    "ok": true,
-   "detail": "46ms"
+   "detail": "44ms"
   },
   {
    "name": "no-overflow-More-phone-dark",
@@ -434,7 +434,7 @@
   {
    "name": "tab-switch-under-1s-More-phone-dark",
    "ok": true,
-   "detail": "47ms"
+   "detail": "50ms"
   },
   {
    "name": "console-errors-phone-dark",
@@ -469,7 +469,7 @@
   {
    "name": "tab-switch-under-1s-Home-tablet-light",
    "ok": true,
-   "detail": "35ms"
+   "detail": "39ms"
   },
   {
    "name": "no-overflow-Bills-tablet-light",
@@ -484,7 +484,7 @@
   {
    "name": "tab-switch-under-1s-Bills-tablet-light",
    "ok": true,
-   "detail": "43ms"
+   "detail": "47ms"
   },
   {
    "name": "no-overflow-Reserves-tablet-light",
@@ -499,7 +499,7 @@
   {
    "name": "tab-switch-under-1s-Reserves-tablet-light",
    "ok": true,
-   "detail": "42ms"
+   "detail": "46ms"
   },
   {
    "name": "no-overflow-Community-tablet-light",
@@ -514,7 +514,7 @@
   {
    "name": "tab-switch-under-1s-Community-tablet-light",
    "ok": true,
-   "detail": "47ms"
+   "detail": "46ms"
   },
   {
    "name": "no-overflow-Assemblies-tablet-light",
@@ -529,7 +529,7 @@
   {
    "name": "tab-switch-under-1s-Assemblies-tablet-light",
    "ok": true,
-   "detail": "44ms"
+   "detail": "46ms"
   },
   {
    "name": "no-overflow-Manager rotation-tablet-light",
@@ -544,7 +544,7 @@
   {
    "name": "tab-switch-under-1s-Manager rotation-tablet-light",
    "ok": true,
-   "detail": "43ms"
+   "detail": "40ms"
   },
   {
    "name": "no-overflow-Maintenance-tablet-light",
@@ -559,7 +559,7 @@
   {
    "name": "tab-switch-under-1s-Maintenance-tablet-light",
    "ok": true,
-   "detail": "33ms"
+   "detail": "48ms"
   },
   {
    "name": "no-overflow-Quotes-tablet-light",
@@ -574,7 +574,7 @@
   {
    "name": "tab-switch-under-1s-Quotes-tablet-light",
    "ok": true,
-   "detail": "38ms"
+   "detail": "35ms"
   },
   {
    "name": "no-overflow-Reports-tablet-light",
@@ -589,7 +589,7 @@
   {
    "name": "tab-switch-under-1s-Reports-tablet-light",
    "ok": true,
-   "detail": "41ms"
+   "detail": "42ms"
   },
   {
    "name": "no-overflow-Energy-tablet-light",
@@ -604,7 +604,7 @@
   {
    "name": "tab-switch-under-1s-Energy-tablet-light",
    "ok": true,
-   "detail": "41ms"
+   "detail": "42ms"
   },
   {
    "name": "no-overflow-Documents-tablet-light",
@@ -619,7 +619,7 @@
   {
    "name": "tab-switch-under-1s-Documents-tablet-light",
    "ok": true,
-   "detail": "37ms"
+   "detail": "39ms"
   },
   {
    "name": "no-overflow-Insights-tablet-light",
@@ -634,7 +634,7 @@
   {
    "name": "tab-switch-under-1s-Insights-tablet-light",
    "ok": true,
-   "detail": "41ms"
+   "detail": "43ms"
   },
   {
    "name": "no-overflow-More-tablet-light",
@@ -649,7 +649,7 @@
   {
    "name": "tab-switch-under-1s-More-tablet-light",
    "ok": true,
-   "detail": "35ms"
+   "detail": "37ms"
   },
   {
    "name": "console-errors-tablet-light",
@@ -659,7 +659,7 @@
   {
    "name": "load-ms-tablet",
    "ok": true,
-   "detail": "96"
+   "detail": "103"
   },
   {
    "name": "signin-no-overflow-tablet-dark",
@@ -689,7 +689,7 @@
   {
    "name": "tab-switch-under-1s-Home-tablet-dark",
    "ok": true,
-   "detail": "37ms"
+   "detail": "35ms"
   },
   {
    "name": "no-overflow-Bills-tablet-dark",
@@ -704,7 +704,7 @@
   {
    "name": "tab-switch-under-1s-Bills-tablet-dark",
    "ok": true,
-   "detail": "44ms"
+   "detail": "49ms"
   },
   {
    "name": "no-overflow-Reserves-tablet-dark",
@@ -719,7 +719,7 @@
   {
    "name": "tab-switch-under-1s-Reserves-tablet-dark",
    "ok": true,
-   "detail": "50ms"
+   "detail": "46ms"
   },
   {
    "name": "no-overflow-Community-tablet-dark",
@@ -734,7 +734,7 @@
   {
    "name": "tab-switch-under-1s-Community-tablet-dark",
    "ok": true,
-   "detail": "45ms"
+   "detail": "46ms"
   },
   {
    "name": "no-overflow-Assemblies-tablet-dark",
@@ -749,7 +749,7 @@
   {
    "name": "tab-switch-under-1s-Assemblies-tablet-dark",
    "ok": true,
-   "detail": "42ms"
+   "detail": "40ms"
   },
   {
    "name": "no-overflow-Manager rotation-tablet-dark",
@@ -764,7 +764,7 @@
   {
    "name": "tab-switch-under-1s-Manager rotation-tablet-dark",
    "ok": true,
-   "detail": "31ms"
+   "detail": "48ms"
   },
   {
    "name": "no-overflow-Maintenance-tablet-dark",
@@ -779,7 +779,7 @@
   {
    "name": "tab-switch-under-1s-Maintenance-tablet-dark",
    "ok": true,
-   "detail": "32ms"
+   "detail": "48ms"
   },
   {
    "name": "no-overflow-Quotes-tablet-dark",
@@ -794,7 +794,7 @@
   {
    "name": "tab-switch-under-1s-Quotes-tablet-dark",
    "ok": true,
-   "detail": "47ms"
+   "detail": "48ms"
   },
   {
    "name": "no-overflow-Reports-tablet-dark",
@@ -809,7 +809,7 @@
   {
    "name": "tab-switch-under-1s-Reports-tablet-dark",
    "ok": true,
-   "detail": "41ms"
+   "detail": "42ms"
   },
   {
    "name": "no-overflow-Energy-tablet-dark",
@@ -824,7 +824,7 @@
   {
    "name": "tab-switch-under-1s-Energy-tablet-dark",
    "ok": true,
-   "detail": "50ms"
+   "detail": "48ms"
   },
   {
    "name": "no-overflow-Documents-tablet-dark",
@@ -839,7 +839,7 @@
   {
    "name": "tab-switch-under-1s-Documents-tablet-dark",
    "ok": true,
-   "detail": "48ms"
+   "detail": "52ms"
   },
   {
    "name": "no-overflow-Insights-tablet-dark",
@@ -854,7 +854,7 @@
   {
    "name": "tab-switch-under-1s-Insights-tablet-dark",
    "ok": true,
-   "detail": "48ms"
+   "detail": "41ms"
   },
   {
    "name": "no-overflow-More-tablet-dark",
@@ -869,7 +869,7 @@
   {
    "name": "tab-switch-under-1s-More-tablet-dark",
    "ok": true,
-   "detail": "49ms"
+   "detail": "51ms"
   },
   {
    "name": "console-errors-tablet-dark",
@@ -904,7 +904,7 @@
   {
    "name": "tab-switch-under-1s-Home-desktop-light",
    "ok": true,
-   "detail": "34ms"
+   "detail": "37ms"
   },
   {
    "name": "no-overflow-Bills-desktop-light",
@@ -934,7 +934,7 @@
   {
    "name": "tab-switch-under-1s-Reserves-desktop-light",
    "ok": true,
-   "detail": "44ms"
+   "detail": "43ms"
   },
   {
    "name": "no-overflow-Community-desktop-light",
@@ -949,7 +949,7 @@
   {
    "name": "tab-switch-under-1s-Community-desktop-light",
    "ok": true,
-   "detail": "41ms"
+   "detail": "45ms"
   },
   {
    "name": "no-overflow-Assemblies-desktop-light",
@@ -964,7 +964,7 @@
   {
    "name": "tab-switch-under-1s-Assemblies-desktop-light",
    "ok": true,
-   "detail": "41ms"
+   "detail": "40ms"
   },
   {
    "name": "no-overflow-Manager rotation-desktop-light",
@@ -994,7 +994,7 @@
   {
    "name": "tab-switch-under-1s-Maintenance-desktop-light",
    "ok": true,
-   "detail": "41ms"
+   "detail": "36ms"
   },
   {
    "name": "no-overflow-Quotes-desktop-light",
@@ -1024,7 +1024,7 @@
   {
    "name": "tab-switch-under-1s-Reports-desktop-light",
    "ok": true,
-   "detail": "38ms"
+   "detail": "35ms"
   },
   {
    "name": "no-overflow-Energy-desktop-light",
@@ -1039,7 +1039,7 @@
   {
    "name": "tab-switch-under-1s-Energy-desktop-light",
    "ok": true,
-   "detail": "39ms"
+   "detail": "40ms"
   },
   {
    "name": "no-overflow-Documents-desktop-light",
@@ -1054,7 +1054,7 @@
   {
    "name": "tab-switch-under-1s-Documents-desktop-light",
    "ok": true,
-   "detail": "36ms"
+   "detail": "37ms"
   },
   {
    "name": "no-overflow-Insights-desktop-light",
@@ -1069,7 +1069,7 @@
   {
    "name": "tab-switch-under-1s-Insights-desktop-light",
    "ok": true,
-   "detail": "38ms"
+   "detail": "36ms"
   },
   {
    "name": "no-overflow-More-desktop-light",
@@ -1084,7 +1084,7 @@
   {
    "name": "tab-switch-under-1s-More-desktop-light",
    "ok": true,
-   "detail": "41ms"
+   "detail": "36ms"
   },
   {
    "name": "console-errors-desktop-light",
@@ -1094,7 +1094,7 @@
   {
    "name": "load-ms-desktop",
    "ok": true,
-   "detail": "108"
+   "detail": "93"
   },
   {
    "name": "signin-no-overflow-desktop-dark",
@@ -1124,7 +1124,7 @@
   {
    "name": "tab-switch-under-1s-Home-desktop-dark",
    "ok": true,
-   "detail": "36ms"
+   "detail": "32ms"
   },
   {
    "name": "no-overflow-Bills-desktop-dark",
@@ -1139,7 +1139,7 @@
   {
    "name": "tab-switch-under-1s-Bills-desktop-dark",
    "ok": true,
-   "detail": "45ms"
+   "detail": "43ms"
   },
   {
    "name": "no-overflow-Reserves-desktop-dark",
@@ -1154,7 +1154,7 @@
   {
    "name": "tab-switch-under-1s-Reserves-desktop-dark",
    "ok": true,
-   "detail": "51ms"
+   "detail": "46ms"
   },
   {
    "name": "no-overflow-Community-desktop-dark",
@@ -1169,7 +1169,7 @@
   {
    "name": "tab-switch-under-1s-Community-desktop-dark",
    "ok": true,
-   "detail": "40ms"
+   "detail": "48ms"
   },
   {
    "name": "no-overflow-Assemblies-desktop-dark",
@@ -1199,7 +1199,7 @@
   {
    "name": "tab-switch-under-1s-Manager rotation-desktop-dark",
    "ok": true,
-   "detail": "42ms"
+   "detail": "46ms"
   },
   {
    "name": "no-overflow-Maintenance-desktop-dark",
@@ -1214,7 +1214,7 @@
   {
    "name": "tab-switch-under-1s-Maintenance-desktop-dark",
    "ok": true,
-   "detail": "34ms"
+   "detail": "33ms"
   },
   {
    "name": "no-overflow-Quotes-desktop-dark",
@@ -1229,7 +1229,7 @@
   {
    "name": "tab-switch-under-1s-Quotes-desktop-dark",
    "ok": true,
-   "detail": "30ms"
+   "detail": "47ms"
   },
   {
    "name": "no-overflow-Reports-desktop-dark",
@@ -1244,7 +1244,7 @@
   {
    "name": "tab-switch-under-1s-Reports-desktop-dark",
    "ok": true,
-   "detail": "35ms"
+   "detail": "36ms"
   },
   {
    "name": "no-overflow-Energy-desktop-dark",
@@ -1259,7 +1259,7 @@
   {
    "name": "tab-switch-under-1s-Energy-desktop-dark",
    "ok": true,
-   "detail": "48ms"
+   "detail": "31ms"
   },
   {
    "name": "no-overflow-Documents-desktop-dark",
@@ -1274,7 +1274,7 @@
   {
    "name": "tab-switch-under-1s-Documents-desktop-dark",
    "ok": true,
-   "detail": "49ms"
+   "detail": "33ms"
   },
   {
    "name": "no-overflow-Insights-desktop-dark",
@@ -1289,7 +1289,7 @@
   {
    "name": "tab-switch-under-1s-Insights-desktop-dark",
    "ok": true,
-   "detail": "46ms"
+   "detail": "48ms"
   },
   {
    "name": "no-overflow-More-desktop-dark",
@@ -1304,7 +1304,7 @@
   {
    "name": "tab-switch-under-1s-More-desktop-dark",
    "ok": true,
-   "detail": "47ms"
+   "detail": "50ms"
   },
   {
    "name": "console-errors-desktop-dark",
@@ -1369,7 +1369,7 @@
   {
    "name": "storage-all-ciphertext",
    "ok": true,
-   "detail": "b360enc1:g4b,b360enc1:p9w"
+   "detail": "b360enc1:2OK,b360enc1:KHK"
   },
   {
    "name": "storage-no-plaintext-secrets",

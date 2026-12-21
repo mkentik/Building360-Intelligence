@@ -1,15 +1,23 @@
-# User guide (English): Building360 Intelligence V4.0 RC1 demo
+# User guide (English): Building360 Intelligence V4.0 RC2 demo
 
 This is a demo with invented data. Do not enter real names, phone numbers, bank details or debts.
 
+## 0. Sign in
+
+The first screen is the sign-in screen. Enter the user name, the password and, for privileged roles, the six-digit code from an authenticator app. Five wrong attempts lock the account for 15 minutes. After 30 minutes without activity the app signs you out and shows a notice. A session lasts 12 hours at most.
+
+For the demo, each role has an account. The password is `Demo-Passw0rd-2027`. The buttons under the form ("Use this account") fill the user name, the password and the current code for you. This shortcut exists only in the demo. Privileged roles (manager, deputy manager, treasurer, auditor, organisation admin, platform operator) need the code. You can set up your own authenticator code in the sign-in screen. Sign out with the button in the header. You can change your password in More > Security. A password change ends all sessions.
+
+Each demo workspace keeps its own session. If you switch to a workspace where you are still signed in, you enter without signing in again.
+
 ## 1. First screen
 
-At the top you see these controls:
+After sign-in you see these controls:
 
 - **Language**: Ελληνικά or English. On a Greek device the app opens in Greek.
 - **Demo workspace**: 8-house complex, Apartment building, or Management company.
 - **Building**: shown when a workspace has more than one building.
-- **Demo persona (not a login)**: switch between roles to see what each role can see. This is not a sign-in.
+- **Signed in as**: shows your name and role. Use Sign out to change role, then sign in with another demo account.
 - **Theme**: Light, Dark or System. **Mode**: Simple (fewer options) or Professional (all options).
 
 Navigation: on a phone the tabs are at the bottom and scroll sideways. On a tablet or computer they are in a side bar. Tabs for modules that are off in a building are hidden. The Home screen lists them and says where to turn them on.
@@ -24,7 +32,7 @@ Manager, Deputy manager, Treasurer, Auditor, Owner, Tenant, Contractor, Committe
 
 **Publish a month (manager).** Bills > preview the month > Publish month. A published month is locked. Corrections are reversals, never edits.
 
-**Record a payment (manager or treasurer).** Bills > Record payment. Choose the unit and amount. Partial payments are allowed. The app issues a receipt. A receipt is a demo acknowledgment, not a legal fiscal document.
+**Record a payment (manager or treasurer).** Bills > Record payment. Choose the unit and amount. Partial payments are allowed. The app issues a receipt. Each receipt says "Not a fiscal document". It is a demo acknowledgment, not a legal fiscal document.
 
 **Pay online (sandbox).** Reports > Create payment request. The app creates an RF reference and a sandbox payment. No money moves. Status changes come from a simulated provider and are marked as such.
 
@@ -50,12 +58,21 @@ Manager, Deputy manager, Treasurer, Auditor, Owner, Tenant, Contractor, Committe
 
 ## 4. More
 
-Building configuration (units, services, which modules are on), plan, "Security and data" (create and verify a signed backup, export my data as JSON, plan data erasure), ledger and audit history, status. Password hashing, two-step codes and sessions exist in the core and its tests, but RC1 has no sign-in screen. "Reset demo data" is under Status.
+Building configuration (units, services, which modules are on), plan, ledger and audit history, status. "Reset demo data" is under Status and removes all demo accounts and data.
+
+**Security and data (More > Security).**
+- *Device storage*: shows that data on this device is encrypted. "Rotate key" re-encrypts everything with a new key. "Wipe" deletes all data on this device after you confirm.
+- *Change password*: needs the current password. Ends all sessions.
+- *Encrypted backup*: enter a passphrase (at least 12 characters) twice, then Create backup. The file `building360-<building>-<date>.b360bak` is encrypted. **Keep the passphrase safe. It cannot be recovered.** Store the file away from this device.
+- *Restore*: choose the file, enter the passphrase, confirm. The app checks the file fully before it replaces any data. A wrong passphrase and a damaged file show the same error. After a restore all sessions end and you sign in again.
+- *Disaster recovery*: if the device is lost, install the app on a new device, sign in, and restore the latest backup. Data created after that backup is lost.
+- *Export my data* and *plan erasure*: as before.
+- Owners and tenants see these controls as read only. Backup and restore are for management roles.
 
 ## 5. Keyboard
 
-Tab and Shift+Tab move between controls. Enter or Space activate buttons. Focus is always visible. There is no "Skip to content" link yet (listed in known issues).
+Tab and Shift+Tab move between controls. Enter or Space activate buttons. Focus is always visible. The first Tab stop is a "Skip to content" link. Press Enter to jump to the main area.
 
 ## 6. Limits of this demo
 
-No real sign-in, no server, data only in this browser, no real payments, no AI service. See `docs/KNOWN_ISSUES_RC1.md`.
+Sign-in runs on this device and is not a substitute for a server. Data lives only on this device (encrypted). No real payments, no AI service. See `docs/KNOWN_ISSUES_RC2.md`.

@@ -1,8 +1,8 @@
 {
   "name": "building360-desktop",
-  "version": "4.0.0-rc.1",
+  "version": "4.0.0-rc.2",
   "private": true,
-  "description": "Building360 Intelligence V4.0 RC1 desktop wrapper (DEMO ONLY, synthetic data). Platform adapter kept outside the pnpm workspace.",
+  "description": "Building360 Intelligence V4.0 RC2 desktop wrapper (DEMO ONLY, synthetic data). Platform adapter kept outside the pnpm workspace.",
   "author": "Building360 demo",
   "license": "UNLICENSED",
   "main": "main.cjs",
@@ -15,8 +15,8 @@
   },
   "build": {
     "appId": "demo.building360.intelligence",
-    "productName": "Building360 Intelligence RC1 Demo",
-    "artifactName": "Building360-RC1-demo-${os}-${arch}.${ext}",
+    "productName": "Building360 Intelligence RC2 Demo",
+    "artifactName": "Building360-RC2-demo-${os}-${arch}.${ext}",
     "directories": {
       "output": "release"
     },

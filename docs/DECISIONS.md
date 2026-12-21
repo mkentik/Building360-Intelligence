@@ -21,7 +21,7 @@ Master order: the uploaded "Full Development Master Prompt" replaces the stop-af
 
 Technical decisions taken during RC1 (no scope change):
 
-9. Desktop wrapper: Electron with a locked-down window, kept outside the pnpm workspace (`packaging/desktop`). **This deviates from `architecture/ARCHITECTURE.md`, which names Tauri. Owner confirmation is needed: keep Electron or switch to Tauri.** Reason for the RC1 choice: Electron builds Linux, Windows and macOS packages from this Linux container. Tauri needs a Rust toolchain and per-platform system WebView libraries, and Windows and macOS Tauri builds need those platforms. Cost of the choice: larger packages (about 120 to 150 MB versus a few MB for Tauri) and a bundled Chromium to keep updated. The wrapper holds no business logic, so switching later touches only `packaging/desktop`.
+9. Desktop wrapper: Electron with a locked-down window, kept outside the pnpm workspace (`packaging/desktop`). **This deviates from `architecture/ARCHITECTURE.md`, which names Tauri. Resolved in RC2 (decision 15): Electron is kept.** Reason for the RC1 choice: Electron builds Linux, Windows and macOS packages from this Linux container. Tauri needs a Rust toolchain and per-platform system WebView libraries, and Windows and macOS Tauri builds need those platforms. Cost of the choice: larger packages (about 120 to 150 MB versus a few MB for Tauri) and a bundled Chromium to keep updated. The wrapper holds no business logic, so switching later touches only `packaging/desktop`.
 10. Mobile wrappers: Capacitor 9 (`packaging/mobile`), as planned. No business logic in any wrapper.
 11. Content Security Policy is added only to the built web app. The dev server needs an inline script.
 12. The Apartment demo uses the Professional tier to show plan gating. Energy is hidden there on purpose.
@@ -29,3 +29,23 @@ Technical decisions taken during RC1 (no scope change):
 14. Blocked by environment or owner decision: Android SDK download (`dl.google.com` not allowed), iOS build (needs a Mac), code signing, vendor discovery and OCR services (external cost).
 
 Cost assumption for RC1: zero external cost. No account, plan, API key or paid service was created or used.
+
+## RC2 (21 December 2026)
+
+Owner decisions received with the RC2 order:
+
+15. Electron stays for the current desktop release (resolves decision 9). Tauri can be reconsidered later. Only `packaging/desktop` would change.
+16. Android: `dl.google.com` was allowed in the personal environment `building360-intelligence`. The debug APK was built.
+17. iOS / iPadOS: projects are prepared for future signing and distribution. No Apple account was used.
+18. All 54 modules and 432 planned features stay in the register. No regressions: the RC1 tests were kept and rewritten only to sign in first.
+
+Technical decisions taken during RC2 (no scope change):
+
+19. Authorization stays in the shared TypeScript core. `Book.asSystem()` is removed. The system runner is private to the package. A real server remains an external requirement.
+20. Sessions: PBKDF2-SHA256, 30 minutes idle timeout, 12 hours maximum, lockout after 5 failures for 15 minutes, two-step code for privileged roles.
+21. Device storage: AES-256-GCM with a non-extractable CryptoKey in IndexedDB. Theme and mode preferences stay in plain storage (not sensitive).
+22. Backups: passphrase-derived key (PBKDF2), AES-256-GCM, inner HMAC. No key escrow (owner decision pending, N3 in `docs/KNOWN_ISSUES_RC2.md`).
+23. The iOS key `ITSAppUsesNonExemptEncryption` is left unset. The export-compliance answer is a legal and owner decision.
+24. Plan entitlements are enforced inside `Book.can()` through `ACTION_FEATURE`. Core bookkeeping is never gated.
+
+Cost assumption for RC2: zero external cost. No account, plan, API key or paid service was created or used. Allowing one host (`dl.google.com`) in the personal environment was an owner-approved network change, not a paid service.

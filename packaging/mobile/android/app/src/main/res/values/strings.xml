@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Building360 RC1 Demo</string>
-    <string name="title_activity_main">Building360 RC1 Demo</string>
+    <string name="app_name">Building360 RC2 Demo</string>
+    <string name="title_activity_main">Building360 RC2 Demo</string>
     <string name="package_name">demo.building360.intelligence</string>
     <string name="custom_url_scheme">demo.building360.intelligence</string>
 </resources>

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""RC1 feature audit: one status per feature, with file and test evidence.
+"""RC2 feature audit: one status per feature, with file and test evidence.
 
 Statuses (master prompt section 20):
   IT  Implemented and tested
@@ -18,18 +18,18 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 D = "packages/domain/src/"
 EV = {  # evidence key -> (code, tests)
     "cfg": (D + "config.ts", D + "config.test.ts"), "occ": (D + "occupancy.ts", D + "config.test.ts"),
-    "alloc": (D + "allocation.ts", D + "allocation.test.ts"), "book": (D + "book.ts", D + "book.test.ts"),
+    "alloc": (D + "allocation.ts", D + "allocation.test.ts"), "book": (D + "book.ts", D + "book.test.ts; " + D + "security.test.ts"),
     "kern": (D + "book.ts", D + "kernel.test.ts"), "funds": (D + "funds.ts", D + "funds.test.ts"),
     "rot": (D + "rotation.ts", D + "rotation.test.ts"), "com": (D + "community.ts", D + "community.test.ts"),
     "gov": (D + "governance.ts", D + "community.test.ts"), "docs": (D + "documents.ts", D + "maintenance.test.ts"),
     "mnt": (D + "maintenance.ts", D + "maintenance.test.ts"), "proc": (D + "procurement.ts", D + "procurement.test.ts"),
     "intel": (D + "intelligence.ts", D + "platform.test.ts"), "tre": (D + "treasury.ts", D + "treasury.test.ts"),
     "plat": (D + "platform.ts", D + "platform.test.ts"), "sub": (D + "subscription.ts", D + "security.test.ts"),
-    "sec": (D + "security.ts", D + "security.test.ts"), "en": (D + "energy.ts", D + "platform.test.ts"),
-    "auto": (D + "automation.ts", D + "platform.test.ts"), "web": ("apps/web/src", "apps/web/src/rc1.test.tsx; scripts/rc1-browser-e2e.cjs"),
-    "p1a": ("apps/web/src", "apps/web/src/App.test.tsx; scripts/rc1-browser-e2e.cjs"),
+    "sec": (D + "security.ts", D + "security.test.ts; apps/web/src/rc2.test.tsx; scripts/rc2-browser-e2e.cjs"), "en": (D + "energy.ts", D + "platform.test.ts"),
+    "auto": (D + "automation.ts", D + "platform.test.ts"), "web": ("apps/web/src", "apps/web/src/rc1.test.tsx; apps/web/src/rc2.test.tsx; scripts/rc2-browser-e2e.cjs"),
+    "p1a": ("apps/web/src", "apps/web/src/App.test.tsx; apps/web/src/rc2.test.tsx; scripts/rc2-browser-e2e.cjs"),
     "ws": ("apps/web/src/workspaces.ts", "apps/web/src/workspaces.test.ts"),
-    "desk": ("packaging/desktop", "packaging/desktop/smoke-test.cjs"), "mob": ("packaging/mobile", "-"), "-": ("-", "-"),
+    "desk": ("packaging/desktop", "packaging/desktop/smoke-test.cjs"), "mob": ("packaging/mobile", "packaging/mobile/android (aapt2 and apksigner static checks only; not run on a device)"), "-": ("-", "-"),
 }
 # ID: (status, evidence key, note)
 A = {
@@ -109,11 +109,11 @@ A = {
 "M10-04": ("IU", "book", "Oldest-first only; paying a chosen charge is not offered"),
 "M10-05": ("IT", "book", "Oldest first"), "M10-06": ("IT", "book", "Credit kept"), "M10-07": ("IT", "book", "Overpayment as credit"),
 "M10-08": ("NI", "-", "No third-party payer"),
-"M11-01": ("IT", "book", "Unique receipt reference"), "M11-02": ("IT", "book", "Partial receipt wording"), "M11-03": ("IT", "book", "Full settlement wording"),
+"M11-01": ("IT", "book", "Receipt reference; every receipt says it is not a fiscal document (en and el, also in print)"), "M11-02": ("IT", "book", "Partial payment evidence; not-fiscal notice shown"), "M11-03": ("IT", "book", "Full settlement evidence; not-fiscal notice shown"),
 "M11-04": ("IU", "p1a", "Greek text renders in browser print to PDF (sample in docs/screenshots); no server PDF"),
 "M11-05": ("NI", "-", "No email; in-app only"),
 "M11-06": ("IU", "book", "Receipts visible to own unit or staff; no file download"),
-"M11-07": ("IT", "book", "Reversed receipt marked and linked"),
+"M11-07": ("IT", "book", "Reversed receipt linked; not-fiscal notice shown"),
 "M11-08": ("NI", "-", "Monthly statements only"),
 "M12-01": ("IT", "alloc", "EUR 60 manager fee"),
 "M12-02": ("IT", "book", "Manager unit exempt"),
@@ -158,19 +158,19 @@ A = {
 "M22-01": ("IT", "sec", "Staged unit import"), "M22-02": ("IU", "sec", "Weights in staged import; share table not tested"),
 "M22-03": ("IU", "sec", "Opening balances; staged path partial"), "M22-04": ("IT", "sec", "All errors before any change"),
 "M22-05": ("IT", "sec", "Nothing changes on error"), "M22-06": ("IT", "sec", "CSV with formula neutralisation"),
-"M22-07": ("IU", "sec", "Backup and personal export; no full archive download in UI"), "M22-08": ("NI", "-", "No legacy source attachment"),
+"M22-07": ("IT", "sec", "AES-256-GCM encrypted backup with passphrase, verified restore (tag, checksum, signature, tenant, journal balance), tested in domain, jsdom and Chromium with a real file download. Android WebView file download not tested"), "M22-08": ("NI", "-", "No legacy source attachment"),
 "M23-01": ("IU", "funds", "Cash position (restricted vs operating)"), "M23-02": ("IT", "tre", "Aging"), "M23-03": ("IT", "tre", "Income and expense statements"),
 "M23-04": ("IT", "tre", "Budget vs actual with scenario"), "M23-05": ("NI", "-", "No period comparison"), "M23-06": ("IU", "rot", "Reminders; no due-date calendar"),
 "M23-07": ("IT", "book", "Committee voter sees aggregates only"), "M23-08": ("IU", "book", "Audit log read; export via backup"),
 "M24-01": ("IT", "book", "Org/building scoped memberships"), "M24-02": ("IT", "book", "Role x action matrix"),
-"M24-03": ("IT", "sec", "TOTP MFA for privileged roles (domain only; the demo has no real login)"),
-"M24-04": ("IU", "sec", "revoke/revokeAll; not wired to a server"), "M24-05": ("IT", "book", "Two books never share data"),
+"M24-03": ("IT", "sec", "Sign-in with password and TOTP for privileged roles, lockout, tested in jsdom and Chromium. Runs on the device; a real deployment must run it on a server. The demo fills the code through a labelled shortcut"),
+"M24-04": ("IT", "sec", "Sign-out, 30-minute idle end, 12-hour limit, password change revokes all sessions; tested. In-process, not a server"), "M24-05": ("IT", "book", "Two books never share data"),
 "M24-06": ("IU", "sub", "Per-tenant rate limit in the cost guard; no network rate limiting (no server)"),
 "M24-07": ("IT", "book", "Frozen audit and history"), "M24-08": ("IT", "sec", "Export own data; erasure keeps financial records"),
 "M25-01": ("IT", "web", "Phone layout checked at 390px in Chromium"), "M25-02": ("IT", "web", "Split views at tablet width"),
 "M25-03": ("IT", "web", "Desktop sidebar"), "M25-04": ("IU", "web", "Service worker active and offline reload tested; install prompt not tested"),
 "M25-05": ("IT", "web", "Keyboard journeys (jsdom and Chromium)"), "M25-06": ("IT", "web", "axe on every screen (jsdom)"),
-"M25-07": ("IT", "p1a", "Greek and English"), "M25-08": ("IU", "web", "Unsent drafts kept offline; no queued sending"),
+"M25-07": ("IT", "p1a", "Greek and English"), "M25-08": ("IU", "web", "Unsent drafts kept offline in encrypted storage; no queued sending"),
 "M26-01": ("SIM", "tre", "Sandbox payment request with RF reference; no real provider"),
 "M26-02": ("IT", "tre", "Provider transaction id required (sandbox provider)"),
 "M26-03": ("IT", "tre", "HMAC signature, tolerance, tampering (simulated provider)"),
@@ -256,14 +256,14 @@ A = {
 "M52-07": ("NI", "-", "UI is bilingual; documents are single-language"), "M52-08": ("IU", "plat", "exportAll; no offboarding workflow"),
 "M53-01": ("IT", "sub", "Hard cap"), "M53-02": ("IT", "sub", "AI off on free"), "M53-03": ("IT", "sub", "Reserve then settle"),
 "M53-04": ("IU", "sub", "Operation ids; idempotency not separately tested"), "M53-05": ("IU", "sub", "rateLimit per tenant"),
-"M53-06": ("NI", "-", ""), "M53-07": ("IT", "sub", "Plan change is a request; billing never charges"), "M53-08": ("IU", "sub", "Usage dashboard; margins use unconfirmed prices"),
-"M54-01": ("BL", "mob", "Capacitor Android project generated; APK build blocked: Android SDK host dl.google.com is not allowed in this environment"),
-"M54-02": ("IU", "desk", "Windows x64 portable zip built (unsigned); not run (no Windows here); no installer"),
-"M54-03": ("BL", "mob", "Capacitor iOS project generated; building needs macOS with Xcode and an Apple developer account"),
-"M54-04": ("IU", "desk", "macOS x64 zip built on Linux, unsigned, not notarized, not run"),
-"M54-05": ("IT", "desk", "AppImage and tar.gz built; packaged app smoke-tested (security settings, payment, persistence)"),
+"M53-06": ("NI", "-", ""), "M53-07": ("IT", "sub", "Plan change is a request; billing never charges. Plan features are enforced inside the book (denied and audited), tested"), "M53-08": ("IU", "sub", "Usage dashboard; margins use unconfirmed prices"),
+"M54-01": ("IU", "mob", "Debug-signed APK 4.0.0-rc.2 built with the Android SDK (no permissions, no backup). Checked with aapt2 and apksigner. Not run on a device or emulator; not release-signed"),
+"M54-02": ("IU", "desk", "Windows x64 portable zip rebuilt for RC2 (unsigned); not run (no Windows here); no installer"),
+"M54-03": ("BL", "mob", "iOS/iPadOS project is build-ready (bundle id, version 4.0.0, privacy manifest, build script, export options template). Building needs macOS with Xcode and an Apple developer account; not built"),
+"M54-04": ("IU", "desk", "macOS x64 zip rebuilt for RC2 on Linux, unsigned, not notarized, not run"),
+"M54-05": ("IT", "desk", "AppImage and tar.gz built; packaged app smoke-tested (13 checks: security settings, sign-in, payment, encrypted storage, headers)"),
 "M54-06": ("BL", "-", "No signing certificates (owner decision and cost)"),
-"M54-07": ("IU", "desk", "Desktop denies every permission and all outbound network (tested); mobile manifests not reviewed on devices"),
+"M54-07": ("IU", "desk", "Desktop denies every permission and all outbound network (tested); Android manifest has no permissions (static check); not reviewed on devices"),
 "M54-08": ("IU", "web", "Chromium at phone/tablet/desktop sizes and the Linux desktop app; no real devices"),
 }
 NAMES = {"IT": "Implemented and tested", "IU": "Implemented but not fully tested", "IR": "Integration-ready", "SIM": "Simulated", "BL": "Blocked", "NI": "Not implemented"}
@@ -288,7 +288,7 @@ def main():
     per = collections.OrderedDict()
     for r in rows:
         per.setdefault((r["ID"][:3], r["Module"]), collections.Counter())[A[r["ID"]][0]] += 1
-    out = ["# Building360 Intelligence V4.0 RC1: feature coverage", "",
+    out = ["# Building360 Intelligence V4.0 RC2: feature coverage", "",
            "Generated by `scripts/feature-audit.py` from `spec/FEATURE_REGISTER.csv`. One status per feature.",
            "Rule: \"Implemented and tested\" needs a test that exercises that behaviour. Mocks and placeholders never count as implemented.", "",
            "## Totals (432 features)", "", "| Status | Count |", "|---|---:|"]
@@ -297,11 +297,11 @@ def main():
     out += ["", "## Per module", "", "| Module | IT | IU | SIM | BL | NI |", "|---|---:|---:|---:|---:|---:|"]
     for (mid, name), c in per.items():
         out.append(f"| {mid} {name} | {c.get('IT',0)} | {c.get('IU',0)} | {c.get('SIM',0)} | {c.get('BL',0)} | {c.get('NI',0)} |")
-    out += ["", "IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simulated, BL = Blocked, NI = Not implemented. No feature is \"Integration-ready\" in RC1.", "",
+    out += ["", "IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simulated, BL = Blocked, NI = Not implemented. No feature is \"Integration-ready\" in RC2.", "",
             "## Every feature", "", "| ID | Requirement | Status | Evidence |", "|---|---|---|---|"]
     for r in rows:
         out.append(f"| {r['ID']} | {r['Requirement']} | {r['Status']} | {r['Evidence'].replace('|', '/')} |")
-    (ROOT / "docs" / "FEATURE_COVERAGE_RC1.md").write_text("\n".join(out) + "\n", encoding="utf-8")
+    (ROOT / "docs" / "FEATURE_COVERAGE_RC2.md").write_text("\n".join(out) + "\n", encoding="utf-8")
     print(dict(total))
 
 if __name__ == "__main__":

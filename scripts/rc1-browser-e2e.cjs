@@ -1,3 +1,4 @@
+// SUPERSEDED in RC2: sign-in is now required, so this RC1 suite no longer runs. Use scripts/rc2-browser-e2e.cjs. Kept as RC1 evidence.
 // RC1 real-browser end-to-end check (Chromium via a globally installed Playwright; not a repo dependency).
 // Needs: pnpm --filter @b360/web build && pnpm --filter @b360/web exec vite preview --port 4173 --strictPort
 // Run:   NODE_PATH=$(npm root -g) node scripts/rc1-browser-e2e.cjs
