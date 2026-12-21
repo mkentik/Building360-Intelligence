@@ -19,3 +19,9 @@
 - Real GoTrue sign-in and TOTP enrolment.
 - Any load or performance test.
 - No independent security review.
+
+## Packaging notes
+- The production Android APK keeps the application id `demo.building360.intelligence`. A real application id needs an owner decision (it cannot change after a store release). It was not changed.
+- Production artifacts carry the suffix `-unconfigured` until the repository variables `B360_SUPABASE_URL` and `B360_SUPABASE_ANON_KEY` are set. Such a build shows the "not configured" screen and fails closed.
+- Android APKs are debug builds, signed with a debug key. The workflow checks with `aapt2` that the demo APK has no INTERNET permission and the production APK has it. The APKs were not run.
+- GitHub artifact downloads were not possible from the build container (the artifact storage host is blocked), so the checksums were read from the manifest job log, not from downloaded files.
