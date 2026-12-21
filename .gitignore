@@ -11,3 +11,6 @@ coverage/
 *.tsbuildinfo
 .vite/
 .pnpm-store/
+
+# RC1 deliverables (large binaries, kept out of git; checksums in release/RC1/RC1_MANIFEST.txt)
+release/

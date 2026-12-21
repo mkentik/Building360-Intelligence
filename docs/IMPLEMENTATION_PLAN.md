@@ -1,6 +1,8 @@
 # Implementation plan (P0 output, updated for P1a)
 
-**P1a status:** finance slice built and tested locally (see `docs/P1A_EVIDENCE.txt`). `packages/domain` holds the engine (`@b360/domain`). `apps/web` uses it through a local store. Next slices are not started and need your approval: P1b (identity, invitations, documents), then a private Supabase test project.
+**RC1 status (21 December 2026):** P1a to P4 delivered as an integrated demo release candidate. See `docs/RC1_RELEASE_NOTES.md`. Sections below are the original P0 plan and stay for history. Differences: platform wrappers live in `packaging/desktop` (Electron, decision 9 in `docs/DECISIONS.md`) and `packaging/mobile` (Capacitor), not in `apps/`. No Supabase project and no Workers API exist: they need owner authorization.
+
+**Next steps that need the owner:** a private test backend (Supabase or similar) for real sign-in and row-level security; signing certificates; an Android build machine or `dl.google.com` access; a Mac for iOS; an independent security review.
 
 
 Status: DEMO ONLY. Synthetic data. Nothing here is a production application.

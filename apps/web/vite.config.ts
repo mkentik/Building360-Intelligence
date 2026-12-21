@@ -1,12 +1,26 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
+import type { Plugin } from "vite";
 
 const isTest = Boolean(process.env["VITEST"]);
+
+/** Content Security Policy for the built app only (the dev server needs an inline React refresh script).
+ *  Same origin only: no external scripts, styles, fonts, images or network calls. frame-ancestors needs an HTTP header and is set by the host. */
+export const CSP = [
+  "default-src 'self'", "script-src 'self'", "style-src 'self'", "img-src 'self' data: blob:", "font-src 'self'",
+  "connect-src 'self'", "worker-src 'self'", "manifest-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'",
+].join("; ");
+const cspPlugin = (): Plugin => ({
+  name: "b360-csp",
+  apply: "build",
+  transformIndexHtml: (html) => html.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`),
+});
 
 export default defineConfig({
   plugins: [
     react(),
+    cspPlugin(),
     // App-shell precache only. No runtime caching of data: offline financial state is out of scope (PRODUCT.md).
     ...(isTest
       ? []

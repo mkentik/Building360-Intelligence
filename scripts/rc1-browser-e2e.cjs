@@ -124,6 +124,15 @@ async function layoutProbe(page) {
   await nav().getByRole('button', { name: 'Community' }).click();
   const swReady = await page.evaluate(async () => { if (!('serviceWorker' in navigator)) return false; const r = await Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise((res) => setTimeout(() => res(false), 5000))]); return r; });
   check('pwa-service-worker-active', swReady);
+  // Content Security Policy: present, and it really blocks a script from another origin.
+  const csp = await page.evaluate(() => document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute('content') ?? '');
+  check('csp-meta-present', csp.includes("default-src 'self'") && csp.includes("script-src 'self'") && csp.includes("object-src 'none'"), csp);
+  const blocked = await page.evaluate(() => new Promise((res) => {
+    document.addEventListener('securitypolicyviolation', (e) => res(e.violatedDirective), { once: true });
+    const s = document.createElement('script'); s.src = 'https://example.invalid/x.js'; document.head.appendChild(s);
+    setTimeout(() => res(''), 2000);
+  }));
+  check('csp-blocks-foreign-script', String(blocked).startsWith('script-src'), blocked);
   await ctx.setOffline(true);
   await page.getByLabel('Message').fill('Offline draft text');
   check('offline-banner', await page.getByText('You are offline').isVisible());
