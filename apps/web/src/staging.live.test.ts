@@ -62,7 +62,7 @@ describe.skipIf(!on)("staging: real server, eight sessions", () => {
 
   it("the administrator creates the building and grants roles; nobody else can", async () => {
     const t = (s2["admin"] as AuthResult).accessToken;
-    expect((await rpc(t, "create_building", { p_org: ORG, p_id: BID, p_name: "Staging eight-house complex (synthetic)" })).ok).toBe(true);
+    expect((await rpc(t, "create_building", { p_org: ORG, p_id: BID, p_name: "Staging eight-house complex (synthetic)", p_address: ADDR, p_lat: 37983800, p_lon: 23727500 })).ok).toBe(true);
     const grant = async (user: string, role: string, unit?: string) => {
       const r = await rpc(t, "grant_membership", { p_org: ORG, p_building: BID, p_user: (users[user] as U).id, p_role: role, ...(unit ? { p_unit: unit } : {}) });
       expect(r.ok, msg(r)).toBe(true);
@@ -96,7 +96,7 @@ describe.skipIf(!on)("staging: real server, eight sessions", () => {
     expect(direct.ok).toBe(false); // the table is closed to every client
     const anonRpc = await rpc(ANON, "load_book", { p_org: ORG, p_building: BID });
     expect(anonRpc.ok).toBe(false);
-  });
+  }, 60000);
 
   const when = () => "2027-02-10T09:00:00Z";
   const mkBook = (members: { id: string; role: string; unit?: string }[]) => {
@@ -160,6 +160,9 @@ describe.skipIf(!on)("staging: real server, eight sessions", () => {
     await expect(be.commitBook(tok, ORG, BID, 2, other)).rejects.toMatchObject({ code: "TENANT_MISMATCH" });
     const dropped = { ...snap, journals: snap.journals.slice(1) };
     await expect(be.commitBook(tok, ORG, BID, 2, dropped)).rejects.toBeInstanceOf(BackendError);
+    const forgedCharge = JSON.parse(JSON.stringify(snap)) as { charges: { amountMinor: number }[] };
+    forgedCharge.charges[0]!.amountMinor += 1; // a published charge changed by one cent
+    await expect(be.commitBook(tok, ORG, BID, 2, forgedCharge)).rejects.toMatchObject({ code: "HISTORY_REWRITTEN" });
     expect((await be.bookHead(tok, ORG, BID)).version).toBe(2);
   });
 
@@ -180,7 +183,7 @@ describe.skipIf(!on)("staging: real server, eight sessions", () => {
     const forge = (fn: (s: typeof snap) => void) => { const x = JSON.parse(JSON.stringify(snap)) as typeof snap; fn(x); return { ...x, memberships: [] } as never; };
     // a treasurer may write the ledger but not the structure
     const tt = (s2["treasurer"] as AuthResult).accessToken;
-    await expect(be.commitBook(tt, ORG, BID, c3.version, forge((x) => { x.ext.structure.nodes.push({ id: "N-FORGED", kind: "building", name: "x", createdAt: "2027-02-10T09:00:00Z", createdBy: "x" }); }))).rejects.toMatchObject({ code: "STRUCTURE_FORBIDDEN" });
+    await expect(be.commitBook(tt, ORG, BID, c3.version, forge((x) => { x.ext.structure.nodes.push({ id: "N-FORGED", kind: "building", name: "x", address: ADDR, createdAt: "2027-02-10T09:00:00Z", createdBy: "x" }); }))).rejects.toMatchObject({ code: "STRUCTURE_FORBIDDEN" });
     // the proposer cannot approve their own change
     const self = forge((x) => { Object.assign(x.ext.structure.changes[0] as object, { status: "applied", mode: "approved", decidedBy: mgr.id }); x.ext.structure.units["U8"] = { periods: [{ from: "1970-01-01", to: "2027-03-01" }], weightVersions: [{ from: "1970-01-01", weights: { mil: 100 } }] } as never; });
     await expect(be.commitBook(mt, ORG, BID, c3.version, self)).rejects.toMatchObject({ code: "SELF_APPROVAL" });

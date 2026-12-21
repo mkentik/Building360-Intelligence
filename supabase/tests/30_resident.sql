@@ -7,7 +7,7 @@ insert into auth.users(id, email) values
   ('c0000000-0000-0000-0000-000000000007', 'con@example.invalid'), ('c0000000-0000-0000-0000-000000000008', 'other@example.invalid');
 select b360.bootstrap_org('Org R (synthetic)', 'c0000000-0000-0000-0000-000000000001') as o \gset
 select b360.bootstrap_org('Org S (synthetic)', 'c0000000-0000-0000-0000-000000000008') as o2 \gset
-insert into b360.buildings(org_id, id, name) values (:'o', 'br', 'R'), (:'o2', 'bs', 'S');
+insert into b360.buildings(org_id, id, name, address) values (:'o', 'br', 'R', '{"street":"Test","number":"1","postalCode":"10000","city":"Athens","country":"GR"}'::jsonb), (:'o2', 'bs', 'S', '{"street":"Test","number":"1","postalCode":"10000","city":"Athens","country":"GR"}'::jsonb);
 insert into b360.memberships(org_id, building_id, user_id, role, unit) values
   (:'o', 'br', 'c0000000-0000-0000-0000-000000000002', 'manager', null),
   (:'o', 'br', 'c0000000-0000-0000-0000-000000000003', 'owner', 'U1'),

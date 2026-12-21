@@ -17,7 +17,7 @@ insert into auth.users(id, email) values
   ('a0000000-0000-0000-0000-00000000000d', 'voter1@example.invalid');
 select b360.bootstrap_org('Org One (synthetic)', 'a0000000-0000-0000-0000-000000000001') as org1 \gset
 select b360.bootstrap_org('Org Two (synthetic)', 'a0000000-0000-0000-0000-000000000007') as org2 \gset
-insert into b360.buildings(org_id, id, name) values (:'org1', 'b1', 'Building One'), (:'org1', 'b2', 'Building Two'), (:'org2', 'b9', 'Building Nine');
+insert into b360.buildings(org_id, id, name, address) values (:'org1', 'b1', 'Building One', '{"street":"Test","number":"1","postalCode":"10000","city":"Athens","country":"GR"}'::jsonb), (:'org1', 'b2', 'Building Two', '{"street":"Test","number":"1","postalCode":"10000","city":"Athens","country":"GR"}'::jsonb), (:'org2', 'b9', 'Building Nine', '{"street":"Test","number":"1","postalCode":"10000","city":"Athens","country":"GR"}'::jsonb);
 insert into b360.memberships(org_id, building_id, user_id, role, unit, valid_from, valid_to) values
   (:'org1', 'b1', 'a0000000-0000-0000-0000-000000000002', 'manager', null, current_date - 30, null),
   (:'org1', 'b1', 'a0000000-0000-0000-0000-000000000003', 'treasurer', null, current_date - 30, null),

@@ -6,7 +6,7 @@ insert into auth.users(id, email) values
   ('d0000000-0000-0000-0000-000000000003', 'trs@example.invalid'), ('d0000000-0000-0000-0000-000000000004', 'aud@example.invalid'),
   ('d0000000-0000-0000-0000-000000000005', 'own@example.invalid'), ('d0000000-0000-0000-0000-000000000006', 'mgr2@example.invalid');
 select b360.bootstrap_org('Org S (synthetic)', 'd0000000-0000-0000-0000-000000000001') as os \gset
-insert into b360.buildings(org_id, id, name) values (:'os', 'bs', 'S');
+insert into b360.buildings(org_id, id, name, address) values (:'os', 'bs', 'S', '{"street":"Test","number":"1","postalCode":"10000","city":"Athens","country":"GR"}'::jsonb);
 insert into b360.memberships(org_id, building_id, user_id, role, unit) values
   (:'os', 'bs', 'd0000000-0000-0000-0000-000000000002', 'manager', null),
   (:'os', 'bs', 'd0000000-0000-0000-0000-000000000003', 'treasurer', null),
@@ -29,7 +29,7 @@ $$;
 -- A snapshot with a unit register, a structure and optional published periods.
 create function t.ssnap(org uuid, units jsonb, metas jsonb, changes jsonb, periods jsonb default '[]') returns jsonb language sql immutable as $$
   select t.snap(org, 'bs') || jsonb_build_object('units', units, 'periods', periods,
-    'ext', jsonb_build_object('structure', jsonb_build_object('nodes', jsonb_build_array(jsonb_build_object('id', 'N1', 'kind', 'building', 'name', 'B', 'createdAt', '2027-01-01T00:00:00Z', 'createdBy', 'x')),
+    'ext', jsonb_build_object('structure', jsonb_build_object('nodes', jsonb_build_array(jsonb_build_object('id', 'N1', 'kind', 'building', 'name', 'B', 'address', jsonb_build_object('street', 'Test', 'number', '1', 'postalCode', '10000', 'city', 'Athens', 'country', 'GR'), 'createdAt', '2027-01-01T00:00:00Z', 'createdBy', 'x')),
       'units', metas, 'changes', changes, 'groups', '[]'::jsonb, 'bindings', '[]'::jsonb)))
 $$;
 
