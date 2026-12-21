@@ -1,4 +1,5 @@
 import { elRc1, enRc1, type MessagesRc1 } from "./i18n-rc1";
+import { elRc2, enRc2, type MessagesRc2 } from "./i18n-rc2";
 
 export type Locale = "el" | "en";
 export const LOCALES: readonly Locale[] = ["el", "en"];
@@ -41,16 +42,16 @@ const en = {
   ledgerTitle: "Ledger and audit", trial: "Trial balance", balanced: "Balanced", reconcileOk: "Reconciliation passed", reconcileBad: "Reconciliation problems", journalCount: "Journal entries",
   auditTitle: "Audit history", denied: "Denied", okOutcome: "OK", debit: "Debit", creditCol: "Credit", account: "Account",
   resetDemo: "Reset demo data", resetConfirm: "Delete all local demo changes and restore the seed data?", statusTitle: "Status",
-  statusText: "Building360 Intelligence V4.0 RC1 demo. Local only, synthetic data, no sign-in, no real payments, no external services. Stored unencrypted in this browser.",
-  gapsTitle: "Known gaps", gap1: "No generated PDF file yet: use Print to save as PDF.", gap2: "No real authentication: the persona switch is a demo aid.",
-  gap3: "Data lives in this browser only and is not encrypted.", gap4: "AI, payment providers, Home Assistant and MQTT are simulated. No server, sync or real authentication in this build.",
+  statusText: "Building360 Intelligence V4.0 RC2 demo. Local only, synthetic data, no real payments, no external services. Saved data is encrypted on this device.",
+  gapsTitle: "Known gaps", gap1: "No generated PDF file yet: use Print to save as PDF.", gap2: "Sign-in runs on this device only. There is no server: a production deployment needs the same checks on a server.",
+  gap3: "Data is encrypted in this browser with a device key. It does not sync between devices and is lost if the browser profile is deleted.", gap4: "AI, payment providers, Home Assistant and MQTT are simulated. No server or sync in this build.",
   communityTitle: "Community", communityEmpty: "No messages yet.", communityNext: "Messaging is not available in this demo build.",
   modeRefused: "The app refuses to start in an unsupported mode.",
 } as const;
 type Base = { [K in keyof typeof en]: string };
-export type Messages = Base & MessagesRc1;
+export type Messages = Base & MessagesRc1 & MessagesRc2;
 /** Compile-time guard: an RC1 key must never silently override a base key (this once renamed "Publish month"). */
-type Overlap = Extract<keyof Base, keyof MessagesRc1>;
+type Overlap = Extract<keyof Base, keyof MessagesRc1> | Extract<keyof Base | keyof MessagesRc1, keyof MessagesRc2>;
 export const NO_KEY_OVERLAP: [Overlap] extends [never] ? true : Overlap = true;
 
 const el: Base = {
@@ -91,13 +92,13 @@ const el: Base = {
   ledgerTitle: "Καθολικό και έλεγχος", trial: "Ισοζύγιο", balanced: "Ισοσκελισμένο", reconcileOk: "Η συμφωνία πέρασε", reconcileBad: "Προβλήματα συμφωνίας", journalCount: "Εγγραφές ημερολογίου",
   auditTitle: "Ιστορικό ελέγχου", denied: "Απορρίφθηκε", okOutcome: "Εντάξει", debit: "Χρέωση", creditCol: "Πίστωση", account: "Λογαριασμός",
   resetDemo: "Επαναφορά δεδομένων επίδειξης", resetConfirm: "Να διαγραφούν όλες οι τοπικές αλλαγές και να επανέλθουν τα αρχικά δεδομένα;", statusTitle: "Κατάσταση",
-  statusText: "Επίδειξη Building360 Intelligence V4.0 RC1. Μόνο τοπικά, συνθετικά δεδομένα, χωρίς σύνδεση χρήστη, πληρωμές ή εξωτερικές υπηρεσίες. Αποθηκεύεται χωρίς κρυπτογράφηση σε αυτό το πρόγραμμα περιήγησης.",
-  gapsTitle: "Γνωστά κενά", gap1: "Δεν υπάρχει αρχείο PDF που να δημιουργείται: χρησιμοποιήστε Εκτύπωση και αποθήκευση ως PDF.", gap2: "Δεν υπάρχει πραγματική ταυτοποίηση: η αλλαγή ρόλου είναι βοήθημα επίδειξης.",
-  gap3: "Τα δεδομένα μένουν μόνο σε αυτό το πρόγραμμα περιήγησης και δεν είναι κρυπτογραφημένα.", gap4: "Η τεχνητή νοημοσύνη, οι πάροχοι πληρωμών, το Home Assistant και το MQTT είναι προσομοιώσεις. Δεν υπάρχει διακομιστής, συγχρονισμός ή πραγματική ταυτοποίηση σε αυτή την έκδοση.",
+  statusText: "Επίδειξη Building360 Intelligence V4.0 RC2. Μόνο τοπικά, συνθετικά δεδομένα, χωρίς πραγματικές πληρωμές ή εξωτερικές υπηρεσίες. Τα αποθηκευμένα δεδομένα είναι κρυπτογραφημένα σε αυτή τη συσκευή.",
+  gapsTitle: "Γνωστά κενά", gap1: "Δεν υπάρχει αρχείο PDF που να δημιουργείται: χρησιμοποιήστε Εκτύπωση και αποθήκευση ως PDF.", gap2: "Η σύνδεση λειτουργεί μόνο σε αυτή τη συσκευή. Δεν υπάρχει διακομιστής: μια πραγματική εγκατάσταση θέλει τους ίδιους ελέγχους σε διακομιστή.",
+  gap3: "Τα δεδομένα είναι κρυπτογραφημένα σε αυτό το πρόγραμμα περιήγησης με κλειδί συσκευής. Δεν συγχρονίζονται μεταξύ συσκευών και χάνονται αν διαγραφεί το προφίλ του προγράμματος περιήγησης.", gap4: "Η τεχνητή νοημοσύνη, οι πάροχοι πληρωμών, το Home Assistant και το MQTT είναι προσομοιώσεις. Δεν υπάρχει διακομιστής ή συγχρονισμός σε αυτή την έκδοση.",
   communityTitle: "Κοινότητα", communityEmpty: "Δεν υπάρχουν μηνύματα ακόμη.", communityNext: "Η επικοινωνία δεν είναι διαθέσιμη σε αυτή τη δοκιμαστική έκδοση.",
   modeRefused: "Η εφαρμογή αρνείται να ξεκινήσει σε μη υποστηριζόμενη λειτουργία.",
 };
-export const messages: Record<Locale, Messages> = { el: { ...el, ...elRc1 }, en: { ...en, ...enRc1 } };
+export const messages: Record<Locale, Messages> = { el: { ...el, ...elRc1, ...elRc2 }, en: { ...en, ...enRc1, ...enRc2 } };
 export const intlLocale: Record<Locale, string> = { el: "el-GR", en: "en-IE" };
 export const fmt = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k: string) => v[k] ?? "");
 

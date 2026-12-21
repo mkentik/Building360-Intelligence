@@ -1,11 +1,24 @@
-import { Book, Portfolio, Subscription, type OrgState, type SubState } from "@b360/domain";
+import { Auth, Book, Gateway, Portfolio, Subscription, base32Decode, totp, type AuthState, type OrgState, type Session, type SubState } from "@b360/domain";
 import { DEMO_NOW } from "./seed";
-import { WORKSPACES, modsFor, seedWorkspace, type Mods, type WorkspaceData, type WorkspaceId } from "./workspaces";
+import { WORKSPACES, modsFor, personasFor, seedWorkspace, type Mods, type WorkspaceData, type WorkspaceId } from "./workspaces";
 
 const KEY = (id: WorkspaceId) => `b360-rc1-${id}`;
 const WS_KEY = "b360-rc1-workspace";
 type Storage_ = Pick<Storage, "getItem" | "setItem" | "removeItem">;
-interface Saved { v: 2; books: unknown[]; sub: SubState; org?: OrgState }
+interface Saved { v: 3; books: unknown[]; sub: SubState; org?: OrgState; auth: AuthState }
+
+/** Password of every synthetic demo account. Demo only: no real person or building uses it. */
+export const DEMO_PASSWORD = "Demo-Passw0rd-2027";
+/** Work factor of the seeded demo accounts. Accounts created by users get the full default (600,000). */
+const DEMO_ITERATIONS = 100_000;
+type SessionStore = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+export interface StoreOptions {
+  /** Real time, used for sessions and two-step codes. The books keep the fixed demo clock. */
+  authClock?: () => string;
+  /** Tab-scoped storage for the session token. */
+  sessions?: SessionStore | null;
+  kdfIterations?: number;
+}
 
 export interface DemoStore {
   book(): Book;
@@ -17,8 +30,27 @@ export interface DemoStore {
   portfolio(): Portfolio | null;
   setWorkspace(id: WorkspaceId): void;
   setBuilding(i: number): void;
+  /** Replaces the active building with a verified restored book. The caller must have checked the backup first. */
+  replaceBook(book: Book): void;
   /** Persist and re-render after a change outside a Book (plan, usage, organisation state). */
   touch(): void;
+  /** The authentication layer of the active workspace. */
+  gateway(): Gateway;
+  /** Resolves when the demo accounts exist. Sign-in calls it, tests and the demo buttons wait for it. */
+  ready(): Promise<void>;
+  /** The signed-in user of this tab, or null. Expired, idle or revoked sessions return null. */
+  session(): { userId: string } | null;
+  signIn(userId: string, password: string, code?: string): Promise<{ userId: string }>;
+  signOut(): void;
+  /** Records activity so the 30-minute idle timer restarts. */
+  activity(): void;
+  /** Two-step enrolment for an account that has none (password is checked again). */
+  beginMfa(userId: string, password: string): Promise<{ secret: string; uri: string }>;
+  confirmMfa(userId: string, code: string): void;
+  /** DEMO ONLY: the current code of a demo account, so the demo can be used without an authenticator app. */
+  demoCode(userId: string): string | null;
+  accountInfo(userId: string): { exists: boolean; mfa: boolean };
+  changePassword(userId: string, oldPassword: string, newPassword: string): Promise<void>;
   subscribe(fn: () => void): () => void;
   version(): number;
   reset(): void;
@@ -26,10 +58,14 @@ export interface DemoStore {
 
 /**
  * Local-only persistence of synthetic demo data, one entry per workspace.
- * Unencrypted browser storage: never use it for real records. A tampered snapshot fails closed
- * (Book.restore verifies the journal) and the workspace is re-seeded.
+ * The caller passes the encrypted storage from `openSecureStorage`. Never use it for real records.
+ * A tampered snapshot fails closed (Book.restore verifies the journal) and the workspace is re-seeded.
+ * Every book is bound to the sign-in layer: it answers only for users with a live session.
  */
-export function createDemoStore(storage: Storage_ | null = null, clock: () => string = () => DEMO_NOW): DemoStore {
+export function createDemoStore(storage: Storage_ | null = null, clock: () => string = () => DEMO_NOW, opts: StoreOptions = {}): DemoStore {
+  const authClock = opts.authClock ?? (() => new Date().toISOString());
+  const sessions = opts.sessions === undefined ? (typeof sessionStorage === "undefined" ? null : sessionStorage) : opts.sessions;
+  const iterations = opts.kdfIterations ?? DEMO_ITERATIONS;
   let version = 0;
   const listeners = new Set<() => void>();
   let offs: (() => void)[] = [];
@@ -38,20 +74,30 @@ export function createDemoStore(storage: Storage_ | null = null, clock: () => st
   let mods: Mods;
   let sub: Subscription;
   let portfolio: Portfolio | null = null;
+  let authState: AuthState = Auth.initial();
+  let auth: Auth;
+  let gateway: Gateway;
+  let token: string | null = null;
+  let provisioning: Promise<void> | null = null;
+  const epochSec = () => { const t = Date.parse(authClock()); return (t - (t % 1000)) / 1000; };
+  const SESSION_KEY = (id: WorkspaceId) => `b360-session-${id}`;
   const emit = () => { version += 1; for (const l of listeners) l(); };
   const save = () => {
     try {
-      const s: Saved = { v: 2, books: data.books.map((b) => b.snapshot()), sub: data.sub, ...(data.org ? { org: data.org } : {}) };
+      const s: Saved = { v: 3, books: data.books.map((b) => b.snapshot()), sub: data.sub, auth: authState, ...(data.org ? { org: data.org } : {}) };
       storage?.setItem(KEY(data.id), JSON.stringify(s));
       storage?.setItem(WS_KEY, data.id);
     } catch { /* storage full or blocked: keep working in memory */ }
   };
+  let loadedAuth: AuthState | null = null;
   const load = (id: WorkspaceId): WorkspaceData => {
+    loadedAuth = null;
     try {
       const raw = storage?.getItem(KEY(id));
       if (raw) {
-        const s = JSON.parse(raw) as Saved;
-        if (s.v === 2 && Array.isArray(s.books) && s.books.length > 0) {
+        const s = JSON.parse(raw) as Saved | { v: 2; books: unknown[]; sub: SubState; org?: OrgState };
+        if ((s.v === 3 || s.v === 2) && Array.isArray(s.books) && s.books.length > 0) {
+          loadedAuth = s.v === 3 && s.auth && Array.isArray(s.auth.accounts) && Array.isArray(s.auth.sessions) ? s.auth : Auth.initial();
           return { id, books: s.books.map((b) => Book.restore(b as Parameters<typeof Book.restore>[0], clock)), sub: s.sub, ...(s.org ? { org: s.org } : {}) };
         }
       }
@@ -60,6 +106,14 @@ export function createDemoStore(storage: Storage_ | null = null, clock: () => st
   };
   const attach = (d: WorkspaceData) => {
     for (const o of offs) o();
+    authState = loadedAuth ?? Auth.initial();
+    loadedAuth = null;
+    auth = new Auth(authState, authClock, { iterations });
+    gateway = new Gateway(auth, () => d.books);
+    provisioning = null;
+    token = null;
+    try { token = sessions?.getItem(SESSION_KEY(d.id)) ?? null; } catch { token = null; }
+    for (const b of d.books) gateway.bind(b); // from here on, a book answers only for signed-in users
     data = d;
     active = 0;
     offs = d.books.map((b) => b.subscribe(() => { save(); emit(); }));
@@ -70,6 +124,30 @@ export function createDemoStore(storage: Storage_ | null = null, clock: () => st
       portfolio = new Portfolio(d.org, clock);
       for (const b of d.books) portfolio.attach(b);
     }
+  };
+  const current = (): { userId: string } | null => {
+    if (!token) return null;
+    const u = auth.peek(token);
+    if (u) return { userId: u };
+    token = null;
+    try { sessions?.removeItem(SESSION_KEY(data.id)); } catch { /* ignore */ }
+    return null;
+  };
+  /** Demo accounts: one per persona, password DEMO_PASSWORD, two-step codes already set up for privileged roles. Created on first use. */
+  const provision = (): Promise<void> => {
+    if (!provisioning) {
+      provisioning = (async () => {
+        const todo = personasFor(data.id).filter((p) => !auth.hasAccount(p.id));
+        await Promise.all(todo.map((p) => auth.register(p.id, DEMO_PASSWORD)));
+        for (const p of todo) {
+          if (!gateway.rolesOf(p.id).some((r) => ["platform_ops", "org_admin", "manager", "treasurer"].includes(r))) continue;
+          const { secret } = await auth.beginMfa(p.id, DEMO_PASSWORD);
+          auth.confirmMfa(p.id, totp(base32Decode(secret), epochSec()));
+        }
+        if (todo.length) save();
+      })();
+    }
+    return provisioning;
   };
   let first: WorkspaceId = "houses";
   try { const w = storage?.getItem(WS_KEY); if (w && (WORKSPACES as readonly string[]).includes(w)) first = w as WorkspaceId; } catch { /* ignore */ }
@@ -94,11 +172,49 @@ export function createDemoStore(storage: Storage_ | null = null, clock: () => st
       mods = modsFor(data.books[i] as Book);
       emit();
     },
+    replaceBook(book) {
+      data.books[active] = book; // in place: the gateway reads this array
+      gateway.bind(book);
+      for (const o of offs) o();
+      offs = data.books.map((b) => b.subscribe(() => { save(); emit(); }));
+      mods = modsFor(book);
+      if (data.org) { portfolio = new Portfolio(data.org, clock); for (const b of data.books) portfolio.attach(b); }
+      save(); emit();
+    },
     touch() { save(); emit(); },
+    gateway: () => gateway,
+    ready: () => provision(),
+    session: current,
+    async signIn(userId, password, code) {
+      await provision();
+      const s: Session = await gateway.signIn(userId.trim().toLowerCase(), password, code?.trim() || undefined);
+      token = s.id;
+      try { sessions?.setItem(SESSION_KEY(data.id), s.id); } catch { /* ignore */ }
+      auth.prune();
+      save(); emit();
+      return { userId: s.userId };
+    },
+    signOut() {
+      if (token) gateway.signOut(token);
+      token = null;
+      try { sessions?.removeItem(SESSION_KEY(data.id)); } catch { /* ignore */ }
+      save(); emit();
+    },
+    activity() { if (token) { try { auth.check(token); } catch { /* expired: the next render shows sign-in */ } } },
+    async beginMfa(userId, password) { await provision(); return auth.beginMfa(userId.trim().toLowerCase(), password); },
+    confirmMfa(userId, code) { auth.confirmMfa(userId.trim().toLowerCase(), code.trim()); save(); },
+    demoCode(userId) {
+      const a = authState.accounts.find((x) => x.userId === userId);
+      return a?.mfaEnabled && a.mfaSecret ? totp(base32Decode(a.mfaSecret), epochSec()) : null;
+    },
+    async changePassword(userId, o, n) { await auth.changePassword(userId, o, n); token = null; try { sessions?.removeItem(SESSION_KEY(data.id)); } catch { /* ignore */ } save(); emit(); },
+    accountInfo(userId) { return { exists: auth.hasAccount(userId), mfa: auth.mfaEnabled(userId) }; },
     subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
     version: () => version,
     reset() {
       try { storage?.removeItem(KEY(data.id)); } catch { /* ignore */ }
+      try { sessions?.removeItem(SESSION_KEY(data.id)); } catch { /* ignore */ }
+      loadedAuth = null;
       attach(seedWorkspace(data.id, clock));
       emit();
     },

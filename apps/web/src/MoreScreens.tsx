@@ -2,7 +2,8 @@ import { useState } from "react";
 import type { RuleInput, RuleVersion, Service } from "@b360/domain";
 import { Feedback, Field, Sub, eur, lbl, useRun, type Ctx } from "./ui";
 import { equalRule, mixedRule, sharesRule } from "./seed";
-import { ConfigPanel, PlanPanel, SecurityPanel } from "./SettingsScreens";
+import { ConfigPanel, PlanPanel } from "./SettingsScreens";
+import { SecurityPanel } from "./SecurityScreen";
 
 type Kind = "equal" | "shares" | "mixed";
 const kindOf = (r: RuleVersion): Kind => (r.split.kind === "mixed" ? "mixed" : r.split.kind === "single" && r.split.method.kind === "weighted" ? "shares" : "equal");

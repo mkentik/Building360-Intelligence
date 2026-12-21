@@ -3,6 +3,7 @@ import type { Action, Book, Labels } from "@b360/domain";
 import type { Locale, Messages } from "./i18n";
 import { fmt } from "./i18n";
 import { formatMinor } from "./money";
+import { secureStorage } from "./secureStorage";
 import type { DemoStore } from "./store";
 import type { Mods } from "./workspaces";
 
@@ -85,14 +86,14 @@ export function TextField({ label, value, onChange, type = "text", ...rest }: { 
 export function Select({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) {
   return <Field label={label}>{(id) => <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>{options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>}</Field>;
 }
-/** Draft text kept in this device's storage so it survives reloads and offline periods. */
+/** Draft text kept in this device's encrypted storage so it survives reloads and offline periods. */
 export function useDraft(key: string): [string, (v: string) => void] {
   const k = `b360-draft-${key}`;
-  const read = (key: string) => { try { return localStorage.getItem(key) ?? ""; } catch { return ""; } };
+  const read = (key: string) => { try { return secureStorage().getItem(key) ?? ""; } catch { return ""; } };
   // State is tagged with its key, so a key change reads the stored draft for the new key during render.
   const [st, setSt] = useState(() => ({ k, v: read(k) }));
   const v = st.k === k ? st.v : read(k);
-  const set = (x: string) => { setSt({ k, v: x }); try { if (x) localStorage.setItem(k, x); else localStorage.removeItem(k); } catch { /* storage blocked */ } };
+  const set = (x: string) => { setSt({ k, v: x }); try { if (x) secureStorage().setItem(k, x); else secureStorage().removeItem(k); } catch { /* storage blocked */ } };
   return [v, set];
 }
 export function useOnline(): boolean {

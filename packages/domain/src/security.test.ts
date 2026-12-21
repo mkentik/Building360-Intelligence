@@ -1,30 +1,149 @@
 import { describe, expect, it } from "vitest";
-import { Auth, createBackup, csvCell, exportMyData, planErasure, restoreBackup, stageUnitImport, toCsv } from "./security";
+import * as domain from "./index";
+import { Auth, Gateway, KDF_ITERATIONS, nativeKdf, createBackup, openSealedBackup, parseSealedBackup, sealBackup, csvCell, exportMyData, planErasure, restoreBackup, stageUnitImport, toCsv } from "./security";
+import { Treasury } from "./treasury";
 import { Subscription } from "./subscription";
 import { base32Decode, totp } from "./crypto";
 import { makeBook } from "./fixtures";
 import { PermissionDenied } from "./errors";
 
+const fastAuth = (clock: { now: string }, state = Auth.initial()) => {
+  let n = 0;
+  return new Auth(state, () => clock.now, { iterations: 1000, random: (len) => new Uint8Array(len).map(() => n++ % 256) });
+};
+const sec = (clock: { now: string }) => (Date.parse(clock.now) - (Date.parse(clock.now) % 1000)) / 1000;
+
 describe("authentication and sessions", () => {
-  it("hashes passwords, locks out, requires MFA for privileged roles, expires sessions", () => {
+  it("hashes passwords, locks out, requires MFA for privileged roles, expires sessions", async () => {
     const clock = { now: "2027-02-10T09:00:00.000Z" };
-    let n = 0;
-    const auth = new Auth(Auth.initial(), () => clock.now, (len) => new Uint8Array(len).map(() => n++ % 256));
-    auth.register("maria.manager", "correct horse 42");
-    expect(() => auth.register("x.user", "short1")).toThrow(/12/);
-    expect(() => auth.login("maria.manager", "correct horse 42", ["manager"])).toThrow(/two-factor/);
-    const { secret } = auth.beginMfa("maria.manager");
-    const sec = () => (Date.parse(clock.now) - (Date.parse(clock.now) % 1000)) / 1000;
-    auth.confirmMfa("maria.manager", totp(base32Decode(secret), sec()));
-    expect(() => auth.login("maria.manager", "correct horse 42", ["manager"])).toThrow(/code/);
-    const s = auth.login("maria.manager", "correct horse 42", ["manager"], totp(base32Decode(secret), sec()));
+    const auth = fastAuth(clock);
+    await auth.register("maria.manager", "correct horse 42");
+    await expect(auth.register("x.user", "short1")).rejects.toThrow(/12/);
+    await expect(auth.login("maria.manager", "correct horse 42", ["manager"])).rejects.toThrow(/two-factor/);
+    await expect(auth.beginMfa("maria.manager", "not the password 1")).rejects.toThrow(/wrong/);
+    const { secret } = await auth.beginMfa("maria.manager", "correct horse 42");
+    auth.confirmMfa("maria.manager", totp(base32Decode(secret), sec(clock)));
+    await expect(auth.login("maria.manager", "correct horse 42", ["manager"])).rejects.toThrow(/code/);
+    const s = await auth.login("maria.manager", "correct horse 42", ["manager"], totp(base32Decode(secret), sec(clock)));
     expect(s.mfa).toBe(true);
     expect(auth.check(s.id).userId).toBe("maria.manager");
     clock.now = "2027-02-10T09:45:00.000Z";
     expect(() => auth.check(s.id)).toThrow(/sign in/);
-    for (let i = 0; i < 5; i++) expect(() => auth.login("maria.manager", "wrong password 1", ["manager"])).toThrow(/wrong/);
-    expect(() => auth.login("maria.manager", "correct horse 42", ["manager"], totp(base32Decode(secret), sec()))).toThrow(/later/);
-    expect(() => auth.login("nobody", "x", [])).toThrow(/wrong user or password/);
+    for (let i = 0; i < 5; i++) await expect(auth.login("maria.manager", "wrong password 1", ["manager"])).rejects.toThrow(/wrong/);
+    await expect(auth.login("maria.manager", "correct horse 42", ["manager"], totp(base32Decode(secret), sec(clock)))).rejects.toThrow(/later/);
+    await expect(auth.login("nobody", "x", [])).rejects.toThrow(/wrong user or password/);
+  });
+
+  it("a wrong two-step code counts as a failed attempt and locks the account", async () => {
+    const clock = { now: "2027-02-10T09:00:00.000Z" };
+    const auth = fastAuth(clock);
+    await auth.register("tina.treasurer", "correct horse 42");
+    const { secret } = await auth.beginMfa("tina.treasurer", "correct horse 42");
+    auth.confirmMfa("tina.treasurer", totp(base32Decode(secret), sec(clock)));
+    for (let i = 0; i < 5; i++) await expect(auth.login("tina.treasurer", "correct horse 42", ["treasurer"], "000000")).rejects.toThrow(/wrong/);
+    await expect(auth.login("tina.treasurer", "correct horse 42", ["treasurer"], totp(base32Decode(secret), sec(clock)))).rejects.toThrow(/later/);
+    clock.now = "2027-02-10T09:16:00.000Z"; // lock expired
+    await expect(auth.login("tina.treasurer", "correct horse 42", ["treasurer"], totp(base32Decode(secret), sec(clock)))).resolves.toBeTruthy();
+  });
+
+  it("stores only a hash of the session token and rejects forged or idle tokens", async () => {
+    const clock = { now: "2027-02-10T09:00:00.000Z" };
+    const state = Auth.initial();
+    const auth = fastAuth(clock, state);
+    await auth.register("olga.owner", "correct horse 42");
+    const s = await auth.login("olga.owner", "correct horse 42", ["owner"]);
+    expect(JSON.stringify(state)).not.toContain(s.id);
+    expect(() => auth.check("f".repeat(48))).toThrow(/sign in/);
+    expect(auth.isActive("olga.owner")).toBe(true);
+    clock.now = "2027-02-10T09:31:00.000Z"; // idle for more than 30 minutes
+    expect(auth.isActive("olga.owner")).toBe(false);
+    expect(() => auth.check(s.id)).toThrow(/sign in/);
+  });
+
+  it("sign-out and password change revoke sessions", async () => {
+    const clock = { now: "2027-02-10T09:00:00.000Z" };
+    const auth = fastAuth(clock);
+    await auth.register("olga.owner", "correct horse 42");
+    const a = await auth.login("olga.owner", "correct horse 42", ["owner"]);
+    auth.revoke(a.id);
+    expect(auth.isActive("olga.owner")).toBe(false);
+    const b = await auth.login("olga.owner", "correct horse 42", ["owner"]);
+    await expect(auth.changePassword("olga.owner", "wrong password 1", "another pass 99")).rejects.toThrow(/wrong/);
+    await expect(auth.changePassword("olga.owner", "correct horse 42", "short")).rejects.toThrow(/12/);
+    await auth.changePassword("olga.owner", "correct horse 42", "another pass 99");
+    expect(() => auth.check(b.id)).toThrow(/sign in/);
+    await expect(auth.login("olga.owner", "correct horse 42", ["owner"])).rejects.toThrow(/wrong/);
+    await expect(auth.login("olga.owner", "another pass 99", ["owner"])).resolves.toBeTruthy();
+  });
+
+  it("native and pure-JS key derivation agree, and new accounts default to at least 600,000 iterations", async () => {
+    const { pbkdf2, toHex } = await import("./crypto");
+    expect(toHex(await nativeKdf("correct horse 42", "abcdef", 1000))).toBe(toHex(pbkdf2("correct horse 42", "abcdef", 1000)));
+    expect(KDF_ITERATIONS).toBeGreaterThanOrEqual(600_000);
+  });
+});
+
+describe("trusted core: access guard and system runner", () => {
+  it("answers only for users with a live session once bound", async () => {
+    const { book, clock } = makeBook();
+    const auth = fastAuth(clock as unknown as { now: string });
+    expect(book.can("own5", "statement:read:own", "U5")).toBe(true); // before binding: unchanged behaviour
+    const gw = new Gateway(auth, () => [book]);
+    gw.bind(book);
+    expect(book.guarded).toBe(true);
+    expect(book.can("own5", "statement:read:own", "U5")).toBe(false); // no session yet
+    expect(() => book.unitBalanceFor("own5", "U5")).toThrow(PermissionDenied);
+    await auth.register("aud", "correct horse 42");
+    await gw.signIn("aud", "correct horse 42");
+    expect(book.auditLog("aud").some((e) => e.userId === "own5" && e.outcome === "denied")).toBe(true); // the attempt is on record
+  });
+
+  it("a signed-in user is limited to their own permissions, and sign-out closes the book again", async () => {
+    const { book, clock } = makeBook();
+    const c = clock as unknown as { now: string };
+    const auth = fastAuth(c);
+    const gw = new Gateway(auth, () => [book]);
+    gw.bind(book);
+    await auth.register("own5", "correct horse 42");
+    const s = await gw.signIn("own5", "correct horse 42");
+    expect(book.can("own5", "statement:read:own", "U5")).toBe(true);
+    expect(book.can("own5", "statement:read:own", "U2")).toBe(false); // own unit only
+    expect(book.can("mgr", "expense:draft")).toBe(false); // someone else's id is useless while only own5 is signed in
+    gw.signOut(s.id);
+    expect(book.can("own5", "statement:read:own", "U5")).toBe(false);
+  });
+
+  it("a privileged user cannot sign in without two-step codes (roles come from the book, not the caller)", async () => {
+    const { book, clock } = makeBook();
+    const auth = fastAuth(clock as unknown as { now: string });
+    const gw = new Gateway(auth, () => [book]);
+    await auth.register("mgr", "correct horse 42");
+    expect(gw.rolesOf("mgr")).toContain("manager");
+    await expect(gw.signIn("mgr", "correct horse 42")).rejects.toThrow(/two-factor/);
+  });
+
+  it("the guard can be set once and system access is not reachable from outside", () => {
+    const { book } = makeBook();
+    book.setAccessGuard(() => true);
+    expect(() => book.setAccessGuard(() => false)).toThrow(/already set/);
+    expect((book as unknown as Record<string, unknown>)["asSystem"]).toBeUndefined();
+    expect((book as unknown as Record<string, unknown>)["systemDepth"]).toBeUndefined();
+    expect(Object.keys(domain)).not.toContain("runAsSystem");
+    expect(Object.keys(domain)).not.toContain("asSystem");
+  });
+
+  it("modules still work through the internal system runner while the book is guarded", async () => {
+    const { book, clock } = makeBook();
+    const auth = fastAuth(clock as unknown as { now: string });
+    const gw = new Gateway(auth, () => [book]);
+    gw.bind(book);
+    await auth.register("own5", "correct horse 42");
+    await gw.signIn("own5", "correct horse 42");
+    expect(() => book.summary("mgr")).toThrow(PermissionDenied); // another user's id is refused
+    // The treasury reads the unit's debt internally (system runner) after it authorized the signed-in owner.
+    const t = new Treasury(book);
+    expect(t.createIntent("own5", "U5", 1000).status).toBe("created");
+    expect(() => t.createIntent("own5", "U2", 1000)).toThrow(PermissionDenied);
   });
 });
 
@@ -40,6 +159,38 @@ describe("backup and restore", () => {
     expect(() => restoreBackup({ ...b, payload: b.payload.replace("500", "900") }, "backup-key-1", () => clock.now)).toThrow(/checksum/);
     expect(() => restoreBackup(b, "other-key", () => clock.now)).toThrow(/signature/);
     expect(() => restoreBackup(b, "backup-key-1", () => clock.now, { orgId: "org-1", buildingId: "b-2" })).toThrow(/another building/);
+  });
+});
+
+describe("encrypted backup and disaster recovery", () => {
+  const pass = "correct horse battery";
+  it("seals with a passphrase, restores an identical book and rejects every kind of damage", async () => {
+    const { book, clock } = makeBook();
+    book.recordPayment("treas", { unit: "U5", amountMinor: 500, date: "2027-02-01", method: "cash", reference: "r", key: "k" });
+    await expect(sealBackup(book, "own5", pass, clock.now, { iterations: 1000 })).rejects.toThrow(PermissionDenied);
+    await expect(sealBackup(book, "mgr", "short", clock.now, { iterations: 1000 })).rejects.toThrow(/12/);
+    const f = await sealBackup(book, "mgr", pass, clock.now, { iterations: 1000 });
+    const text = JSON.stringify(f);
+    for (const word of ["journals", "payments", "backup-key", "unitId", "mgr"]) expect(text).not.toContain(word); // ciphertext, not readable JSON
+    const r = await openSealedBackup(parseSealedBackup(text), pass, () => clock.now, { orgId: "org-1", buildingId: "b-1" });
+    expect(r.unitBalanceFor("mgr", "U5").creditMinor).toBe(500);
+    expect(r.reconcile("aud").ok).toBe(true);
+    await expect(openSealedBackup(f, "wrong passphrase!", () => clock.now)).rejects.toThrow(/wrong passphrase or damaged/);
+    const flip = (x: string) => x.slice(0, 20) + (x[20] === "A" ? "B" : "A") + x.slice(21);
+    await expect(openSealedBackup({ ...f, ct: flip(f.ct) }, pass, () => clock.now)).rejects.toThrow(/damaged/);
+    await expect(openSealedBackup({ ...f, buildingId: "b-2" }, pass, () => clock.now)).rejects.toThrow(/damaged/); // header is authenticated
+    await expect(openSealedBackup(f, pass, () => clock.now, { orgId: "org-1", buildingId: "b-9" })).rejects.toThrow(/another building/);
+    expect(() => parseSealedBackup("{not json")).toThrow(/not a backup/);
+    expect(() => parseSealedBackup(JSON.stringify({ ...f, iterations: 1 }))).toThrow(/not a backup/);
+    expect(() => parseSealedBackup(JSON.stringify({ ...f, format: "x" }))).toThrow(/not a backup/);
+  });
+  it("uses a new salt and nonce for every backup", async () => {
+    const { book, clock } = makeBook();
+    const a = await sealBackup(book, "mgr", pass, clock.now, { iterations: 1000 });
+    const b = await sealBackup(book, "mgr", pass, clock.now, { iterations: 1000 });
+    expect(a.salt).not.toBe(b.salt);
+    expect(a.iv).not.toBe(b.iv);
+    expect(a.ct).not.toBe(b.ct);
   });
 });
 

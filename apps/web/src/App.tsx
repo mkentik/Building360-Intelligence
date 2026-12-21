@@ -1,8 +1,10 @@
-import { useMemo, useState, useSyncExternalStore, useTransition, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition, type CSSProperties } from "react";
 import type { Action, ModuleKey } from "@b360/domain";
 import { LOCALES, detectLocale, fmt, intlLocale, messages, type Locale } from "./i18n";
 import { createDemoStore, type DemoStore } from "./store";
 import { WORKSPACES, personasFor, type WorkspaceId } from "./workspaces";
+import { SignIn } from "./SignIn";
+import { secureStorage } from "./secureStorage";
 import { Bills } from "./BillsScreens";
 import { Home } from "./HomeScreen";
 import { More } from "./MoreScreens";
@@ -30,20 +32,59 @@ const keep = (k: string, v: string) => { try { localStorage.setItem(k, v); } cat
 const FACILITY_MODULES: ModuleKey[] = ["elevator", "heating", "pool", "garden", "parking", "energy", "ev"];
 
 export function App({ initialLocale, store: given }: { initialLocale?: Locale; store?: DemoStore }) {
-  const store = useMemo(() => given ?? createDemoStore(typeof localStorage === "undefined" ? null : localStorage), [given]);
+  const store = useMemo(() => given ?? createDemoStore(secureStorage()), [given]);
   useSyncExternalStore(store.subscribe, store.version);
   const [locale, setLocale] = useState<Locale>(initialLocale ?? detectLocale(navigator.languages ?? [navigator.language]));
   const ws = store.workspace();
   const personas = personasFor(ws);
-  const [userId, setUserId] = useState(personas[0]?.id ?? "");
+  const [idle, setIdle] = useState(false);
+  const wasIn = useRef(false);
+  const [, setTick] = useState(0);
   const [tab, setTab] = useState<Tab>("home");
   const [theme, setTheme] = useState<Theme>(() => pref("b360-theme", ["system", "light", "dark"] as const, "system"));
   const [mode, setMode] = useState<Mode>(() => pref("b360-mode", ["simple", "pro"] as const, "pro"));
   const [pending, startTransition] = useTransition();
   const online = useOnline();
-  // A persona from another workspace falls back to the first persona of this one (derived, no effect needed).
   const t = messages[locale];
-  const persona = personas.find((p) => p.id === userId) ?? personas[0]!;
+  const sess = store.session();
+  useEffect(() => {
+    // Watches the idle limit and records user activity. State is set only inside callbacks.
+    const poll = setInterval(() => {
+      const s = store.session();
+      if (wasIn.current && !s) setIdle(true);
+      wasIn.current = s !== null;
+      setTick((n) => n + 1);
+    }, 5000);
+    let last = 0;
+    const seen = () => { const n = Date.now(); if (n - last > 10000) { last = n; store.activity(); } };
+    const evs = ["pointerdown", "keydown"] as const;
+    for (const e of evs) window.addEventListener(e, seen, { passive: true });
+    return () => { clearInterval(poll); for (const e of evs) window.removeEventListener(e, seen); };
+  }, [store]);
+  useEffect(() => { document.documentElement.lang = locale; }, [locale]);
+  if (!sess) {
+    return (
+      <div className="shell" lang={locale} data-theme={theme}>
+        <a className="skip" href="#main">{t.skip}</a>
+        <div className="demo-banner" role="status">{t.demoBanner}</div>
+        <header className="topbar">
+          <strong>{t.appName}</strong>
+          <div className="tools">
+            <label><span className="label">{t.workspace}</span>{" "}
+              <select value={ws} onChange={(e) => { store.setWorkspace(e.target.value as WorkspaceId); }}>
+                {WORKSPACES.map((w) => <option key={w} value={w}>{t[`ws_${w}` as "ws_houses"]}</option>)}
+              </select></label>
+            <div role="group" aria-label={t.language} className="lang">
+              {LOCALES.map((l) => <button key={l} type="button" aria-pressed={locale === l} onClick={() => setLocale(l)}>{l.toUpperCase()}</button>)}
+            </div>
+          </div>
+        </header>
+        <SignIn store={store} t={t} ws={ws} idle={idle} />
+      </div>
+    );
+  }
+  const persona = personas.find((p) => p.id === sess.userId);
+  if (!persona) { store.signOut(); return null; }
   const book = store.book();
   const mods = store.mods();
   const can = (a: Action) => book.can(persona.id, a, persona.unit);
@@ -86,7 +127,7 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
         <div className="tools">
           <label>
             <span className="label">{t.workspace}</span>{" "}
-            <select value={ws} onChange={(e) => go(() => { store.setWorkspace(e.target.value as WorkspaceId); setUserId(personasFor(e.target.value as WorkspaceId)[0]?.id ?? ""); setTab("home"); })}>
+            <select value={ws} onChange={(e) => go(() => { store.setWorkspace(e.target.value as WorkspaceId); setTab("home"); })}>
               {WORKSPACES.map((w) => <option key={w} value={w}>{t[`ws_${w}` as "ws_houses"]}</option>)}
             </select>
           </label>
@@ -98,12 +139,8 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
               </select>
             </label>
           )}
-          <label>
-            <span className="label">{t.persona}</span>{" "}
-            <select value={persona.id} onChange={(e) => setUserId(e.target.value)} aria-describedby="persona-note">
-              {personas.map((p) => <option key={p.id} value={p.id}>{t[`role_${p.role}` as "role_manager"]}{p.unit ? ` ${p.unit}` : ""}{personas.filter((x) => x.role === p.role && !x.unit).length > 1 && !p.unit ? ` (${p.id})` : ""}</option>)}
-            </select>
-          </label>
+          <span className="account">{fmt(t.signedInAs, { user: `${persona.id} (${t[`role_${persona.role}` as "role_manager"]}${persona.unit ? ` ${persona.unit}` : ""})` })}</span>
+          <button type="button" onClick={() => { setIdle(false); store.signOut(); }}>{t.signOut}</button>
           <div role="group" aria-label={t.language} className="lang">
             {LOCALES.map((l) => <button key={l} type="button" aria-pressed={locale === l} onClick={() => setLocale(l)}>{l.toUpperCase()}</button>)}
           </div>
@@ -117,7 +154,6 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
             {(["simple", "pro"] as const).map((m) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => { setMode(m); keep("b360-mode", m); }}>{t[`mode_${m}`]}</button>)}
           </div>
         </div>
-        <span id="persona-note" className="note">{t.personaNote}</span>
       </header>
       <nav className="nav" aria-label={t.nav}>
         {tabs.map((x) => <button key={x.id} type="button" aria-current={current === x.id ? "page" : undefined} onClick={() => setTab(x.id)}>{x.label}</button>)}

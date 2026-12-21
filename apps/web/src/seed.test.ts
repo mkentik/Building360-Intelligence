@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createDemoBook, DEMO_NOW } from "./seed";
-import { createDemoStore } from "./store";
+import { fastStore, openSessions } from "./testkit";
 
 describe("demo seed", () => {
   it("is internally consistent and reconciles", () => {
@@ -32,63 +32,64 @@ function memory(): Pick<Storage, "getItem" | "setItem" | "removeItem"> & { data:
   const data = new Map<string, string>();
   return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v), removeItem: (k) => void data.delete(k) };
 }
+const mk = async (m: ReturnType<typeof memory>) => { const s = fastStore(m); await openSessions(s); return s; };
 describe("demo store persistence (local only)", () => {
-  it("persists changes and restores them in a new store", () => {
+  it("persists changes and restores them in a new store", async () => {
     const m = memory();
-    const s1 = createDemoStore(m);
+    const s1 = (await mk(m));
     s1.book().recordPayment("treas", { unit: "U3", amountMinor: 500, date: "2027-02-09", method: "cash", reference: "x", key: "persist-1" });
-    const s2 = createDemoStore(m);
+    const s2 = (await mk(m));
     expect(s2.book().payments("mgr", "U3")).toHaveLength(1);
     // After a reload the restored book must still accept postings (regression: restored lists were frozen).
     s2.book().recordPayment("treas", { unit: "U3", amountMinor: 300, date: "2027-02-09", method: "cash", reference: "y", key: "persist-2" });
     s2.mods().treasury.createIntent("treas", "U2", 700);
-    expect(createDemoStore(m).book().payments("mgr", "U3")).toHaveLength(2);
+    expect((await mk(m)).book().payments("mgr", "U3")).toHaveLength(2);
   });
-  it("saves module changes made inside a transaction after the transaction, not halfway", () => {
+  it("saves module changes made inside a transaction after the transaction, not halfway", async () => {
     const m = memory();
-    const s1 = createDemoStore(m);
+    const s1 = (await mk(m));
     const t = s1.mods().treasury;
     const i = t.createIntent("treas", "U2", 700);
     const nowS = Date.parse("2027-02-10T09:00:00Z") / 1000;
     const body = JSON.stringify({ id: "evt_x", type: "payment.succeeded", intentId: i.id, providerTxId: "sandbox_x", amountMinor: 700 });
     t.handleWebhook(body, t.signWebhook(body, nowS), nowS);
-    const s2 = createDemoStore(m);
+    const s2 = (await mk(m));
     expect(s2.mods().treasury.intents("treas").find((x) => x.id === i.id)?.status).toBe("succeeded");
     expect(s2.book().payments("mgr", "U2").some((p) => p.amountMinor === 700)).toBe(true);
   });
-  it("fails closed on tampered stored history and falls back to the seed", () => {
+  it("fails closed on tampered stored history and falls back to the seed", async () => {
     const m = memory();
-    createDemoStore(m).book().generateRecurring("mgr", "2027-03");
+    (await mk(m)).book().generateRecurring("mgr", "2027-03");
     const saved = JSON.parse(m.data.get("b360-rc1-houses") as string);
     saved.books[0].journals[0].lines[0].debit += 1;
     m.data.set("b360-rc1-houses", JSON.stringify(saved));
-    expect(createDemoStore(m).book().reconcile("mgr").ok).toBe(true);
+    expect((await mk(m)).book().reconcile("mgr").ok).toBe(true);
   });
-  it("ignores corrupt JSON and supports reset", () => {
+  it("ignores corrupt JSON and supports reset", async () => {
     const m = memory();
     m.data.set("b360-rc1-houses", "{not json");
-    const s = createDemoStore(m);
+    const s = (await mk(m));
     s.book().recordPayment("treas", { unit: "U3", amountMinor: 500, date: "2027-02-09", method: "cash", reference: "x", key: "k" });
     const v = s.version();
-    s.reset();
+    s.reset(); await openSessions(s);
     expect(s.version()).toBeGreaterThan(v);
     expect(s.book().payments("mgr", "U3")).toHaveLength(0);
   });
-  it("keeps each workspace separately and remembers the last one", () => {
+  it("keeps each workspace separately and remembers the last one", async () => {
     const m = memory();
-    const s = createDemoStore(m);
-    s.setWorkspace("apartment");
+    const s = (await mk(m));
+    s.setWorkspace("apartment"); await openSessions(s);
     expect(s.book().info().buildingId).toBe("demo-apartment");
     s.book().recordPayment("atreas", { unit: "A5", amountMinor: 700, date: "2027-02-09", method: "cash", reference: "x", key: "ws-1" });
-    const s2 = createDemoStore(m);
+    const s2 = await mk(m);
     expect(s2.workspace()).toBe("apartment");
     expect(s2.book().payments("amgr", "A5")).toHaveLength(1);
-    s2.setWorkspace("company");
+    s2.setWorkspace("company"); await openSessions(s2);
     expect(s2.books()).toHaveLength(3);
     expect(s2.portfolio()?.consolidated("coadmin").buildings).toBe(3);
     s2.setBuilding(2);
     expect(s2.book().info().buildingId).toBe("co-east");
-    s2.setWorkspace("houses");
+    s2.setWorkspace("houses"); await openSessions(s2);
     expect(s2.book().payments("mgr", "U3")).toHaveLength(0);
   });
 });

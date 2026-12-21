@@ -3,7 +3,7 @@
  * (2) the configured number of appointment approvals, and (3) a fully signed handover with a
  * clean ledger reconciliation. A date passing never grants authority.
  */
-import type { Book } from "./book";
+import { runAsSystem, type Book } from "./book";
 import { DomainError } from "./errors";
 import { Module, clone, req, text } from "./module";
 import { DELEGABLE, type Action } from "./permissions";
@@ -184,9 +184,9 @@ export class Rotation extends Module<RotState> {
     const side = userId === c.userId ? "incoming" : cur && userId === cur.userId ? "outgoing" : null;
     if (!side) throw new DomainError("NOT_A_PARTY", "only the outgoing and incoming managers sign the handover");
     if (key === "finance") {
-      const r = this.book.asSystem(() => this.book.reconcile("system"));
+      const r = runAsSystem(this.book, () => this.book.reconcile("system"));
       req(r.ok, "RECONCILIATION_FAILED", "the ledger does not reconcile; fix it before handover");
-      const s = this.book.asSystem(() => this.book.summary("system"));
+      const s = runAsSystem(this.book, () => this.book.summary("system"));
       item.data = { reconciled: true, at: this.now(), outstandingMinor: s.outstandingMinor, creditMinor: s.creditMinor, collectedMinor: s.collectedMinor };
     }
     item[side] = this.now();
@@ -216,7 +216,7 @@ export class Rotation extends Module<RotState> {
       // Fee exemption follows the new term (append-only: earlier terms stay as they are).
       if (this.st.policy.managerUnitExempt) {
         const terms = this.book.managerTermsView().map((t) => (t.endsExclusive > date && t.startsInclusive < date ? { ...t, endsExclusive: date } : t)).filter((t) => t.startsInclusive < date);
-        this.book.asSystem(() => this.book.setManagerTerms("system", [...terms.map((t) => ({ holder: t.holder, excludedUnits: t.excludedUnits, startsInclusive: t.startsInclusive, endsExclusive: t.endsExclusive })), { holder: term.holder, excludedUnits: [c.unit], startsInclusive: date, endsExclusive: end }]));
+        runAsSystem(this.book, () => this.book.setManagerTerms("system", [...terms.map((t) => ({ holder: t.holder, excludedUnits: t.excludedUnits, startsInclusive: t.startsInclusive, endsExclusive: t.endsExclusive })), { holder: term.holder, excludedUnits: [c.unit], startsInclusive: date, endsExclusive: end }]));
       }
       c.status = "transferred";
       if (h) h.completedAt = this.now();
@@ -231,7 +231,7 @@ export class Rotation extends Module<RotState> {
     text(reason, "reason");
     this.done(userId, "rotation.resign", cur!.id, { date });
     // The resignation does not end authority: the manager stays until the successor's handover completes.
-    return this.book.asSystem(() => (this.st.candidacies.some((c) => ["proposed", "accepted", "appointed"].includes(c.status)) ? null : this.proposeNextFor(userId, date)));
+    return runAsSystem(this.book, () => (this.st.candidacies.some((c) => ["proposed", "accepted", "appointed"].includes(c.status)) ? null : this.proposeNextFor(userId, date)));
   }
   private proposeNextFor(userId: string, date: IsoDate) {
     return this.proposeNext(userId, date, new Set());

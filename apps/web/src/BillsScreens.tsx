@@ -184,6 +184,7 @@ export function Payments({ c }: { c: Ctx }) {
             <span>{c.t[`settle_${r.settlement}` as "settle_full"]} · {c.t.balanceAfter}: {eur(c, r.balanceAfterMinor)}</span>
             {r.allocations.length > 0 && <span className="note">{c.t.allocatedTo}: {r.allocations.map((a) => `${lbl(c, a.label)} ${eur(c, a.amountMinor)}`).join("; ")}</span>}
             {r.unappliedMinor > 0 && <span className="note">{c.t.unapplied}: {eur(c, r.unappliedMinor)}</span>}
+            <span className="note not-fiscal" data-testid="not-fiscal">{c.t.notFiscal}</span>
             <button type="button" className="noprint" onClick={() => window.print()}>{c.t.print}</button>
             {canReverse && !r.voided && r.method !== "credit" && reversing !== r.paymentId && <button type="button" className="noprint" onClick={() => { setReversing(r.paymentId); setWhy(""); }}>{c.t.reversePayment}</button>}
             {reversing === r.paymentId && (

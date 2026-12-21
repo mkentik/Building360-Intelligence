@@ -81,7 +81,27 @@ interface JournalDraft {
   reverses?: string;
 }
 
+/** Trusted-core hooks. Set in the Book static block below. Not exported from the package index. */
+let enterSystem: (b: Book) => () => void;
+
+/**
+ * Runs fn with permission checks skipped, for modules that already authorized the caller.
+ * Internal to this package: `index.ts` does not export it and the package `exports` map blocks deep imports.
+ * The system flag is an ES private field, so no other code can set it on a Book.
+ */
+export function runAsSystem<T>(book: Book, fn: () => T): T {
+  const leave = enterSystem(book);
+  try { return fn(); } finally { leave(); }
+}
+
+export type AccessGuard = (userId: string) => boolean;
+
 export class Book {
+  #system = 0;
+  #guard: AccessGuard | null = null;
+  static {
+    enterSystem = (b) => { b.#system += 1; return () => { b.#system -= 1; }; };
+  }
   private s: BookState;
   private readonly clock: Clock;
   private listeners = new Set<() => void>();
@@ -161,6 +181,7 @@ export class Book {
   }
   /** Server-derived: roles come from effective-dated memberships stored here, never from the caller. */
   can(userId: string, action: Action, unit?: string): boolean {
+    if (this.#guard && this.#system === 0 && !this.#guard(userId)) return false;
     for (const m of this.activeMemberships(userId)) {
       const granted = ROLE_ACTIONS[m.role].includes(action) || (m.delegated?.includes(action) === true && DELEGABLE.includes(action));
       if (!granted) continue;
@@ -173,9 +194,17 @@ export class Book {
     }
     return false;
   }
-  private systemDepth = 0;
+  /**
+   * Binds the book to an authentication layer. After this call a user id is accepted only if the guard says
+   * it belongs to a currently valid session. A guard can be set once and cannot be removed.
+   */
+  setAccessGuard(guard: AccessGuard): void {
+    if (this.#guard) throw new DomainError("GUARD_SET", "access guard is already set");
+    this.#guard = guard;
+  }
+  get guarded(): boolean { return this.#guard !== null; }
   private need(userId: string, action: Action, entity?: string, unit?: string) {
-    if (this.systemDepth > 0) return;
+    if (this.#system > 0) return;
     if (!this.can(userId, action, unit)) {
       this.log(userId, action, "denied", entity);
       this.changed();
@@ -183,13 +212,13 @@ export class Book {
     }
   }
   private needRead(userId: string, kind: "statement" | "receipt", unit: string) {
-    if (this.systemDepth > 0 || this.can(userId, `${kind}:read:any`) || this.can(userId, `${kind}:read:own`, unit)) return;
+    if (this.#system > 0 || this.can(userId, `${kind}:read:any`) || this.can(userId, `${kind}:read:own`, unit)) return;
     this.log(userId, `${kind}:read`, "denied", unit);
     this.changed();
     throw new PermissionDenied(`${kind}:read`);
   }
   private needAny(userId: string, actions: Action[]) {
-    if (this.systemDepth > 0 || actions.some((a) => this.can(userId, a))) return;
+    if (this.#system > 0 || actions.some((a) => this.can(userId, a))) return;
     this.log(userId, actions[0] as string, "denied");
     this.changed();
     throw new PermissionDenied(actions[0] as string);
@@ -254,11 +283,6 @@ export class Book {
     this.txDepth -= 1;
     if (this.txDepth === 0 && this.pendingChange) { this.pendingChange = false; this.changed(); }
     return result;
-  }
-  /** Runs fn with permission checks skipped. Only for modules that already authorized the caller. */
-  asSystem<T>(fn: () => T): T {
-    this.systemDepth += 1;
-    try { return fn(); } finally { this.systemDepth -= 1; }
   }
   private requireOpenDate(date: IsoDate) {
     if (this.s.closedThrough && date < monthEndExclusive(this.s.closedThrough)) throw new DomainError("PERIOD_CLOSED", `postings dated on or before ${this.s.closedThrough} are closed`);

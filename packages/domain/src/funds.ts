@@ -2,7 +2,7 @@
  * Reserve funds, future works and projects (M08/M09/M10). Money moves only through the Book's
  * append-only ledger (fund:{id} accounts). Plans and forecasts are arithmetic in integer cents.
  */
-import type { Book } from "./book";
+import { runAsSystem, type Book } from "./book";
 import { DomainError } from "./errors";
 import { Module, clone, req, text } from "./module";
 import { allocate, fundingSchedule } from "./money";
@@ -102,7 +102,7 @@ export class Funds extends Module<FundState> {
   /** Assessed vs collected per fund, from ledger charges. */
   collections(userId: string, fundId: string) {
     this.need(userId, "fund:read", fundId);
-    const ch = this.book.asSystem(() => this.book.allCharges("system")).filter((c) => c.kind === "fund" && c.fundId === fundId && c.status !== "reversed");
+    const ch = runAsSystem(this.book, () => this.book.allCharges("system")).filter((c) => c.kind === "fund" && c.fundId === fundId && c.status !== "reversed");
     const assessed = ch.reduce((a, c) => a + c.amountMinor, 0);
     const outstanding = ch.reduce((a, c) => a + c.outstandingMinor, 0);
     return { assessedMinor: assessed, collectedMinor: assessed - outstanding, outstandingMinor: outstanding, balanceMinor: this.book.fundBalance(fundId), targetMinor: this.adjustedTarget(this.fund(fundId)) };
@@ -148,7 +148,7 @@ export class Funds extends Module<FundState> {
     return this.book.transaction(() => {
       t.approvals.push(userId);
       if (t.approvals.length >= t.required) {
-        t.journalId = this.book.asSystem(() => this.book.postFundTransfer(userId, { from: t.from, to: t.to, amountMinor: t.amountMinor, reason: t.reason, key: `ftr:${t.id}` }));
+        t.journalId = runAsSystem(this.book, () => this.book.postFundTransfer(userId, { from: t.from, to: t.to, amountMinor: t.amountMinor, reason: t.reason, key: `ftr:${t.id}` }));
         t.status = "executed";
       }
       this.done(userId, "fund.transfer.approve", t.id);
@@ -184,7 +184,7 @@ export class Funds extends Module<FundState> {
     if (!p || !m) throw new DomainError("NOT_FOUND", "milestone not found");
     req(m.status === "planned", "ALREADY_PAID", "milestone already paid");
     return this.book.transaction(() => {
-      this.book.asSystem(() => this.book.postFundSpend(userId, { fundId: p.fundId, amountMinor: m.amountMinor, purpose: `${p.name}: ${m.name}`, evidence: text(evidence, "evidence"), key: `ms:${m.id}` }));
+      runAsSystem(this.book, () => this.book.postFundSpend(userId, { fundId: p.fundId, amountMinor: m.amountMinor, purpose: `${p.name}: ${m.name}`, evidence: text(evidence, "evidence"), key: `ms:${m.id}` }));
       m.status = "paid"; m.evidence = evidence; m.paidAt = this.today();
       p.status = p.milestones.every((x) => x.status === "paid") ? "completed" : "in_progress";
       this.done(userId, "project.milestone.paid", m.id, { amountMinor: m.amountMinor });
@@ -211,7 +211,7 @@ export class Funds extends Module<FundState> {
     this.need(userId, "fund:read");
     const fundsTotal = this.st.funds.reduce((a, f) => a + this.book.fundBalance(f.id), 0);
     const allFundIds = new Set(this.st.funds.map((f) => f.id));
-    const charges = this.book.asSystem(() => this.book.allCharges("system"));
+    const charges = runAsSystem(this.book, () => this.book.allCharges("system"));
     const fundReceivable = charges.filter((c) => c.kind === "fund" && c.fundId && allFundIds.has(c.fundId)).reduce((a, c) => a + c.outstandingMinor, 0);
     const receivables = charges.reduce((a, c) => a + c.outstandingMinor, 0);
     const cash = this.book.accountBalance("bank", "debit") + this.book.accountBalance("cash", "debit") + this.book.accountBalance("provider:clearing", "debit");

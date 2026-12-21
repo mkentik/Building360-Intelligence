@@ -3,7 +3,7 @@
  * reconciliation, debt arrangements, a sandbox payment provider with signed webhooks, and reminders.
  * The provider is a simulation: no real money moves and its receipts are not fiscal documents.
  */
-import type { Book } from "./book";
+import { runAsSystem, type Book } from "./book";
 import { DomainError } from "./errors";
 import { Module, clone, req, text } from "./module";
 import { fundingSchedule } from "./money";
@@ -49,7 +49,7 @@ export class Treasury extends Module<TState> {
   budgetVsActual(userId: string, year: number, scenarioBp = 0) {
     this.need(userId, "report:read");
     const b = this.st.budgets.find((x) => x.year === year);
-    const exp = this.book.asSystem(() => this.book.expenses("system")).filter((e) => e.status === "published" && e.period.startsWith(String(year)));
+    const exp = runAsSystem(this.book, () => this.book.expenses("system")).filter((e) => e.status === "published" && e.period.startsWith(String(year)));
     const actual: Record<string, number> = {};
     for (const e of exp) actual[e.serviceId] = (actual[e.serviceId] ?? 0) + e.amountMinor;
     const keys = [...new Set([...Object.keys(b?.lines ?? {}), ...Object.keys(actual)])].sort();
@@ -61,7 +61,7 @@ export class Treasury extends Module<TState> {
   /** Aging buckets per unit (staff only: residents never see other units' debt). */
   aging(userId: string, on: IsoDate) {
     this.need(userId, "statement:read:any");
-    const ch = this.book.asSystem(() => this.book.allCharges("system")).filter((c) => c.outstandingMinor > 0);
+    const ch = runAsSystem(this.book, () => this.book.allCharges("system")).filter((c) => c.outstandingMinor > 0);
     const rows: Record<string, { unit: string; current: number; d30: number; d60: number; d90: number; over90: number; total: number }> = {};
     for (const c of ch) {
       const r = (rows[c.unit] ??= { unit: c.unit, current: 0, d30: 0, d60: 0, d90: 0, over90: 0, total: 0 });
@@ -74,7 +74,7 @@ export class Treasury extends Module<TState> {
   /** Income and balance statements derived from the ledger. */
   statements(userId: string) {
     this.need(userId, "report:read");
-    const tb = this.book.asSystem(() => this.book.trialBalance("system"));
+    const tb = runAsSystem(this.book, () => this.book.trialBalance("system"));
     const by = (pre: string) => tb.accounts.filter((r) => r.account.startsWith(pre)).reduce((s, r) => s + r.credit - r.debit, 0);
     const assets = tb.accounts.filter((r) => /^(bank|cash|provider:clearing|ar:)/.test(r.account)).reduce((s, r) => s + r.debit - r.credit, 0);
     return {
@@ -113,7 +113,7 @@ export class Treasury extends Module<TState> {
     if (!l) throw new DomainError("NOT_FOUND", "bank line not found");
     req(l.status === "unmatched", "ALREADY_MATCHED", "line already handled");
     return this.book.transaction(() => {
-      const r = this.book.asSystem(() => this.book.recordPayment(userId, { unit, amountMinor: l.amountMinor, date: l.date, method: "bank", reference: `Bank ${l.reference}`.slice(0, 140), key: `bank:${l.hash}` }));
+      const r = runAsSystem(this.book, () => this.book.recordPayment(userId, { unit, amountMinor: l.amountMinor, date: l.date, method: "bank", reference: `Bank ${l.reference}`.slice(0, 140), key: `bank:${l.hash}` }));
       l.status = "matched"; l.paymentId = r.payment.id;
       this.done(userId, "bank.match", lineId, { unit });
       return r;
@@ -124,7 +124,7 @@ export class Treasury extends Module<TState> {
     this.need(userId, "arrangement:manage", unit);
     req(Number.isSafeInteger(installments) && installments >= 2 && installments <= 36, "INVALID_PLAN", "2-36 installments");
     req(!this.st.arrangements.some((a) => a.unit === unit && a.status === "active"), "PLAN_EXISTS", "an active arrangement exists");
-    const debt = this.book.asSystem(() => this.book.unitBalanceFor("system", unit)).outstandingMinor;
+    const debt = runAsSystem(this.book, () => this.book.unitBalanceFor("system", unit)).outstandingMinor;
     req(debt > 0, "NO_DEBT", "no outstanding balance");
     const sched = fundingSchedule(debt, 0, installments);
     const start = monthIndex(firstDue.slice(0, 7));
@@ -135,7 +135,7 @@ export class Treasury extends Module<TState> {
     return clone(a);
   }
   private paidTotal(unit: string) {
-    return this.book.asSystem(() => this.book.allPayments("system")).filter((p) => p.unit === unit && !p.reversed && p.method !== "credit").reduce((s, p) => s + p.amountMinor, 0);
+    return runAsSystem(this.book, () => this.book.allPayments("system")).filter((p) => p.unit === unit && !p.reversed && p.method !== "credit").reduce((s, p) => s + p.amountMinor, 0);
   }
   /** Progress: paid since the plan started vs installments due so far. */
   arrangementStatus(userId: string, id: string, on: IsoDate) {
@@ -180,7 +180,7 @@ export class Treasury extends Module<TState> {
       this.st.webhookEvents.push(ev.id as string);
       if (ev.type === "payment.succeeded") {
         req(intent.status === "created", "INTENT_DONE", "intent already completed");
-        const r = this.book.asSystem(() => this.book.recordPayment("provider-webhook", { unit: intent.unit, amountMinor: intent.amountMinor, date: this.today(), method: "provider", reference: intent.rf, providerTxId: ev.providerTxId as string, key: `wh:${ev.providerTxId as string}` }));
+        const r = runAsSystem(this.book, () => this.book.recordPayment("provider-webhook", { unit: intent.unit, amountMinor: intent.amountMinor, date: this.today(), method: "provider", reference: intent.rf, providerTxId: ev.providerTxId as string, key: `wh:${ev.providerTxId as string}` }));
         intent.status = "succeeded"; intent.providerTxId = ev.providerTxId as string;
         this.book.audit("provider-webhook", "provider.webhook.ok", intent.id);
         return { duplicate: false as const, receiptId: r.receipt.id, note: "Simulated payment acknowledgment. Not a fiscal receipt." };
@@ -204,7 +204,7 @@ export class Treasury extends Module<TState> {
       if (this.st.optOut.includes(r.unit)) continue;
       const last = this.st.reminders.filter((x) => x.unit === r.unit).at(-1);
       if (last && daysBetween(last.at.slice(0, 10), on) < 7) continue;
-      const late = this.book.asSystem(() => this.book.allCharges("system")).some((c) => c.unit === r.unit && c.outstandingMinor > 0 && daysBetween(c.dueDate, on) >= minDaysLate);
+      const late = runAsSystem(this.book, () => this.book.allCharges("system")).some((c) => c.unit === r.unit && c.outstandingMinor > 0 && daysBetween(c.dueDate, on) >= minDaysLate);
       if (!late) continue;
       this.st.reminders.push({ id: this.id("RMD"), unit: r.unit, at: this.now(), text: `Unit ${r.unit}: outstanding balance ${r.total - r.current} cents is overdue.`, channel: "in-app" });
       sent.push(r.unit);

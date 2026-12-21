@@ -4,7 +4,7 @@
  * Every building stays a separate Book (tenant): the portfolio reads each one through that
  * building's own permission checks and refuses books from another organisation.
  */
-import type { Book } from "./book";
+import { runAsSystem, type Book } from "./book";
 import { DomainError } from "./errors";
 import { clone, req, text } from "./module";
 import { sha256Hex, toHex } from "./crypto";
@@ -96,7 +96,7 @@ export class Portfolio {
     if (!t.scopes.includes(scope) || !t.buildingIds.includes(buildingId)) throw new DomainError("FORBIDDEN", "token not allowed for this request");
     const b = this.books.get(buildingId);
     if (!b) throw new DomainError("NOT_FOUND", "building not found");
-    if (scope === "read:summary") { const s = b.asSystem(() => b.summary("system")); return { buildingId, billedMinor: s.billedMinor, collectedMinor: s.collectedMinor, outstandingMinor: s.outstandingMinor }; }
+    if (scope === "read:summary") { const s = runAsSystem(b, () => b.summary("system")); return { buildingId, billedMinor: s.billedMinor, collectedMinor: s.collectedMinor, outstandingMinor: s.outstandingMinor }; }
     throw new DomainError("NOT_IMPLEMENTED", "this API scope is defined but not served in RC1");
   }
   /** Full organisation export (snapshots of every building plus checksum). */
