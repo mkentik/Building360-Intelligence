@@ -49,3 +49,12 @@ Technical decisions taken during RC2 (no scope change):
 24. Plan entitlements are enforced inside `Book.can()` through `ACTION_FEATURE`. Core bookkeeping is never gated.
 
 Cost assumption for RC2: zero external cost. No account, plan, API key or paid service was created or used. Allowing one host (`dl.google.com`) in the personal environment was an owner-approved network change, not a paid service.
+
+## RC3 decisions
+- Recovery keys are optional and held only by the user. No central escrow and no universal master key. Losing both passphrase and key means the backup is lost. (Owner decision, RC3 order.)
+- Backend is Supabase (free tier, local first). No paid service activated. No project created.
+- Demo and production are separate builds. Production fails closed.
+- Server authority is coarse in RC3: access, history and tenant checks on the server, financial rules in the client core. Assumption, to be revisited.
+- Production plan tier is `enterprise` with billing off. Assumption, no pricing decided.
+- Apple encryption export compliance stays pending until verified.
+- Electron stays as the desktop shell.

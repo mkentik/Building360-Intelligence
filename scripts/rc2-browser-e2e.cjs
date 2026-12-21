@@ -230,7 +230,7 @@ async function layoutProbe(page) {
   const bakPath = path.join(out, 'backup-test.b360bak');
   await dl.saveAs(bakPath);
   const bak = fs.readFileSync(bakPath, 'utf8');
-  check('backup-file-is-ciphertext', bak.includes('b360-backup-enc-v1') && !/journals|payments|"mgr"/.test(bak.replace(/"ct":"[^"]*"/, '')) && !bak.includes('Demo-Passw0rd'), bak.slice(0, 120));
+  check('backup-file-is-ciphertext', bak.includes('b360-backup-enc-v2') && !/journals|payments|"mgr"/.test(bak.replace(/"ct":"[^"]*"/, '')) && !bak.includes('Demo-Passw0rd'), bak.slice(0, 120));
   fs.rmSync(bakPath);
   const bakText = bak;
   fs.writeFileSync(bakPath, bakText);
@@ -246,7 +246,7 @@ async function layoutProbe(page) {
   check('payment-recorded-before-restore', added === before + 1, `${before} -> ${added}`);
   await nav().getByRole('button', { name: 'More', exact: true }).click();
   await page.getByRole('button', { name: 'Security and data' }).click();
-  await page.getByLabel('Backup file').setInputFiles(bakPath);
+  await page.getByLabel('Backup file', { exact: true }).setInputFiles(bakPath);
   const rp = page.getByLabel('Backup passphrase (12 characters or more)').nth(1);
   await rp.fill('not the passphrase 1');
   await page.getByRole('button', { name: 'Verify and restore' }).click();

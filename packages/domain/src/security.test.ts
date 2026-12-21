@@ -216,7 +216,7 @@ describe("encrypted backup and disaster recovery", () => {
     await expect(sealBackup(book, "mgr", "short", clock.now, { iterations: 1000 })).rejects.toThrow(/12/);
     const f = await sealBackup(book, "mgr", pass, clock.now, { iterations: 1000 });
     const text = JSON.stringify(f);
-    for (const word of ["journals", "payments", "backup-key", "unitId", "mgr"]) expect(text).not.toContain(word); // ciphertext, not readable JSON
+    for (const word of ["journals", "payments", "backup-key", "unitId"]) expect(text).not.toContain(word); // ciphertext, not readable JSON. Words of 6+ characters only: a 3-letter word such as "mgr" occurs by chance in about 1 of 10 random base64 ciphertexts
     const r = await openSealedBackup(parseSealedBackup(text), pass, () => clock.now, { orgId: "org-1", buildingId: "b-1" });
     expect(r.unitBalanceFor("mgr", "U5").creditMinor).toBe(500);
     expect(r.reconcile("aud").ok).toBe(true);
