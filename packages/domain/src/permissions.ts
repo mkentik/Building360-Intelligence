@@ -22,6 +22,7 @@ export const ACTIONS = [
   "ai:use", "automation:manage", "meter:manage", "meter:submit:own", "iot:manage",
   "org:portfolio", "staff:manage", "branding:manage", "apitoken:manage", "import:run", "export:run", "privacy:manage", "privacy:request:own",
   "subscription:manage", "usage:read", "backup:manage",
+  "structure:manage", "structure:approve",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -45,6 +46,7 @@ export const ROLE_ACTIONS: Readonly<Record<Role, readonly Action[]>> = {
     "building:configure", "member:manage", "ledger:read", "audit:read", "summary:read", "announcement:read",
     "fund:read", "report:read", "document:read", "asset:read", "quote:read", "org:portfolio", "staff:manage", "branding:manage",
     "apitoken:manage", "import:run", "export:run", "privacy:manage", "subscription:manage", "usage:read", "backup:manage", "rotation:manage",
+    "structure:manage", "structure:approve",
   ],
   manager: [
     "building:configure", "member:manage", "service:manage", "rule:approve", "expense:draft", "period:preview", "period:publish",
@@ -56,6 +58,7 @@ export const ROLE_ACTIONS: Readonly<Record<Role, readonly Action[]>> = {
     "assembly:manage", "proxy:grant", "document:manage", "document:read", "asset:manage", "asset:read", "workorder:manage",
     "booking:create", "booking:manage", "vendor:manage", "rfq:manage", "quote:read", "review:write", "ai:use", "automation:manage",
     "meter:manage", "iot:manage", "import:run", "export:run", "privacy:manage", "usage:read", "backup:manage", "privacy:request:own",
+    "structure:manage", "structure:approve",
   ],
   deputy: [
     "expense:draft", "period:preview", "statement:read:any", "summary:read", "announcement:read", "fund:read", "report:read",

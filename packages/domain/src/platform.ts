@@ -8,11 +8,13 @@ import { runAsSystem, type Book } from "./book";
 import { DomainError } from "./errors";
 import { clone, req, text } from "./module";
 import { sha256Hex, toHex } from "./crypto";
+import { PropertyStructure } from "./structure";
 
 export interface Branding { displayName: string; primary: string; accent: string; logoSha256?: string; whiteLabel: boolean; footer: string }
 export interface ApiToken { id: string; name: string; prefix: string; hash: string; scopes: ("read:summary" | "read:statements" | "write:payments")[]; buildingIds: string[]; expires: string; revoked?: boolean; createdBy: string }
 export interface Job { id: string; kind: string; at: string; items: { buildingId: string; status: "ok" | "failed" | "skipped"; detail: string }[] }
-export interface OrgState { orgId: string; name: string; staff: { userId: string; buildingIds: string[]; title: string }[]; branding: Branding; tokens: ApiToken[]; jobs: Job[] }
+export interface PortfolioGroup { id: string; name: string; buildingIds: string[] }
+export interface OrgState { orgId: string; name: string; staff: { userId: string; buildingIds: string[]; title: string }[]; branding: Branding; tokens: ApiToken[]; jobs: Job[]; portfolios?: PortfolioGroup[] }
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
@@ -43,12 +45,44 @@ export class Portfolio {
       const b = this.books.get(id) as Book;
       if (!b.can(userId, "summary:read")) return [];
       const s = b.summary(userId);
-      return [{ buildingId: id, name: b.info().name, billedMinor: s.billedMinor, collectedMinor: s.collectedMinor, outstandingMinor: s.outstandingMinor, units: b.unitCodes().length }];
+      return [{ buildingId: id, name: b.info().name, billedMinor: s.billedMinor, collectedMinor: s.collectedMinor, outstandingMinor: s.outstandingMinor, units: b.activeUnitCodes().length }];
     });
   }
   consolidated(userId: string) {
     const rows = this.dashboard(userId);
     return { buildings: rows.length, units: rows.reduce((a, r) => a + r.units, 0), billedMinor: rows.reduce((a, r) => a + r.billedMinor, 0), collectedMinor: rows.reduce((a, r) => a + r.collectedMinor, 0), outstandingMinor: rows.reduce((a, r) => a + r.outstandingMinor, 0), rows };
+  }
+  /** Groups buildings of one organisation into a named portfolio. Only organisation administrators. */
+  createPortfolio(userId: string, name: string, buildingIds: string[]): PortfolioGroup {
+    this.orgAdmin(userId);
+    req(buildingIds.length > 0 && buildingIds.every((id) => this.books.has(id)), "NOT_FOUND", "unknown building");
+    const g: PortfolioGroup = { id: `PF-${(this.s.portfolios?.length ?? 0) + 1}`, name: text(name, "name", 80), buildingIds: [...new Set(buildingIds)] };
+    this.s.portfolios = [...(this.s.portfolios ?? []), g];
+    return clone(g);
+  }
+  /** Side-by-side figures for buildings the user may read. Each figure comes from that building's own permission check. */
+  compare(userId: string, portfolioId?: string) {
+    const ids = portfolioId ? this.s.portfolios?.find((p) => p.id === portfolioId)?.buildingIds ?? [] : undefined;
+    return this.dashboard(userId).filter((r) => !ids || ids.includes(r.buildingId)).map((r) => ({
+      ...r,
+      collectionBp: r.billedMinor > 0 ? (r.collectedMinor * 10_000 - ((r.collectedMinor * 10_000) % r.billedMinor)) / r.billedMinor : 0,
+      outstandingPerUnitMinor: r.units > 0 ? (r.outstandingMinor - (r.outstandingMinor % r.units)) / r.units : 0,
+    }));
+  }
+  /** Advanced search across the buildings the user can read: buildings, nodes (name, address) and units (code, owner label, type). */
+  search(userId: string, query: string, filter: { type?: import("./config").UnitType; active?: boolean } = {}) {
+    const q = query.trim().toLowerCase();
+    const out: { buildingId: string; kind: "building" | "node" | "unit"; id: string; label: string }[] = [];
+    for (const id of this.visible(userId)) {
+      const b = this.books.get(id) as Book;
+      if (q && b.info().name.toLowerCase().includes(q) && !filter.type) out.push({ buildingId: id, kind: "building", id, label: b.info().name });
+      const st = new PropertyStructure(b);
+      try {
+        if (!filter.type) for (const n of st.findNodes(userId, q)) if (q) out.push({ buildingId: id, kind: "node", id: n.id, label: `${n.name}${n.address ? `, ${n.address.street} ${n.address.number}, ${n.address.city}` : ""}` });
+        for (const u of st.search(userId, b.todayIso(), { ...(q ? { query: q } : {}), ...(filter.type ? { type: filter.type } : {}), ...(filter.active !== undefined ? { active: filter.active } : {}) })) out.push({ buildingId: id, kind: "unit", id: u.code, label: `${u.code} ${u.ownerLabel} (${u.type})` });
+      } catch { /* no read access to this building's structure: skipped */ }
+    }
+    return out;
   }
   assignStaff(userId: string, staffUserId: string, buildingIds: string[], title: string) {
     this.orgAdmin(userId);

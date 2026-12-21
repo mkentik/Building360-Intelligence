@@ -71,6 +71,8 @@ export interface CreateBookInput {
   name: string;
   timezone?: string;
   units: Unit[];
+  /** A new property that will be built with the structure wizard starts with no units. */
+  allowEmpty?: boolean;
   memberships: (Omit<Membership, "id" | "orgId" | "buildingId">)[];
 }
 interface JournalDraft {
@@ -95,11 +97,19 @@ export function runAsSystem<T>(book: Book, fn: () => T): T {
 }
 
 export type AccessGuard = (userId: string) => boolean;
+/** Dated view of the unit register, supplied by the property-structure module. Units are never deleted from the register. */
+export interface UnitProvider {
+  /** Units that take part in billing on this date, with the weights that apply on this date. */
+  activeAt(date: IsoDate): Unit[];
+  /** Weights of any registered unit (also an archived one) on this date. */
+  weightsOf(code: string, date: IsoDate): Record<string, number> | undefined;
+}
 
 export class Book {
   #system = 0;
   #guard: AccessGuard | null = null;
   #entitled: ((feature: string) => boolean) | null = null;
+  #units: UnitProvider | null = null;
   static {
     enterSystem = (b) => { b.#system += 1; return () => { b.#system -= 1; }; };
   }
@@ -115,7 +125,7 @@ export class Book {
   /* ---------------- construction / persistence ---------------- */
   static create(input: CreateBookInput, clock: Clock): Book {
     const codes = input.units.map((u) => u.code);
-    if (new Set(codes).size !== codes.length || codes.length === 0) throw new DomainError("DUPLICATE_UNIT", "units must be unique and non-empty");
+    if (new Set(codes).size !== codes.length || (codes.length === 0 && !input.allowEmpty)) throw new DomainError("DUPLICATE_UNIT", "units must be unique and non-empty");
     const state: BookState = {
       version: 1, orgId: input.orgId, buildingId: input.buildingId, name: input.name, timezone: input.timezone ?? "Europe/Athens", currency: "EUR",
       units: clone(input.units), memberships: [], managerTerms: [], services: [], recurring: [], expenses: [], periods: [], charges: [],
@@ -262,8 +272,60 @@ export class Book {
   unitCodes(): string[] {
     return this.s.units.map((u) => u.code);
   }
-  unitWeights(): Record<string, Record<string, number>> {
-    return Object.fromEntries(this.s.units.map((u) => [u.code, { ...u.weights }]));
+  /** Weights of every registered unit on a date (today by default). Archived units keep their last weights. */
+  unitWeights(date?: IsoDate): Record<string, Record<string, number>> {
+    const d = date ?? this.today();
+    return Object.fromEntries(this.s.units.map((u) => [u.code, { ...(this.#units?.weightsOf(u.code, d) ?? u.weights) }]));
+  }
+  /** Units that take part in billing on a date. Without a structure module, every registered unit. */
+  unitsAt(date: IsoDate): Unit[] {
+    return clone(this.#units ? this.#units.activeAt(date) : this.s.units);
+  }
+  activeUnitCodes(date?: IsoDate): string[] {
+    return this.unitsAt(date ?? this.today()).map((u) => u.code);
+  }
+  /** The register of every unit ever created (archived units included). */
+  unitRegistry(): Unit[] {
+    return clone(this.s.units);
+  }
+  /** Latest month that can no longer take new rules or structure changes: published or closed. */
+  lockedThrough(): Month | undefined {
+    const m = [...this.s.periods.map((p) => p.month), ...(this.s.closedThrough ? [this.s.closedThrough] : [])].sort().pop();
+    return m;
+  }
+  publishedPeriodCount(): number {
+    return this.s.periods.length;
+  }
+  /** Changes who takes part in a rule version that has not yet affected any published period. Used by structure changes after approval. */
+  amendRuleVersion(userId: string, serviceId: string, ruleId: string, patch: { participants?: string[]; exclusions?: { unit: string; reason: string }[] }): void {
+    this.need(userId, "rule:approve", serviceId);
+    const svc = this.s.services.find((x) => x.id === serviceId);
+    const rule = svc?.rules.find((r) => r.id === ruleId);
+    if (!svc || !rule) throw new DomainError("NOT_FOUND", "rule version not found");
+    const lk = this.lockedThrough();
+    if (lk && rule.effectiveFrom < monthEndExclusive(lk)) throw new DomainError("RETROACTIVE_RULE", "this rule version already affects a published period");
+    const known = (u: string) => this.s.units.some((x) => x.code === u);
+    if (patch.participants && (!patch.participants.length || !patch.participants.every(known))) throw new DomainError("INVALID_PARTICIPANTS", "participants must be known units");
+    if (patch.exclusions && !patch.exclusions.every((e) => known(e.unit) && e.reason.trim())) throw new DomainError("INVALID_EXCLUSION", "each exclusion needs a known unit and a reason");
+    const i = this.s.services.indexOf(svc);
+    this.s.services[i] = { ...svc, rules: svc.rules.map((r) => (r.id === ruleId ? { ...r, ...(patch.participants ? { participants: [...patch.participants] } : {}), ...(patch.exclusions ? { exclusions: patch.exclusions.map((e) => ({ ...e })) } : {}) } : r)) };
+    this.log(userId, "rule.amend", "ok", serviceId, { rule: ruleId });
+    this.changed();
+  }
+  /** Installed once by the property-structure module. A second call is refused. */
+  setUnitProvider(p: UnitProvider): void {
+    if (this.#units) throw new DomainError("ALREADY_SET", "the unit provider is already installed");
+    this.#units = p;
+  }
+  /** Adds a new unit to the register. Existing units are never changed or removed. Called by the structure module after authorization. */
+  registerUnit(userId: string, u: Unit): void {
+    this.need(userId, "building:configure", u.code);
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/.test(u.code)) throw new DomainError("INVALID_UNIT_CODE", "unit code: 1-32 letters, digits, dot, dash or underscore");
+    if (this.s.units.some((x) => x.code === u.code)) throw new DomainError("DUPLICATE_UNIT", "unit code already exists; codes are never reused");
+    for (const v of Object.values(u.weights)) if (!Number.isSafeInteger(v) || v < 0) throw new DomainError("INVALID_WEIGHT", "weights are non-negative integers");
+    this.s.units.push(clone(u));
+    this.log(userId, "unit.register", "ok", u.code);
+    this.changed();
   }
   /** Module state stored inside the book so snapshot, restore and backup include it. */
   ext<T>(name: string, init: () => T): T {
@@ -730,6 +792,9 @@ export class Book {
     assertIsoDate(due, "due date");
     const start = monthStart(month);
     const end = monthEndExclusive(month);
+    const periodUnits = this.unitsAt(start);
+    const inPeriod = new Set(periodUnits.map((u) => u.code));
+    const terms = this.s.managerTerms.map((t) => ({ ...t, excludedUnits: t.excludedUnits.filter((u) => inPeriod.has(u)) }));
     const expenses: ExpensePreview[] = drafts.map((e) => {
       const svc = this.s.services.find((s) => s.id === e.serviceId);
       if (!svc) throw new DomainError("NOT_FOUND", "service not found");
@@ -737,10 +802,10 @@ export class Book {
       const rule = this.ruleAt(svc, start);
       if (!rule) throw new DomainError("NO_RULE", "no approved rule is effective for this period");
       const alloc = allocateForPeriod({
-        amountMinor: e.amountMinor, terms: this.s.managerTerms, start, endExclusive: end, explicitAmounts: e.explicitAmounts,
-        units: e.measured ? this.s.units.map((u) => ({ ...u, weights: { ...u.weights, ...Object.fromEntries(Object.entries(e.measured ?? {}).map(([k, v]) => [`measured:${k}`, v[u.code] ?? 0])) } })) : this.s.units,
+        amountMinor: e.amountMinor, terms, start, endExclusive: end, explicitAmounts: e.explicitAmounts,
+        units: e.measured ? periodUnits.map((u) => ({ ...u, weights: { ...u.weights, ...Object.fromEntries(Object.entries(e.measured ?? {}).map(([k, v]) => [`measured:${k}`, v[u.code] ?? 0])) } })) : periodUnits,
         rotationOffset: rule.rotateRemainder ? monthsBetween(monthOf(rule.effectiveFrom), month) : 0,
-        rule: { split: rule.split, denominator: rule.denominator, participants: rule.participants, exclusions: rule.exclusions, excludeManagerUnits: rule.excludeManagerUnits, midPeriod: rule.midPeriod },
+        rule: { split: rule.split, denominator: rule.denominator, participants: rule.participants?.filter((u) => inPeriod.has(u)), exclusions: rule.exclusions.filter((x) => inPeriod.has(x.unit)), excludeManagerUnits: rule.excludeManagerUnits, midPeriod: rule.midPeriod },
       });
       return { expenseId: e.id, serviceId: e.serviceId, description: e.description, amountMinor: e.amountMinor, ruleVersionId: rule.id, segments: alloc.segments, lines: alloc.lines };
     });
@@ -751,7 +816,7 @@ export class Book {
       if (l.exempt) exemptions.push({ expenseId: x.expenseId, unit: l.unit, code: l.exempt.code, reason: l.exempt.reason });
     }
     const totalMinor = sum(expenses.map((x) => x.amountMinor));
-    const token = fingerprint(canonical({ month, due, units: this.s.units, terms: this.s.managerTerms, expenses: expenses.map((x) => [x.expenseId, x.serviceId, x.amountMinor, x.ruleVersionId, x.lines]) }));
+    const token = fingerprint(canonical({ month, due, units: periodUnits, terms, expenses: expenses.map((x) => [x.expenseId, x.serviceId, x.amountMinor, x.ruleVersionId, x.lines]) }));
     return { month, dueDate: due, expenses, totalsByUnit, exemptions, totalMinor, token };
   }
   previewPeriod(userId: string, month: Month, dueDate?: IsoDate): PeriodPreview {
@@ -984,7 +1049,7 @@ export class Book {
     const live = this.s.charges.filter((c) => !rev.has(c.id));
     const revP = this.reversedPayments();
     return {
-      unitCount: this.s.units.length,
+      unitCount: this.activeUnitCodes().length,
       publishedPeriods: this.s.periods.length,
       billedMinor: sum(live.map((c) => c.amountMinor)),
       collectedMinor: sum(this.s.payments.filter((p) => !revP.has(p.id) && p.method !== "credit").map((p) => p.amountMinor)),

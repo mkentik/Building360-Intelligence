@@ -31,7 +31,7 @@ const HANDOVER_ITEMS: [string, string][] = [
 export class Rotation extends Module<RotState> {
   constructor(book: Book) {
     super(book, "rotation", () => ({
-      policy: { mode: "rotation", termMonths: 12, sequence: book.unitCodes(), approvalsRequired: 1, monthlyFeeMinor: 0, managerUnitExempt: true },
+      policy: { mode: "rotation", termMonths: 12, sequence: book.activeUnitCodes(), approvalsRequired: 1, monthlyFeeMinor: 0, managerUnitExempt: true },
       terms: [], candidacies: [], handovers: [], exemptions: [], postponed: [], delegations: [],
     }));
   }
@@ -51,6 +51,22 @@ export class Rotation extends Module<RotState> {
     req(Number.isSafeInteger(p.approvalsRequired) && p.approvalsRequired >= 1 && p.approvalsRequired <= 5, "INVALID_APPROVALS", "1-5 approvals");
     this.st.policy = clone(p);
     this.done(userId, "rotation.policy", p.mode, { termMonths: p.termMonths });
+  }
+  /**
+   * Keeps the sequence in step with the property structure: units that are no longer active leave the sequence,
+   * new active units join at the end. Past terms are never changed. Returns what changed.
+   */
+  reconcileSequence(userId: string, date?: IsoDate): { removed: string[]; added: string[] } {
+    this.need(userId, "rotation:manage");
+    const active = this.book.activeUnitCodes(date);
+    const keep = this.st.policy.sequence.filter((u) => active.includes(u));
+    const removed = this.st.policy.sequence.filter((u) => !active.includes(u));
+    const added = active.filter((u) => !keep.includes(u));
+    if (removed.length || added.length) {
+      this.st.policy.sequence = [...keep, ...added];
+      this.done(userId, "rotation.reconcile", String(this.st.policy.sequence.length), { removed: removed.length, added: added.length });
+    }
+    return { removed, added };
   }
   /** Records the term already in force when the building starts using the app. */
   recordCurrentTerm(userId: string, t: Omit<Term, "id" | "extendedMonths">) {

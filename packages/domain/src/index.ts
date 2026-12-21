@@ -24,3 +24,4 @@ export * from "./automation";
 export * from "./subscription";
 export * from "./security";
 export * from "./platform";
+export * from "./structure";

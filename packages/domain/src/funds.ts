@@ -75,7 +75,8 @@ export class Funds extends Module<FundState> {
     const f = this.fund(fundId);
     const amount = this.monthlyContribution(fundId, month);
     const exempt = new Set(f.exemptions.map((e) => e.unit));
-    const units = (f.participants ?? this.book.unitCodes()).filter((u) => !exempt.has(u));
+    const active = new Set(this.book.activeUnitCodes());
+    const units = (f.participants ?? this.book.unitCodes()).filter((u) => !exempt.has(u) && active.has(u));
     const w = this.book.unitWeights();
     const weights = Object.fromEntries(units.map((u) => [u, f.weighting.kind === "equal" ? 1 : (w[u]?.[f.weighting.weight] ?? 0)]));
     const lines = amount > 0 ? allocate(amount, weights, units) : {};
