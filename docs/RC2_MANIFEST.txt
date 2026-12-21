@@ -1,0 +1,23 @@
+Building360 Intelligence V4.0 RC2
+DEMO ONLY: synthetic data. Not for production. Nothing published.
+Date: 2026-12-21
+Source commit: ac7a73fcc03996d45228de1104ffc5da7a80431e (branch claude/practical-turing-omofov, draft PR 1)
+
+Contents and state:
+  Building360-Intelligence-V4.0-RC2-source-review.zip     complete source at the commit above (git archive; no node_modules, no binaries)
+  packages/Building360-RC2-web-pwa.zip                    web/PWA build (apps/web/dist). Tested: 310 browser checks.
+  packages/Building360-RC2-demo-android-debug.apk         Android. Debug-signed. Statically checked (aapt2, apksigner). NOT run on a device or emulator.
+  packages/Building360-RC2-demo-linux-x86_64.AppImage     Linux. Tested: 13 smoke checks on the unpacked binary of the same build.
+  packages/Building360-RC2-demo-linux-x64.tar.gz          Linux. Same build as the AppImage.
+  packages/Building360-RC2-demo-win-x64.zip               Windows. Unsigned. NOT run.
+  packages/Building360-RC2-demo-mac-x64.zip               macOS (x64). Unsigned, not notarized. NOT run.
+  iOS/iPadOS: project prepared (packaging/mobile/ios). NOT built (needs macOS, Xcode, Apple developer account).
+
+SHA-256:
+9da028545d4682a64eca5e0ce205dd206d673c434d1f0db0aa21939de696694a  Building360-Intelligence-V4.0-RC2-source-review.zip
+f33ea591b196b22e6d151f02b0a06c82033d723d4abc0c9b9b5d9b84feb0ed02  packages/Building360-RC2-demo-android-debug.apk
+546f201d9ab1899c47c8e97321740ac1ef896abc68c06de4ab7a4dc0708ab442  packages/Building360-RC2-demo-linux-x64.tar.gz
+c2cd9809c2ca07b16e1eda1241d7653856df2412f198c645c0608eefd15ff3bc  packages/Building360-RC2-demo-linux-x86_64.AppImage
+8bacfd32f8e9d02992db85856eb2448820b4a80b81c27cd0b6f8facdab2881fc  packages/Building360-RC2-demo-mac-x64.zip
+89e5b038d54dccc32824891a1aed494901e837338ed2af152c507510820886b7  packages/Building360-RC2-demo-win-x64.zip
+8d234b310ba90567982cd685dd7398df2aa546fbaf9298592ed2e02480f5ed87  packages/Building360-RC2-web-pwa.zip
