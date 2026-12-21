@@ -25,6 +25,18 @@ export const ACTIONS = [
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
+/**
+ * Plan features that gate an action. Core bookkeeping (charges, payments, statements, announcements) is never gated.
+ * `Book.can` denies a gated action when the building's plan does not include the feature.
+ */
+export const ACTION_FEATURE: Readonly<Partial<Record<Action, string>>> = {
+  "vendor:manage": "procurement", "rfq:manage": "procurement", "quote:submit": "procurement", "quote:read": "procurement", "award:approve": "procurement", "review:write": "procurement",
+  "report:read": "reports", "bank:reconcile": "treasury",
+  "meter:manage": "energy", "meter:submit:own": "energy", "iot:manage": "energy",
+  "ai:use": "ai", "automation:manage": "automation",
+  "org:portfolio": "portfolio", "branding:manage": "branding", "import:run": "bulk", "apitoken:manage": "api",
+};
+
 /** Deny by default: an action not listed for a role is not allowed. */
 export const ROLE_ACTIONS: Readonly<Record<Role, readonly Action[]>> = {
   // No tenant finance access by default (PRODUCT.md). Only platform operation.

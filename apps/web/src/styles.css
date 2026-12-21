@@ -120,6 +120,15 @@ fieldset { border:1px solid var(--line); border-radius:10px; margin:8px 0; }
   .split-list { position:sticky; top:8px; max-height:calc(100vh - 32px); overflow:auto; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; scroll-behavior:auto !important; } }
+
+/* RC2: sign-in, account, receipts notice */
+.signin { max-width: 560px; margin: 0 auto; }
+.signin form { margin-bottom: 12px; }
+.error { color: var(--bad-fg); font-weight: 600; }
+.account { font-weight: 600; }
+.demo-accounts { list-style:none; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:8px; }
+.demo-accounts button { width:100%; min-height:44px; text-align:start; }
+.not-fiscal { font-weight:600; border-top:1px dashed var(--line); padding-top:4px; }
 @media print {
   .nav, .topbar, .noprint, .skip, form, .subnav, .offline { display:none !important; }
   .shell { display:block; padding:0; background:#fff; color:#000; } body { background:#fff; }

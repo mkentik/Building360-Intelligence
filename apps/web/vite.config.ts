@@ -43,6 +43,10 @@ export default defineConfig({
           }),
         ]),
   ],
+  build: {
+    // Vendor code in its own file: the app chunk stays small and the vendor file is cached across releases.
+    rolldownOptions: { output: { codeSplitting: { groups: [{ name: "react-vendor", test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ }] } } },
+  },
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test-setup.ts"],

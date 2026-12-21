@@ -40,6 +40,8 @@ export interface DemoStore {
   ready(): Promise<void>;
   /** The signed-in user of this tab, or null. Expired, idle or revoked sessions return null. */
   session(): { userId: string } | null;
+  /** True when the last session ended by the idle or 12-hour limit (not by signing out). Cleared at the next sign-in. */
+  endedByTimeout(): boolean;
   signIn(userId: string, password: string, code?: string): Promise<{ userId: string }>;
   signOut(): void;
   /** Records activity so the 30-minute idle timer restarts. */
@@ -78,6 +80,7 @@ export function createDemoStore(storage: Storage_ | null = null, clock: () => st
   let auth: Auth;
   let gateway: Gateway;
   let token: string | null = null;
+  let timedOut = false;
   let provisioning: Promise<void> | null = null;
   const epochSec = () => { const t = Date.parse(authClock()); return (t - (t % 1000)) / 1000; };
   const SESSION_KEY = (id: WorkspaceId) => `b360-session-${id}`;
@@ -113,12 +116,12 @@ export function createDemoStore(storage: Storage_ | null = null, clock: () => st
     provisioning = null;
     token = null;
     try { token = sessions?.getItem(SESSION_KEY(d.id)) ?? null; } catch { token = null; }
-    for (const b of d.books) gateway.bind(b); // from here on, a book answers only for signed-in users
     data = d;
+    sub = new Subscription(d.sub, clock);
+    for (const b of d.books) { gateway.bind(b); b.setEntitlementGuard((f) => sub.entitled(f)); } // a book answers only for signed-in users and entitled features
     active = 0;
     offs = d.books.map((b) => b.subscribe(() => { save(); emit(); }));
     mods = modsFor(d.books[0] as Book);
-    sub = new Subscription(d.sub, clock);
     portfolio = null;
     if (d.org) {
       portfolio = new Portfolio(d.org, clock);
@@ -129,6 +132,7 @@ export function createDemoStore(storage: Storage_ | null = null, clock: () => st
     if (!token) return null;
     const u = auth.peek(token);
     if (u) return { userId: u };
+    timedOut = true;
     token = null;
     try { sessions?.removeItem(SESSION_KEY(data.id)); } catch { /* ignore */ }
     return null;
@@ -174,7 +178,7 @@ export function createDemoStore(storage: Storage_ | null = null, clock: () => st
     },
     replaceBook(book) {
       data.books[active] = book; // in place: the gateway reads this array
-      gateway.bind(book);
+      gateway.bind(book); book.setEntitlementGuard((f) => sub.entitled(f));
       for (const o of offs) o();
       offs = data.books.map((b) => b.subscribe(() => { save(); emit(); }));
       mods = modsFor(book);
@@ -185,10 +189,12 @@ export function createDemoStore(storage: Storage_ | null = null, clock: () => st
     gateway: () => gateway,
     ready: () => provision(),
     session: current,
+    endedByTimeout: () => timedOut,
     async signIn(userId, password, code) {
       await provision();
       const s: Session = await gateway.signIn(userId.trim().toLowerCase(), password, code?.trim() || undefined);
       token = s.id;
+      timedOut = false;
       try { sessions?.setItem(SESSION_KEY(data.id), s.id); } catch { /* ignore */ }
       auth.prune();
       save(); emit();
@@ -197,6 +203,7 @@ export function createDemoStore(storage: Storage_ | null = null, clock: () => st
     signOut() {
       if (token) gateway.signOut(token);
       token = null;
+      timedOut = false;
       try { sessions?.removeItem(SESSION_KEY(data.id)); } catch { /* ignore */ }
       save(); emit();
     },

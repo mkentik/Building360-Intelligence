@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, useTransition, type CSSProperties } from "react";
 import type { Action, ModuleKey } from "@b360/domain";
 import { LOCALES, detectLocale, fmt, intlLocale, messages, type Locale } from "./i18n";
 import { createDemoStore, type DemoStore } from "./store";
@@ -37,8 +37,6 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
   const [locale, setLocale] = useState<Locale>(initialLocale ?? detectLocale(navigator.languages ?? [navigator.language]));
   const ws = store.workspace();
   const personas = personasFor(ws);
-  const [idle, setIdle] = useState(false);
-  const wasIn = useRef(false);
   const [, setTick] = useState(0);
   const [tab, setTab] = useState<Tab>("home");
   const [theme, setTheme] = useState<Theme>(() => pref("b360-theme", ["system", "light", "dark"] as const, "system"));
@@ -50,9 +48,7 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
   useEffect(() => {
     // Watches the idle limit and records user activity. State is set only inside callbacks.
     const poll = setInterval(() => {
-      const s = store.session();
-      if (wasIn.current && !s) setIdle(true);
-      wasIn.current = s !== null;
+      store.session(); // notices an expired session and records that it timed out
       setTick((n) => n + 1);
     }, 5000);
     let last = 0;
@@ -79,7 +75,7 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
             </div>
           </div>
         </header>
-        <SignIn store={store} t={t} ws={ws} idle={idle} />
+        <SignIn store={store} t={t} ws={ws} idle={store.endedByTimeout()} />
       </div>
     );
   }
@@ -140,7 +136,7 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
             </label>
           )}
           <span className="account">{fmt(t.signedInAs, { user: `${persona.id} (${t[`role_${persona.role}` as "role_manager"]}${persona.unit ? ` ${persona.unit}` : ""})` })}</span>
-          <button type="button" onClick={() => { setIdle(false); store.signOut(); }}>{t.signOut}</button>
+          <button type="button" onClick={() => store.signOut()}>{t.signOut}</button>
           <div role="group" aria-label={t.language} className="lang">
             {LOCALES.map((l) => <button key={l} type="button" aria-pressed={locale === l} onClick={() => setLocale(l)}>{l.toUpperCase()}</button>)}
           </div>

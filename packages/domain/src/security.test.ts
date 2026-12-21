@@ -162,6 +162,51 @@ describe("backup and restore", () => {
   });
 });
 
+describe("plan entitlements are enforced inside the book", () => {
+  it("denies gated actions when the plan lacks the feature, never gates core bookkeeping, and is set once", () => {
+    const { book, clock } = makeBook();
+    const sub = new Subscription({ ...Subscription.initial(clock.now), tier: "free" }, () => clock.now);
+    book.setEntitlementGuard((f) => sub.entitled(f));
+    expect(() => book.setEntitlementGuard(() => true)).toThrow(/already set/);
+    // Free plan: no procurement, reports, energy, AI, portfolio, branding, bulk import or API tokens.
+    for (const a of ["quote:read", "rfq:manage", "vendor:manage", "award:approve", "report:read", "meter:manage", "ai:use", "automation:manage", "org:portfolio", "branding:manage", "import:run", "apitoken:manage"] as const) {
+      expect(book.can("mgr", a) || book.can("org", a) || book.can("con", a) || book.can("ops", a), a).toBe(false);
+    }
+    // Core bookkeeping and community keep working on every plan.
+    expect(book.can("treas", "payment:record")).toBe(true);
+    expect(book.can("own5", "statement:read:own", "U5")).toBe(true);
+    expect(book.can("mgr", "expense:draft")).toBe(true);
+    sub.simulatePlan("starter");
+    expect(book.can("mgr", "rfq:manage")).toBe(true);
+    expect(book.can("con", "quote:submit")).toBe(true);
+    expect(book.can("mgr", "report:read")).toBe(false); // reports need professional
+    sub.simulatePlan("professional");
+    expect(book.can("mgr", "report:read")).toBe(true);
+    expect(book.can("mgr", "ai:use")).toBe(false); // AI needs intelligence
+    sub.simulatePlan("intelligence");
+    expect(book.can("mgr", "ai:use")).toBe(true);
+    expect(book.can("org", "org:portfolio")).toBe(false); // portfolio needs business
+    sub.simulatePlan("business");
+    expect(book.can("org", "org:portfolio")).toBe(true);
+  });
+  it("a denied action throws and is written to the audit log", () => {
+    const { book, clock } = makeBook();
+    const sub = new Subscription({ ...Subscription.initial(clock.now), tier: "free" }, () => clock.now);
+    book.setEntitlementGuard((f) => sub.entitled(f));
+    expect(() => book.authorize("mgr", "rfq:manage")).toThrow(PermissionDenied);
+    expect(book.auditLog("aud").some((e) => e.action === "rfq:manage" && e.outcome === "denied")).toBe(true);
+  });
+  it("an expired trial falls back to the free plan", () => {
+    const { book, clock } = makeBook();
+    const sub = new Subscription({ ...Subscription.initial(clock.now), tier: "free" }, () => clock.now);
+    book.setEntitlementGuard((f) => sub.entitled(f));
+    sub.simulatePlan("business", 14);
+    expect(book.can("mgr", "report:read")).toBe(true);
+    clock.now = "2027-03-01T09:00:00Z";
+    expect(book.can("mgr", "report:read")).toBe(false);
+  });
+});
+
 describe("encrypted backup and disaster recovery", () => {
   const pass = "correct horse battery";
   it("seals with a passphrase, restores an identical book and rejects every kind of damage", async () => {

@@ -31,7 +31,10 @@ export function SignIn({ store, t, ws, idle }: { store: DemoStore; t: Messages; 
   const confirm = () => {
     try { store.confirmMfa(user, code); setSetup(null); setCode(""); setErr(null); setDone(true); } catch (e) { setErr(codeOf(e)); }
   };
-  const fill = (uid: string) => { setUser(uid); setPw(DEMO_PASSWORD); setCode(store.demoCode(uid) ?? ""); setErr(null); };
+  const fill = async (uid: string) => {
+    setUser(uid); setPw(DEMO_PASSWORD); setErr(null); setBusy(true);
+    try { await store.ready(); setCode(store.demoCode(uid) ?? ""); } finally { setBusy(false); } // the demo accounts are created on first use
+  };
 
   return (
     <main id="main" className="main signin" tabIndex={-1}>
@@ -62,7 +65,7 @@ export function SignIn({ store, t, ws, idle }: { store: DemoStore; t: Messages; 
         <ul className="demo-accounts">
           {personasFor(ws).map((p) => (
             <li key={p.id}>
-              <button type="button" onClick={() => fill(p.id)} aria-label={`${t.demoUse}: ${p.id} (${t[`role_${p.role}` as "role_manager"]}${p.unit ? ` ${p.unit}` : ""})`}>
+              <button type="button" onClick={() => void fill(p.id)} aria-label={`${t.demoUse}: ${p.id} (${t[`role_${p.role}` as "role_manager"]}${p.unit ? ` ${p.unit}` : ""})`}>
                 <code>{p.id}</code> {t[`role_${p.role}` as "role_manager"]}{p.unit ? ` ${p.unit}` : ""}
               </button>
             </li>

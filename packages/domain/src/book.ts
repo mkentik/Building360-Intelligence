@@ -4,7 +4,7 @@ import {
 } from "./dates";
 import { assertMinor, journalBalanced, paymentAllocate, sum } from "./money";
 import { allocateForPeriod, termSegments, type AllocationLine, type ManagerTerm, type Segment } from "./allocation";
-import { DELEGABLE, GRANTABLE_BY, ROLE_ACTIONS, type Action } from "./permissions";
+import { ACTION_FEATURE, DELEGABLE, GRANTABLE_BY, ROLE_ACTIONS, type Action } from "./permissions";
 import type {
   AuditEntry, BookState, Charge, ChargeStatus, ExemptionRecord, Expense, Journal, JournalLine, Labels, Membership, Payment, Period,
   Receipt, RecurringExpense, Reversal, RuleVersion, Service, Statement, StatementLine, Unit,
@@ -99,6 +99,7 @@ export type AccessGuard = (userId: string) => boolean;
 export class Book {
   #system = 0;
   #guard: AccessGuard | null = null;
+  #entitled: ((feature: string) => boolean) | null = null;
   static {
     enterSystem = (b) => { b.#system += 1; return () => { b.#system -= 1; }; };
   }
@@ -190,9 +191,16 @@ export class Book {
         if (unit !== undefined && m.unit === unit) return true;
         continue;
       }
+      const feature = ACTION_FEATURE[action];
+      if (feature && this.#system === 0 && this.#entitled && !this.#entitled(feature)) continue; // the plan does not include it
       return true;
     }
     return false;
+  }
+  /** Binds the book to the plan. After this call actions that belong to a plan feature are denied when the plan lacks it. Set once. */
+  setEntitlementGuard(fn: (feature: string) => boolean): void {
+    if (this.#entitled) throw new DomainError("GUARD_SET", "entitlement guard is already set");
+    this.#entitled = fn;
   }
   /**
    * Binds the book to an authentication layer. After this call a user id is accepted only if the guard says

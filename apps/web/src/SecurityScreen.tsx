@@ -6,6 +6,8 @@ import { Feedback, useRun, type Ctx } from "./ui";
 
 const codeOf = (e: unknown): string => (e && typeof e === "object" && "code" in e && typeof (e as { code: unknown }).code === "string" ? (e as { code: string }).code : "");
 
+const readText = (f: File) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(r.error); r.readAsText(f); });
+
 function download(name: string, text: string): boolean {
   if (typeof URL === "undefined" || typeof URL.createObjectURL !== "function") return false;
   const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
@@ -48,7 +50,7 @@ export function SecurityPanel({ c }: { c: Ctx }) {
     return fmt(t.backupMade, { name, bytes: String(text.length) });
   }); };
 
-  const restore = () => void guard(async () => {
+  const restore = () => { setConfirmRestore(false); void guard(async () => {
     if (!file) return null;
     const info = c.book.info();
     c.book.authorize(c.userId, "backup:manage");
@@ -63,7 +65,7 @@ export function SecurityPanel({ c }: { c: Ctx }) {
     setRp(""); setFile(null); setConfirmRestore(false);
     c.store.signOut(); // the restored data can hold different roles, so everyone signs in again
     return fmt(t.restoreOk, { books: "1", entries: String(s.journals.length) });
-  });
+  }); };
 
   return (
     <section aria-labelledby={`${id}-h`}>
@@ -112,7 +114,7 @@ export function SecurityPanel({ c }: { c: Ctx }) {
             <input id={`${id}-f`} type="file" accept=".b360bak,application/json" onChange={(e) => {
               const f = e.target.files?.[0];
               setFile(null); setConfirmRestore(false);
-              if (f && f.size < 50_000_000) void f.text().then((text) => setFile({ name: f.name, text }));
+              if (f && f.size < 50_000_000) void readText(f).then((text) => setFile({ name: f.name, text }));
             }} /></div>
           <div className="field"><label htmlFor={`${id}-rp`}>{t.backupPass}</label><input id={`${id}-rp`} type="password" autoComplete="off" value={rp} onChange={(e) => setRp(e.target.value)} /></div>
           {!confirmRestore && <button type="button" disabled={busy || !file || !rp} onClick={() => setConfirmRestore(true)}>{t.restoreBtn}</button>}
