@@ -1,18 +1,21 @@
-// Temporary: finds out when Android drops an activity that is started right after its process ended.
+// Temporary: repeats the sequence of the one failed cold start and prints Android's own log when it happens again.
 const { execFileSync } = require('node:child_process');
 const P = 'com.mkentik.building360.staging', C = `${P}/demo.building360.intelligence.MainActivity`;
-const sh = (c) => { try { return execFileSync('adb', ['shell', c], { encoding: 'utf8', timeout: 40000 }); } catch (e) { return `ERR ${e.message}`; } };
-const top = () => (/topResumedActivity=.*? (\S+\/\S+)/.exec(sh('dumpsys activity activities | grep -m1 topResumedActivity')) || [])[1] || '?';
-const modes = {
-  // home, end the process as soon as Android allows it, start at once: all inside the phone, so without the delay of adb
-  tight: `input keyevent HOME; while pidof ${P} >/dev/null; do am kill ${P}; done; am start -n ${C} >/dev/null`,
-  // the same, but the activity has reported "stopped" (its state is saved) before the process ends
-  saved: `input keyevent HOME; i=0; until dumpsys activity activities | grep -A40 "ActivityRecord.*${P}" | grep -q "mHaveState=true"; do i=$((i+1)); [ $i -gt 40 ] && break; sleep 0.2; done; while pidof ${P} >/dev/null; do am kill ${P}; done; am start -n ${C} >/dev/null`,
-};
-sh(`am start -W -n ${C}`);
-for (const m of Object.keys(modes)) { let bad = 0; const N = 14;
-  for (let i = 0; i < N; i++) {
-    sh('sleep 1; logcat -c'); const out = sh(modes[m]); sh('sleep 3.5'); const t = top();
-    if (!t.includes(P)) { bad++; if (bad <= 2) console.log(`-- ${m} ${i}: in front ${t} ${out.trim().slice(0, 150)}\n${sh(`logcat -d -v time | grep -E "ActivityManager|ActivityTaskManager|am_|wm_" | grep -E "${P}|Force|saved state" | tail -14`)}`); sh(`am start -W -n ${C}`); }
+const sh = (c) => { try { return execFileSync('adb', ['shell', c], { encoding: 'utf8', timeout: 40000, maxBuffer: 64e6 }).trim(); } catch (e) { return `ERR ${e.message}`; } };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const top = () => sh('dumpsys activity activities | grep -m1 topResumedActivity');
+const link = "'./#go?kind=vote&org=00000000-0000-4000-8000-000000000001&building=b1&n=5'";
+(async () => {
+  const end = Date.now() + 15 * 60000; let n = 0, bad = 0; const tries = {};
+  while (Date.now() < end && n < 110 && bad < 3) {
+    n++; sh('logcat -c');
+    sh(`am start -W -f 0x30000000 -a b360.open.n${n} -n ${C} --es b360.link ${link}`); await wait(2000);
+    sh('input keyevent KEYCODE_HOME'); let k = 0;
+    for (;;) { k++; sh(`am kill ${P}`); if (!/^\d/.test(sh(`pidof ${P}`)) || k > 40) break; await wait(700); }
+    tries[k] = (tries[k] || 0) + 1;
+    const said = sh(`am start -W -n ${C} --es b360.link ${link}`); await wait(3000);
+    const t = top();
+    if (!t.includes(P)) { bad++; console.log(`-- cycle ${n}, kill tries ${k}: in front: ${t}\nam said: ${said.replace(/\s+/g, ' ')}\npid: ${sh(`pidof ${P}`)}\n${sh('logcat -d -v time | grep -E "ActivityManager|ActivityTaskManager|WindowManager|AndroidRuntime|Zygote|lowmemorykiller|building360|DEBUG|am_|wm_" | tail -70')}\n--`); await wait(20000); console.log(`20 s later: ${top()}`); }
   }
-  console.log(`PROBE ${m}: ${bad} of ${N} starts did not reach the screen`); }
+  console.log(`PROBE: ${bad} of ${n} starts did not reach the screen; kill tries ${JSON.stringify(tries)}`);
+})();
