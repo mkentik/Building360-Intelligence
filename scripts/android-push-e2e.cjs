@@ -39,7 +39,7 @@ const check = async (name, fn) => {
   try { const x = await fn(); results.push({ ok: true, name }); console.log(`PASS ${name}${x ? ` (${x})` : ''}`); }
   catch (e) { stop = !/^tap/.test(name); results.push({ ok: false, name, error: String(e.message).slice(0, 500) }); console.log(`FAIL ${name}: ${e.message}`); shot('failure');
     const texts = [...quiet('cat /sdcard/ui.xml').matchAll(/(?:text|content-desc)="([^"]+)"/g)].map((m) => m[1]);
-    console.log(quiet('logcat -d | grep -E "START u0|Displayed|FATAL" | tail -40')); console.log(`dump: ${dumped}`); console.log(`on the screen: ${JSON.stringify(texts)}`); console.log(quiet('dumpsys window | grep -iE "mCurrentFocus|keyguard|lockscreen" | head -30'));
+    console.log(quiet('logcat -d | grep -E "START u0|Displayed|FATAL|ActivityManager.*building360|ActivityTaskManager.*(building360|Force|finish)|WindowManager.*building360|has died" | tail -60')); console.log(`dump: ${dumped}`); console.log(`on the screen: ${JSON.stringify(texts)}`); console.log(quiet('dumpsys window | grep -iE "mCurrentFocus|keyguard|lockscreen" | head -30'));
     if (process.env.CI) { try { console.log(`SHOT ${readFileSync(join(OUT, 'failure.png')).toString('base64')}`); } catch { console.log('no picture'); } }
     writeFileSync(join(OUT, 'failure.txt'), [quiet('logcat -d -t 400'), quiet('dumpsys notification --noredact | head -200'), quiet('cat /sdcard/ui.xml')].join('\n\n=====\n\n')); }
 };
@@ -109,10 +109,17 @@ const check = async (name, fn) => {
     shot('5-after-tap');
     if (shown().some((x) => x.tag === 'n3')) throw new Error('the tapped notification is still there');
   });
-  await check('a link reaches the app also when Android starts it from nothing', async () => {
-    await close();
-    sh(`am start -W -n ${PKG}/demo.building360.intelligence.MainActivity --es b360.link ${q('./#go?kind=vote&org=00000000-0000-4000-8000-000000000001&building=b1&n=5')}`);
-    await until('the text about the waiting notification', () => /Sign in to open the notification/.test(screen()), 60000);
+  await check('a link reaches the app also when Android starts it from nothing, five times', async () => {
+    const took = [];
+    for (let i = 1; i <= 5; i++) {
+      await close(); quiet('logcat -c');
+      const t = Date.now();
+      const out = sh(`am start -W -n ${PKG}/demo.building360.intelligence.MainActivity --es b360.link ${q('./#go?kind=vote&org=00000000-0000-4000-8000-000000000001&building=b1&n=5')}`);
+      try { await until('the text about the waiting notification', () => /Sign in to open the notification/.test(screen()), 30000); }
+      catch (e) { throw new Error(`start ${i} of 5: ${e.message}; am said: ${out.replace(/\s+/g, ' ')}; running: ${running()}`); }
+      took.push(Date.now() - t);
+    }
+    return `${took.join(', ')} ms`;
   });
   await check('signed out: a late message shows nothing', async () => {
     await close(); wants(false); sh('cmd notification cancel_all 2>/dev/null; true');
