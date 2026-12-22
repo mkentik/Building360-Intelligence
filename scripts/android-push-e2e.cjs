@@ -37,9 +37,9 @@ let stop = false;
 const check = async (name, fn) => {
   if (stop) { results.push({ ok: false, name, error: 'not run' }); return; }
   try { const x = await fn(); results.push({ ok: true, name }); console.log(`PASS ${name}${x ? ` (${x})` : ''}`); }
-  catch (e) { stop = true; results.push({ ok: false, name, error: String(e.message).slice(0, 500) }); console.log(`FAIL ${name}: ${e.message}`); shot('failure');
+  catch (e) { stop = !/^tap/.test(name); results.push({ ok: false, name, error: String(e.message).slice(0, 500) }); console.log(`FAIL ${name}: ${e.message}`); shot('failure');
     const texts = [...quiet('cat /sdcard/ui.xml').matchAll(/(?:text|content-desc)="([^"]+)"/g)].map((m) => m[1]);
-    console.log(`dump: ${dumped}`); console.log(`on the screen: ${JSON.stringify(texts)}`); console.log(quiet('dumpsys window | grep -iE "mCurrentFocus|keyguard|lockscreen" | head -30'));
+    console.log(quiet('logcat -d | grep -E "START u0|Displayed|Capacitor|chromium|AndroidRuntime" | tail -40')); console.log(`dump: ${dumped}`); console.log(`on the screen: ${JSON.stringify(texts)}`); console.log(quiet('dumpsys window | grep -iE "mCurrentFocus|keyguard|lockscreen" | head -30'));
     if (process.env.CI) { try { console.log(`SHOT ${readFileSync(join(OUT, 'failure.png')).toString('base64')}`); } catch { console.log('no picture'); } }
     writeFileSync(join(OUT, 'failure.txt'), [quiet('logcat -d -t 400'), quiet('dumpsys notification --noredact | head -200'), quiet('cat /sdcard/ui.xml')].join('\n\n=====\n\n')); }
 };
@@ -97,10 +97,17 @@ const check = async (name, fn) => {
     sh('cmd statusbar expand-notifications');
     const at = await until('the notification in the list', () => { const m = /text="Secret title 4711"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(screen()); return m && m.slice(1).map(Number); });
     shot('4-unlocked-list');
+    console.log(`the list shows: ${JSON.stringify([...sh('cat /sdcard/ui.xml').matchAll(/ text="([^"]+)"/g)].map((m) => m[1]))}; groups: ${sh('dumpsys notification --noredact').match(/ groupKey=\S+/g) || ''}`);
+    quiet('logcat -c');
     sh(`input tap ${Math.trunc((at[0] + at[2]) / 2)} ${Math.trunc((at[1] + at[3]) / 2)}`);
     await until('the text about the waiting notification', () => /Sign in to open the notification/.test(screen()), 60000);
     shot('5-after-tap');
     if (shown().some((x) => x.tag === 'n3')) throw new Error('the tapped notification is still there');
+  });
+  await check('a link reaches the app also when Android starts it from nothing', async () => {
+    await close();
+    sh(`am start -W -n ${PKG}/demo.building360.intelligence.MainActivity --es b360.link ${q('./#go?kind=vote&org=00000000-0000-4000-8000-000000000001&building=b1&n=5')}`);
+    await until('the text about the waiting notification', () => /Sign in to open the notification/.test(screen()), 60000);
   });
   await check('signed out: a late message shows nothing', async () => {
     await close(); wants(false); sh('cmd notification cancel_all 2>/dev/null; true');
