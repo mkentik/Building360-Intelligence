@@ -12,7 +12,7 @@ import { PropertyStructure, type Address } from "./structure";
 import { Funds } from "./funds";
 import { allocate, sum } from "./money";
 import type { IsoDate, Month } from "./dates";
-import { assertIsoDate, assertMonth } from "./dates";
+import { assertIsoDate, assertMonth, dateIn } from "./dates";
 import type { Labels } from "./types";
 import type { Role } from "./permissions";
 
@@ -132,7 +132,7 @@ export class Portfolio {
     const address = Portfolio.address(input.address);
     const geo = Portfolio.geo(input.latMicro, input.lonMicro);
     const managers = [...new Set(input.managers ?? [])];
-    const today = this.now().slice(0, 10);
+    const today = dateIn(this.now(), input.timezone ?? "Europe/Athens");
     const book = Book.create({
       orgId: this.s.orgId, buildingId: input.buildingId, name, ...(input.timezone ? { timezone: input.timezone } : {}), allowEmpty: input.units.length === 0,
       units: input.units.map((u) => ({ code: u.code, ownerLabel: u.ownerLabel, weights: { ...u.weights } })),
@@ -157,9 +157,11 @@ export class Portfolio {
     req(!!i, "NOT_FOUND", "this building has no identity record");
     const rec = i as BuildingIdentity;
     const fields: string[] = [];
-    if (patch.name !== undefined) { rec.name = text(patch.name, "name", 120); fields.push("name"); }
-    if (patch.address) { rec.address = Portfolio.address(patch.address); fields.push("address"); }
-    if (patch.latMicro !== undefined || patch.lonMicro !== undefined) { Object.assign(rec, Portfolio.geo(patch.latMicro ?? rec.latMicro, patch.lonMicro ?? rec.lonMicro)); fields.push("coordinates"); }
+    const next = { ...rec }; // all fields or none
+    if (patch.name !== undefined) { next.name = text(patch.name, "name", 120); fields.push("name"); }
+    if (patch.address) { next.address = Portfolio.address(patch.address); fields.push("address"); }
+    if (patch.latMicro !== undefined || patch.lonMicro !== undefined) { Object.assign(next, Portfolio.geo(patch.latMicro ?? next.latMicro, patch.lonMicro ?? next.lonMicro)); fields.push("coordinates"); }
+    Object.assign(rec, next);
     rec.edits.push({ at: this.now(), by: userId, fields });
   }
   /** Buildings of this organisation that have no complete identity (record, name and full address). */

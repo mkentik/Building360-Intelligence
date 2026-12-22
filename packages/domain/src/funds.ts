@@ -160,8 +160,9 @@ export class Funds extends Module<FundState> {
     this.need(userId, "fund:approve", id);
     const t = this.st.transfers.find((x) => x.id === id);
     if (!t || t.status !== "pending") throw new DomainError("NOT_PENDING", "transfer not pending");
+    const why = text(reason, "reason");
     t.status = "rejected";
-    this.done(userId, "fund.transfer.reject", id, { reason: text(reason, "reason") });
+    this.done(userId, "fund.transfer.reject", id, { reason: why });
   }
   transfers(userId: string) { this.need(userId, "fund:read"); return clone(this.st.transfers); }
 

@@ -180,7 +180,7 @@ export class Procurement extends Module<PState> {
     this.need(userId, "award:approve", id);
     const d = this.st.disputes.find((x) => x.id === id);
     if (!d || d.status !== "open") throw new DomainError("NOT_OPEN", "dispute not open");
-    d.status = accept ? "resolved" : "rejected"; d.resolution = text(resolution, "resolution");
+    d.resolution = text(resolution, "resolution"); d.status = accept ? "resolved" : "rejected";
     this.done(userId, "dispute.close", id);
   }
   /** Interest in a collective purchase (aggregated across buildings by the platform, anonymised). */

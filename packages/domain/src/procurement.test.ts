@@ -29,7 +29,7 @@ describe("procurement", () => {
     expect(() => p.addVendor("own5", { name: "x", categories: ["y"], source: "manual" })).toThrow(PermissionDenied);
   });
   it("sealed quotes, comparison by total cost, approved award and verified savings", () => {
-    const { p, a, b, r, clock } = setup();
+    const { book, p, a, b, r, clock } = setup();
     const items = r.items;
     p.submitQuote("con", r.id, { vendorId: a.id, lines: [{ itemId: items[0]!.id, priceMinor: 9000 }, { itemId: items[1]!.id, priceMinor: 20000 }], annualMaintenanceMinor: 0, warrantyMonths: 12, contractMonths: 12, startDays: 7, notes: "" });
     expect(() => p.submitQuote("con", r.id, { vendorId: b.id, lines: [], annualMaintenanceMinor: 0, warrantyMonths: 0, contractMonths: 0, startDays: 0, notes: "" })).toThrow(/represent/);
@@ -56,6 +56,11 @@ describe("procurement", () => {
     p.respond("con", rv.id, "Thank you");
     expect(p.marketplace("garden")[0]?.averageRatingX100).toBeNull(); // fewer than 3 reviews
     const d = p.openDispute("mgr", r.id, "Missed visit in March");
+    const disputes = () => (book.snapshot().ext as unknown as { procurement: { disputes: { status: string; resolution?: string }[] } }).procurement.disputes;
+    expect(() => p.resolveDispute("vot", d.id, true, " ")).toThrow(/resolution/);
+    expect(disputes()).toMatchObject([{ status: "open" }]); // a refused decision leaves the dispute open
     p.resolveDispute("vot", d.id, true, "Extra visit agreed");
+    expect(disputes()).toMatchObject([{ status: "resolved", resolution: "Extra visit agreed" }]);
+    expect(() => p.resolveDispute("vot", d.id, false, "Again")).toThrow(/not open/);
   });
 });

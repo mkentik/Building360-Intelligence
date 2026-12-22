@@ -6,7 +6,7 @@
 import type { Book } from "./book";
 import { DomainError } from "./errors";
 import { Module, clone, req, text } from "./module";
-import { monthFromIndex, monthIndex } from "./dates";
+import { addMonths } from "./dates";
 
 export interface Asset { id: string; type: string; name: string; facilityId?: string; manufacturer?: string; model?: string; serial?: string; installed?: string; warrantyUntil?: string; location: string; status: "active" | "out_of_service" | "retired"; runtimeHours: number; meter: number; lifecycleYears?: number; retired?: { at: string; by: string; reason: string } }
 export interface Plan { id: string; assetId: string; task: string; trigger: { kind: "calendar"; everyMonths: number } | { kind: "runtime"; everyHours: number } | { kind: "meter"; everyUnits: number }; lastDone?: string; lastRuntime?: number; lastMeter?: number; compliance: boolean }
@@ -26,8 +26,6 @@ export interface Part { id: string; name: string; assetType: string; qty: number
 export interface Booking { id: string; facilityId: string; unit: string; by: string; from: string; to: string; status: "confirmed" | "cancelled" }
 export interface ParkingSpot { id: string; label: string; unit?: string }
 interface MState { assets: Asset[]; plans: Plan[]; workOrders: WorkOrder[]; contracts: Contract[]; parts: Part[]; bookings: Booking[]; spots: ParkingSpot[]; bookingRules: Record<string, { maxHours: number; maxPerUnitPerWeek: number; openHour: number; closeHour: number }> }
-
-const addMonths = (date: string, n: number) => `${monthFromIndex(monthIndex(date.slice(0, 7)) + n)}${date.slice(7, 10)}`;
 
 export class Maintenance extends Module<MState> {
   constructor(book: Book) { super(book, "maintenance", () => ({ assets: [], plans: [], workOrders: [], contracts: [], parts: [], bookings: [], spots: [], bookingRules: {} })); }
@@ -135,9 +133,10 @@ export class Maintenance extends Module<MState> {
     if (!staff) { this.need(userId, "workorder:update:assigned", id); req(w.contractor === userId, "NOT_ASSIGNED", "not your work order"); }
     req(["assigned", "in_progress", "open"].includes(w.status), "INVALID_STATE", "work order is closed");
     req(status !== "done" || evidenceDocIds.length > 0 || staff, "EVIDENCE_REQUIRED", "completion needs evidence (photo or report)");
+    const why = text(note, "note", 1000);
     if (costMinor !== undefined) { req(Number.isSafeInteger(costMinor) && costMinor >= 0, "INVALID_COST", "cost in cents"); w.costMinor = costMinor; }
     w.status = status; w.evidence.push(...evidenceDocIds);
-    w.log.push({ at: this.now(), by: userId, note: text(note, "note", 1000) });
+    w.log.push({ at: this.now(), by: userId, note: why });
     this.done(userId, "workorder.progress", id, { status });
   }
   /** Staff verify completed work; plan counters reset from verified completion only. */

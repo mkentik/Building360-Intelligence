@@ -2,9 +2,9 @@ import { useState } from "react";
 import type { PeriodPreview, Statement } from "@b360/domain";
 import { parseEuroToMinor } from "./eur";
 import { fmt } from "./i18n";
-import { Feedback, Field, MonthSelect, Sub, TextField, UnitSelect, eur, exemptText, lbl, useRun, type Ctx } from "./ui";
+import { Select, Feedback, Field, MonthSelect, Sub, TextField, UnitSelect, eur, exemptText, lbl, useRun, type Ctx } from "./ui";
 
-const unitCodes = (c: Ctx): string[] => (c.can("statement:read:any") ? c.book.unitBalances(c.userId).map((u) => u.unit) : c.ownUnit ? [c.ownUnit] : []);
+const unitCodes = (c: Ctx): string[] => (c.can("statement:read:any") ? c.book.unitBalances(c.userId).map((u) => u.unit) : c.ownUnits);
 
 export function Expenses({ c, month, setMonth }: { c: Ctx; month: string; setMonth: (m: string) => void }) {
   const { error, ok, run } = useRun();
@@ -181,17 +181,19 @@ export function Payments({ c }: { c: Ctx }) {
   const [date, setDate] = useState(c.book.currentDate);
   const [method, setMethod] = useState<"bank" | "cash">("bank");
   const [ref, setRef] = useState("");
+  const [target, setTarget] = useState("");
   const [reversing, setReversing] = useState<string | null>(null);
   const [why, setWhy] = useState("");
   const canRecord = c.can("payment:record");
   const canReverse = c.can("payment:reverse");
   const canCredit = c.can("credit:apply");
   const receipts = unit ? c.book.receipts(c.userId, unit) : [];
+  const openCharges = unit && canRecord ? c.book.charges(c.userId, unit).filter((x) => x.outstandingMinor > 0) : [];
   const bal = unit ? c.book.unitBalanceFor(c.userId, unit) : { outstandingMinor: 0, creditMinor: 0 };
   return (
     <section aria-labelledby="h-pay">
       <h2 id="h-pay">{c.t.subPayments}</h2>
-      <UnitSelect c={c} value={unit} onChange={setUnit} units={units} />
+      <UnitSelect c={c} value={unit} onChange={(u) => { setUnit(u); setTarget(""); }} units={units} />
       <p>{c.t.owed}: <strong>{eur(c, bal.outstandingMinor)}</strong> · {c.t.credit}: {eur(c, bal.creditMinor)}</p>
       <Feedback t={c.t} error={error} ok={ok} />
       {canRecord && (
@@ -200,12 +202,13 @@ export function Payments({ c }: { c: Ctx }) {
           const minor = parseEuroToMinor(amount);
           if (minor === null) { run(() => { throw new Error(c.t.amountInvalid); }); return; }
           const key = `ui-pay-${unit}-${date}-${minor}-${c.book.snapshot().payments.length}`;
-          run(() => { c.book.recordPayment(c.userId, { unit, amountMinor: minor, date, method, reference: ref, key }); setAmount(""); setRef(""); }, c.t.recorded);
+          run(() => { c.book.recordPayment(c.userId, { unit, amountMinor: minor, date, method, reference: ref, key, ...(target ? { targetChargeIds: [target] } : {}) }); setAmount(""); setRef(""); setTarget(""); }, c.t.recorded);
         }}>
           <h3>{c.t.recordPayment}</h3>
           <Field label={c.t.amount}>{(id) => <input id={id} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} required />}</Field>
           <Field label={c.t.date}>{(id) => <input id={id} type="date" value={date} onChange={(e) => setDate(e.target.value)} required />}</Field>
           <Field label={c.t.method}>{(id) => <select id={id} value={method} onChange={(e) => setMethod(e.target.value as "bank" | "cash")}><option value="bank">{c.t.bank}</option><option value="cash">{c.t.cash}</option></select>}</Field>
+          <Select label={c.t.o6Charge} value={target} onChange={setTarget} options={[{ value: "", label: c.t.o6Oldest }, ...openCharges.map((x) => ({ value: x.id, label: `${lbl(c, x.label)} · ${x.dueDate} · ${eur(c, x.outstandingMinor)}` }))]} />
           <Field label={c.t.reference}>{(id) => <input id={id} value={ref} onChange={(e) => setRef(e.target.value)} required />}</Field>
           <button type="submit">{c.t.recordPayment}</button>
         </form>

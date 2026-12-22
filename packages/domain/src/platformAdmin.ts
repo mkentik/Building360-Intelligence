@@ -42,7 +42,7 @@ export class PlatformAdmin {
     this.need(userId);
     const o = this.s.orgs.find((x) => x.orgId === orgId);
     if (!o) throw new DomainError("NOT_FOUND", "unknown company");
-    o.status = status; o.reason = text(reason, "reason", 300);
+    o.reason = text(reason, "reason", 300); o.status = status;
     const p = this.portfolios.get(orgId);
     if (p) (p.state as OrgState).status = status;
     this.s.audit.push({ at: this.now(), by: userId, action: status === "suspended" ? "org.suspend" : "org.reactivate", orgId, reason: o.reason });

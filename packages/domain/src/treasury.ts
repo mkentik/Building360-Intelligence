@@ -8,11 +8,13 @@ import { DomainError } from "./errors";
 import { Module, clone, req, text } from "./module";
 import { fundingSchedule } from "./money";
 import { hmacSha256Hex, isValidRf, rfReference, safeEqual, sha256Hex } from "./crypto";
-import { daysBetween, monthFromIndex, monthIndex, type IsoDate } from "./dates";
+import { addMonths, assertIsoDate, daysBetween, type IsoDate } from "./dates";
 
 export interface Budget { year: number; lines: Record<string, number>; approvedBy: string; evidence: string }
 export interface BankLine { id: string; date: IsoDate; amountMinor: number; reference: string; hash: string; status: "unmatched" | "matched" | "ignored"; paymentId?: string; suggestion?: { unit: string; reason: string } }
-export interface Arrangement { id: string; unit: string; totalMinor: number; installments: { due: IsoDate; amountMinor: number }[]; status: "active" | "completed" | "defaulted" | "cancelled"; startedAt: IsoDate; evidence: string; paidAtStartMinor: number }
+export interface Arrangement { id: string; unit: string; totalMinor: number; installments: { due: IsoDate; amountMinor: number }[]; status: "active" | "completed" | "defaulted" | "cancelled" | "replaced"; startedAt: IsoDate; evidence: string; paidAtStartMinor: number;
+  /** How the plan ended before it was paid. The debt itself stays in the ledger. */
+  ended?: { at: string; by: string; reason: string; evidence: string; remainingMinor: number; replacedBy?: string } }
 export interface Intent { id: string; unit: string; amountMinor: number; rf: string; status: "created" | "succeeded" | "failed"; createdAt: string; providerTxId?: string }
 interface TState { budgets: Budget[]; bank: BankLine[]; arrangements: Arrangement[]; intents: Intent[]; webhookEvents: string[]; reminders: { id: string; unit: string; at: string; text: string; channel: "in-app" }[]; optOut: string[] }
 
@@ -41,8 +43,8 @@ export class Treasury extends Module<TState> {
   setBudget(userId: string, year: number, lines: Record<string, number>, evidence: string) {
     this.need(userId, "budget:manage");
     req(Object.values(lines).every((v) => Number.isSafeInteger(v) && v >= 0), "INVALID_BUDGET", "budget lines are cents");
-    this.st.budgets = this.st.budgets.filter((b) => b.year !== year);
-    this.st.budgets.push({ year, lines: clone(lines), approvedBy: userId, evidence: text(evidence, "evidence") });
+    const next = { year, lines: clone(lines), approvedBy: userId, evidence: text(evidence, "evidence") };
+    this.st.budgets = [...this.st.budgets.filter((b) => b.year !== year), next];
     this.done(userId, "budget.set", String(year));
   }
   /** Budget vs actual per service, from published expenses. */
@@ -122,18 +124,49 @@ export class Treasury extends Module<TState> {
   /** Installment plan with the approved true-up (remainder in the last installment). */
   arrange(userId: string, unit: string, installments: number, firstDue: IsoDate, evidence: string): Arrangement {
     this.need(userId, "arrangement:manage", unit);
-    req(Number.isSafeInteger(installments) && installments >= 2 && installments <= 36, "INVALID_PLAN", "2-36 installments");
     req(!this.st.arrangements.some((a) => a.unit === unit && a.status === "active"), "PLAN_EXISTS", "an active arrangement exists");
-    const debt = runAsSystem(this.book, () => this.book.unitBalanceFor("system", unit)).outstandingMinor;
-    req(debt > 0, "NO_DEBT", "no outstanding balance");
-    const sched = fundingSchedule(debt, 0, installments);
-    const start = monthIndex(firstDue.slice(0, 7));
-    const a: Arrangement = { id: this.id("ARR"), unit, totalMinor: debt, status: "active", startedAt: this.today(), evidence: text(evidence, "agreement reference"), paidAtStartMinor: this.paidTotal(unit),
-      installments: sched.map((amountMinor, i) => ({ due: `${monthFromIndex(start + i)}${firstDue.slice(7)}`, amountMinor })) };
+    return this.addPlan(userId, unit, this.owed(unit), installments, firstDue, evidence);
+  }
+  private owed(unit: string) { return runAsSystem(this.book, () => this.book.unitBalanceFor("system", unit)).outstandingMinor; }
+  private addPlan(userId: string, unit: string, totalMinor: number, installments: number, firstDue: IsoDate, evidence: string): Arrangement {
+    req(Number.isSafeInteger(installments) && installments >= 2 && installments <= 36, "INVALID_PLAN", "2-36 installments");
+    assertIsoDate(firstDue, "first due date");
+    req(totalMinor > 0, "NO_DEBT", "no outstanding balance");
+    const why = text(evidence, "agreement reference");
+    const a: Arrangement = { id: this.id("ARR"), unit, totalMinor, status: "active", startedAt: this.today(), evidence: why, paidAtStartMinor: this.paidTotal(unit),
+      installments: fundingSchedule(totalMinor, 0, installments).map((amountMinor, i) => ({ due: addMonths(firstDue, i), amountMinor })) };
     this.st.arrangements.push(a);
-    this.done(userId, "arrangement.create", a.id, { totalMinor: debt, installments });
+    this.done(userId, "arrangement.create", a.id, { totalMinor, installments });
     return clone(a);
   }
+  /** An active plan with what is still to pay on it. */
+  private activePlan(userId: string, id: string): { a: Arrangement; remainingMinor: number } {
+    const a = this.st.arrangements.find((x) => x.id === id);
+    this.need(userId, "arrangement:manage", id, a?.unit);
+    if (!a) throw new DomainError("NOT_FOUND", "arrangement not found");
+    const remainingMinor = a.totalMinor - this.paidOn(a);
+    req(a.status === "active" && remainingMinor > 0, "NOT_ACTIVE", "this arrangement is not active");
+    return { a, remainingMinor };
+  }
+  /** Ends a plan. The plan stays as a record and the debt stays in the ledger. */
+  cancelArrangement(userId: string, id: string, reason: string, evidence: string): Arrangement {
+    const { a, remainingMinor } = this.activePlan(userId, id);
+    a.ended = { at: this.now(), by: userId, reason: text(reason, "reason", 500), evidence: text(evidence, "evidence", 500), remainingMinor };
+    a.status = "cancelled";
+    this.done(userId, "arrangement.cancel", id, { remainingMinor });
+    return clone(a);
+  }
+  /** A new agreement for what is still to pay. All or nothing: the old plan ends only when the new one is valid. */
+  reallocate(userId: string, id: string, installments: number, firstDue: IsoDate, evidence: string): Arrangement {
+    const { a, remainingMinor } = this.activePlan(userId, id);
+    // A charge can have been reversed since the plan started, so the new plan never asks for more than the ledger does.
+    const n = this.addPlan(userId, a.unit, Math.min(remainingMinor, this.owed(a.unit)), installments, firstDue, evidence);
+    a.ended = { at: this.now(), by: userId, reason: "new agreement", evidence: n.evidence, remainingMinor, replacedBy: n.id };
+    a.status = "replaced";
+    this.done(userId, "arrangement.replace", id, { by: n.id });
+    return n;
+  }
+  private paidOn(a: Arrangement) { return a.ended ? a.totalMinor - a.ended.remainingMinor : Math.max(0, this.paidTotal(a.unit) - a.paidAtStartMinor); }
   private paidTotal(unit: string) {
     return runAsSystem(this.book, () => this.book.allPayments("system")).filter((p) => p.unit === unit && !p.reversed && p.method !== "credit").reduce((s, p) => s + p.amountMinor, 0);
   }
@@ -142,10 +175,10 @@ export class Treasury extends Module<TState> {
     const a = this.st.arrangements.find((x) => x.id === id);
     if (!a) throw new DomainError("NOT_FOUND", "arrangement not found");
     if (!this.book.can(userId, "arrangement:manage")) this.need(userId, "statement:read:own", id, a.unit);
-    const paid = this.paidTotal(a.unit) - a.paidAtStartMinor;
+    const paid = this.paidOn(a);
     const dueSoFar = a.installments.filter((i) => i.due <= on).reduce((s, i) => s + i.amountMinor, 0);
     if (a.status === "active" && paid >= a.totalMinor) a.status = "completed";
-    return { ...clone(a), paidMinor: paid, dueSoFarMinor: dueSoFar, behindMinor: Math.max(0, dueSoFar - paid) };
+    return { ...clone(a), paidMinor: paid, dueSoFarMinor: dueSoFar, behindMinor: a.ended ? 0 : Math.max(0, dueSoFar - paid) };
   }
   /** Sandbox provider: create a payment intent with an RF reference. */
   createIntent(userId: string, unit: string, amountMinor: number): Intent {
@@ -203,7 +236,7 @@ export class Treasury extends Module<TState> {
     for (const r of rows) {
       if (this.st.optOut.includes(r.unit)) continue;
       const last = this.st.reminders.filter((x) => x.unit === r.unit).at(-1);
-      if (last && daysBetween(last.at.slice(0, 10), on) < 7) continue;
+      if (last && daysBetween(this.book.dayOf(last.at), on) < 7) continue;
       const late = runAsSystem(this.book, () => this.book.allCharges("system")).some((c) => c.unit === r.unit && c.outstandingMinor > 0 && daysBetween(c.dueDate, on) >= minDaysLate);
       if (!late) continue;
       this.st.reminders.push({ id: this.id("RMD"), unit: r.unit, at: this.now(), text: `Unit ${r.unit}: outstanding balance ${r.total - r.current} cents is overdue.`, channel: "in-app" });

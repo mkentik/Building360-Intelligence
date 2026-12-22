@@ -137,7 +137,7 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
   const book = store.book();
   const mods = store.mods();
   const can = (a: Action) => book.can(persona.id, a, persona.unit);
-  const c: Ctx = { book, userId: persona.id, can, ownUnit: persona.unit, t, il: intlLocale[locale], locale, mods, store, mode };
+  const c: Ctx = { book, userId: persona.id, can, ownUnit: persona.unit, ownUnits: [...new Set([...(persona.unit ? [persona.unit] : []), ...book.unitsOf(persona.id)])], t, il: intlLocale[locale], locale, mods, store, mode };
   const enabled = mods.config.enabledModules();
   const sub = store.sub();
   const on = (k: ModuleKey) => enabled.includes(k);

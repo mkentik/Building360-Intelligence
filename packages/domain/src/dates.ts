@@ -41,3 +41,19 @@ export function daysBetween(a: IsoDate, b: IsoDate): number {
   const t = (s: IsoDate) => Date.UTC(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)));
   return (t(b) - t(a)) / 86_400_000;
 }
+
+/** The same day `n` months later. A day that the month does not have becomes the last day of that month (31 January + 1 = 28 or 29 February). */
+export function addMonths(d: IsoDate, n: number): IsoDate {
+  assertIsoDate(d);
+  const m = monthFromIndex(monthIndex(monthOf(d)) + n);
+  const last = daysBetween(monthStart(m), monthEndExclusive(m));
+  return `${m}-${pad2(Math.min(Number(d.slice(8, 10)), last))}`;
+}
+const zones = new Map<string, Intl.DateTimeFormat>();
+/** The calendar date of a moment in a time zone. */
+export function dateIn(iso: string, timeZone: string): IsoDate {
+  let f = zones.get(timeZone);
+  if (!f) { f = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }); zones.set(timeZone, f); }
+  const p = Object.fromEntries(f.formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  return `${p["year"]}-${p["month"]}-${p["day"]}`;
+}

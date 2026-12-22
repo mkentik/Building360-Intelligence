@@ -33,7 +33,7 @@ export function ReportsScreen({ c }: { c: Ctx }) {
   );
 }
 
-const annualUnits = (c: Ctx): string[] => (c.can("statement:read:any") ? c.book.unitBalances(c.userId).map((u) => u.unit) : c.ownUnit && c.can("statement:read:own") ? [c.ownUnit] : []);
+const annualUnits = (c: Ctx): string[] => (c.can("statement:read:any") ? c.book.unitBalances(c.userId).map((u) => u.unit) : c.can("statement:read:own") ? c.ownUnits : []);
 /** 1234 basis points as "12.3%", cut and not rounded up, so 99.99% never reads as 100%. */
 const pct = (c: Ctx, bp: number) => { const n = Math.abs(bp), rest = n % 100; return `${bp < 0 ? "-" : ""}${(n - rest) / 100}${c.locale === "el" ? "," : "."}${(rest - (rest % 10)) / 10}%`; };
 const serviceName = (c: Ctx, id: string) => { const s = c.mods.reports.serviceNames(c.userId)[id]; return s ? s[c.locale] : id; };
@@ -182,6 +182,27 @@ function Bank({ c }: { c: Ctx }) {
     </>
   );
 }
+function PlanActions({ c, id, leftMinor, run }: { c: Ctx; id: string; leftMinor: number; run: ReturnType<typeof useRun>["run"] }) {
+  const t = c.mods.treasury;
+  const [f, setF] = useState({ n: "3", first: "", ev: "", why: "", endEv: "" });
+  return (
+    <details>
+      <summary>{c.t.o6PlanChange}</summary>
+      <p>{fmt(c.t.o6PlanLeft, { amount: eur(c, leftMinor) })}. {c.t.o6PlanDebt}</p>
+      <form className="form" onSubmit={(e) => { e.preventDefault(); run(() => { t.reallocate(c.userId, id, Number(f.n), f.first, f.ev); }, c.t.addedOk); }}>
+        <TextField label={c.t.o6PlanNewN} value={f.n} onChange={(v) => setF({ ...f, n: v })} inputMode="numeric" />
+        <TextField label={c.t.o6PlanNewFirst} value={f.first} onChange={(v) => setF({ ...f, first: v })} />
+        <TextField label={c.t.o6PlanNewEv} value={f.ev} onChange={(v) => setF({ ...f, ev: v })} />
+        <button type="submit">{c.t.o6PlanSave}</button>
+      </form>
+      <form className="form" onSubmit={(e) => { e.preventDefault(); run(() => { t.cancelArrangement(c.userId, id, f.why, f.endEv); }, c.t.addedOk); }}>
+        <TextField label={c.t.o6PlanEndWhy} value={f.why} onChange={(v) => setF({ ...f, why: v })} />
+        <TextField label={c.t.o6PlanEndEv} value={f.endEv} onChange={(v) => setF({ ...f, endEv: v })} />
+        <button type="submit">{c.t.o6PlanEnd}</button>
+      </form>
+    </details>
+  );
+}
 function Arrangements({ c }: { c: Ctx }) {
   const t = c.mods.treasury;
   const { run, error, ok } = useRun();
@@ -194,9 +215,11 @@ function Arrangements({ c }: { c: Ctx }) {
         const s = t.arrangementStatus(c.userId, a.id, c.book.currentDate);
         return (
           <article key={a.id} className="card">
-            <strong>{a.unit}: {eur(c, a.totalMinor)} · {s.status}</strong>
+            <strong>{a.unit}: {eur(c, a.totalMinor)} · {c.t[`o6Ps_${s.status}`]}</strong>
+            {a.ended && <span className="note">{a.ended.replacedBy ? fmt(c.t.o6ReplacedBy, { id: a.ended.replacedBy }) : a.ended.reason} · {a.ended.evidence} · {fmt(c.t.o6PlanLeft, { amount: eur(c, a.ended.remainingMinor) })}</span>}
             <span>{c.t.paid}: {eur(c, s.paidMinor)} · {c.t.behind}: {eur(c, s.behindMinor)}</span>
             <Table head={[c.t.dueDate, c.t.amount]} rows={a.installments.map((i) => [i.due, eur(c, i.amountMinor)])} />
+            {s.status === "active" && <PlanActions c={c} id={a.id} leftMinor={a.totalMinor - s.paidMinor} run={run} />}
           </article>
         );
       })}
@@ -213,7 +236,7 @@ function Arrangements({ c }: { c: Ctx }) {
 function Provider({ c }: { c: Ctx }) {
   const t = c.mods.treasury;
   const { run, error, ok } = useRun();
-  const units = c.can("statement:read:any") ? c.book.unitCodes() : c.ownUnit ? [c.ownUnit] : [];
+  const units = c.can("statement:read:any") ? c.book.unitCodes() : c.ownUnits;
   const [unit, setUnit] = useState(units[0] ?? "");
   const [amount, setAmount] = useState("10.00");
   const intents = t.intents(c.userId);

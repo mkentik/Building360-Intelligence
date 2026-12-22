@@ -254,6 +254,8 @@ export class PropertyStructure extends Module<State> {
     this.need(userId, "structure:manage", id);
     const n = this.nodeOf(id);
     this.scopeCheck(userId, id);
+    // All fields or none: a wrong field undoes the ones before it.
+    this.book.transaction(() => {
     if (patch.name !== undefined) n.name = text(patch.name, "name", 120);
     if (patch.level !== undefined) { req(n.kind === "floor" && Number.isSafeInteger(patch.level), "INVALID_LEVEL", "only floors have a level"); n.level = patch.level; }
     if (patch.address) {
@@ -272,6 +274,7 @@ export class PropertyStructure extends Module<State> {
     if (patch.accountKeys) { req(patch.accountKeys.every((k) => /^[a-z0-9:_-]{1,60}$/.test(k)), "INVALID_ACCOUNT", "ledger account keys only; bank numbers are never stored here"); n.accountKeys = [...new Set(patch.accountKeys)]; }
     if (patch.managerUserIds) { req(n.kind === "building", "MANAGERS_ON_BUILDING", "managers are assigned to a building"); n.managerUserIds = [...new Set(patch.managerUserIds)]; }
     this.done(userId, "structure.node.update", id, { fields: Object.keys(patch).length });
+    });
   }
   archiveNode(userId: string, id: string, from: IsoDate, reason: string) {
     this.need(userId, "structure:manage", id);
@@ -282,8 +285,9 @@ export class PropertyStructure extends Module<State> {
     const busy = this.scopeUnits({ kind: "node", id }, from);
     req(busy.length === 0, "NODE_NOT_EMPTY", `${busy.length} active unit(s) are still placed here; relocate or archive them first`);
     req(!this.st.nodes.some((c) => c.parentId === id && c.status === "active"), "NODE_NOT_EMPTY", "archive the child nodes first");
+    const why = text(reason, "reason", 300);
     n.status = "archived"; n.archivedFrom = from;
-    this.done(userId, "structure.node.archive", id, { reason: text(reason, "reason", 300) });
+    this.done(userId, "structure.node.archive", id, { reason: why });
   }
   defineGroup(userId: string, name: string, units: string[]): Group {
     this.need(userId, "structure:manage");
@@ -546,7 +550,7 @@ export class PropertyStructure extends Module<State> {
     this.need(userId, "structure:approve", id);
     const c = this.get(id);
     req(c.status === "pending", "INVALID_STATE", "this change is not waiting for approval");
-    c.status = "rejected"; c.decidedBy = userId; c.decidedAt = this.now(); c.decisionNote = text(note, "reason", 500);
+    c.decisionNote = text(note, "reason", 500); c.status = "rejected"; c.decidedBy = userId; c.decidedAt = this.now();
     this.done(userId, "structure.reject", id);
     return clone(c);
   }

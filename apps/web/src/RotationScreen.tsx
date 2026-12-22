@@ -9,6 +9,7 @@ export function RotationScreen({ c }: { c: Ctx }) {
   const manage = c.can("rotation:manage");
   const [from, setFrom] = useState("2028-01-01");
   const [evidence, setEvidence] = useState("");
+  const [ext, setExt] = useState({ n: "", ev: "" });
   const [reason, setReason] = useState("");
   const [date, setDate] = useState(c.book.currentDate);
   if (v.policy.sequence.length === 0) return <section aria-labelledby="h-rot"><h1 id="h-rot">{c.t.rotationTitle}</h1><p>{c.t.noRotation}</p></section>;
@@ -23,9 +24,18 @@ export function RotationScreen({ c }: { c: Ctx }) {
       <p className="note">{c.t.authorityNote}</p>
       <dl className="sums wide">
         <dt>{c.t.currentTerm}</dt><dd>{cur ? `${cur.unit ?? cur.holder} (${cur.from})` : "-"}</dd>
+        <dt>{c.t.o6TermEnds}</dt><dd>{r.endsOn() ?? "-"}</dd>
         <dt>{c.t.termMonths}</dt><dd>{v.policy.termMonths}</dd>
         <dt>{c.t.sequence}</dt><dd>{v.policy.sequence.join(" → ")}</dd>
       </dl>
+      {manage && cur && (
+        <form className="form" onSubmit={(e) => { e.preventDefault(); run(() => { r.extend(c.userId, Number(ext.n), ext.ev); setExt({ n: "", ev: "" }); }, c.t.addedOk); }}>
+          <TextField label={c.t.o6Months} value={ext.n} onChange={(n) => setExt({ ...ext, n })} inputMode="numeric" />
+          <TextField label={c.t.o6ExtendEv} value={ext.ev} onChange={(ev) => setExt({ ...ext, ev })} />
+          <button type="submit">{c.t.o6Extend}</button>
+        </form>
+      )}
+      <Table caption={c.t.o6Terms} head={[c.t.o6Holder, c.t.o6From, c.t.o6To, c.t.o6Ext]} rows={r.history(c.userId).map((x) => [x.unit ?? x.holder, x.from, x.to ?? "-", x.extendedMonths])} />
       <h2>{c.t.upcoming}</h2>
       <ol className="inline-list">{r.schedule(from, 4).map((s) => <li key={s.from}>{s.unit} ({s.from})</li>)}</ol>
       <h2>{c.t.candidacies}</h2>
@@ -33,7 +43,7 @@ export function RotationScreen({ c }: { c: Ctx }) {
         x.unit, x.proposedFrom, <Pill key="s" text={c.t[`cand_${x.status}` as "cand_proposed"]} tone={x.status === "appointed" || x.status === "transferred" ? "ok" : x.status === "refused" ? "warn" : "neutral"} />,
         x.reason ?? x.evidence ?? "",
         <span key="a" className="actions">
-          {x.status === "proposed" && c.ownUnit === x.unit && c.can("rotation:respond") && (<>
+          {x.status === "proposed" && c.ownUnits.includes(x.unit) && c.can("rotation:respond") && (<>
             <button type="button" onClick={() => run(() => { r.respond(c.userId, x.id, true); }, c.t.cand_accepted)}>{c.t.accept}</button>
             <button type="button" onClick={() => run(() => { r.respond(c.userId, x.id, false, reason); }, c.t.cand_refused)}>{c.t.refuse}</button>
           </>)}
@@ -41,9 +51,9 @@ export function RotationScreen({ c }: { c: Ctx }) {
           {manage && x.status === "accepted" && <button type="button" onClick={() => run(() => { r.approveAppointment(c.userId, x.id, evidence); }, c.t.cand_appointed)}>{c.t.approveAppointment}</button>}
         </span>,
       ])} />
-      {(manage || open.some((x) => x.unit === c.ownUnit)) && (
+      {(manage || open.some((x) => c.ownUnits.includes(x.unit))) && (
         <div className="form">
-          {open.some((x) => x.status === "proposed" && x.unit === c.ownUnit) && <TextField label={c.t.reason} value={reason} onChange={setReason} />}
+          {open.some((x) => x.status === "proposed" && c.ownUnits.includes(x.unit)) && <TextField label={c.t.reason} value={reason} onChange={setReason} />}
           {manage && <TextField label={c.t.evidence} value={evidence} onChange={setEvidence} />}
           {manage && !v.candidacies.some((x) => ["proposed", "accepted", "appointed"].includes(x.status)) && (<>
             <TextField label={c.t.startsOn} value={from} onChange={setFrom} />

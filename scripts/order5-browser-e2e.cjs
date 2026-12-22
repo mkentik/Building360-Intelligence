@@ -97,6 +97,46 @@ async function run(browser, k) {
   });
   await part('contracts', async () => { await tab(g('Maintenance', 'Συντήρηση'), 'prop'); await press(btn(g('Contracts and parts', /Συμβάσεις/))); await page.locator('main details summary').first().click().catch(() => {}); await look('contracts'); });
   await part('incidents', async () => { await tab(g('Community', 'Κοινότητα'), 'task'); await press(btn(g('Requests and faults', 'Αιτήματα και βλάβες'))); await look('incidents'); });
+  await part('announcement: draft, date, back to draft, publish', async () => {
+    await press(btn(g('Announcements', 'Ανακοινώσεις')));
+    await page.getByLabel(g('Title', 'Τίτλος'), { exact: true }).fill('Synthetic notice'); await page.getByLabel(g('Text', 'Κείμενο'), { exact: true }).fill('Water is off at 9');
+    await page.getByLabel(g('For', 'Για'), { exact: true }).selectOption('owners'); await press(btn(g('Save as draft', 'Αποθήκευση ως πρόχειρο')));
+    const card = page.getByRole('listitem', { name: /Synthetic notice/ }); const day = g(/Publish on/, /Δημοσίευση στις/);
+    await card.getByLabel(day).fill('2027-12-20'); await press(card.getByRole('button', { name: g('Schedule', 'Προγραμματισμός') })); await card.getByText(/2027-12-20/).first().waitFor(); await look('announcement');
+    await press(card.getByRole('button', { name: g('Back to draft', 'Επιστροφή σε πρόχειρο') })); await press(card.getByRole('button', { name: g('Publish now', 'Δημοσίευση τώρα') }));
+    await card.getByRole('button', { name: g('Edit', 'Επεξεργασία') }).waitFor({ state: 'detached' });
+  });
+  await part('service rule: chosen units by share', async () => {
+    await tab(k.w < 768 ? g('Settings and tools', 'Ρυθμίσεις και εργαλεία') : g('More', 'Περισσότερα'), 'more'); await press(btn(g('Services and rules', 'Υπηρεσίες και κανόνες')));
+    await page.getByLabel(g('Copy settings from', 'Αντιγραφή ρυθμίσεων από')).selectOption('garden');
+    await page.getByLabel(g('Method', 'Τρόπος'), { exact: true }).selectOption('shares');
+    const total = page.getByLabel(g(/must add up to/, /πρέπει να έχουν άθροισμα/)); const all = await total.inputValue();
+    await press(page.getByRole('group', { name: g('Units that take part', 'Κατοικίες που συμμετέχουν') }).locator('label').last());
+    if (!(Number(await total.inputValue()) < Number(all))) throw new Error(`the total stayed at ${all}`);
+    await look('service-rule');
+  });
+  await part('payment for a chosen charge', async () => {
+    await tab(g('Bills', 'Λογαριασμοί'), 'fin'); await press(btn(g(/^Payments and/, /^Πληρωμές και/)));
+    const charge = page.getByLabel(g('Which charge', 'Ποια χρέωση'));
+    if (await charge.locator('option').count() < 2) throw new Error('no open charge to pick');
+    await charge.selectOption({ index: 1 }); await look('payment-charge');
+  });
+  await part('debt plan: new agreement and end', async () => {
+    await tab(g('Reports', 'Αναφορές'), 'fin'); await press(btn(g('Instalment plans', 'Διακανονισμοί')));
+    await page.getByLabel(g('Invoice or decision reference', 'Τιμολόγιο ή απόφαση'), { exact: true }).fill('Synthetic 1'); await press(btn(g('Create plan', 'Δημιουργία διακανονισμού')));
+    const last = page.getByRole('article').last(); const openPlan = async () => press(last.locator('summary'));
+    await openPlan(); await look('debt-plan');
+    await last.getByLabel(g(/New first due date/, /Νέα πρώτη δόση/)).fill('2027-05-31'); await last.getByLabel(g(/new agreement/, /νέας συμφωνίας/)).fill('Synthetic 2');
+    await press(last.getByRole('button', { name: g('Save new agreement', 'Αποθήκευση νέας συμφωνίας') })); await page.getByText('2027-06-30').waitFor();
+    if (await last.locator('details[open]').count() === 0) await openPlan();
+    await last.getByLabel(g(/Reason for ending/, /Λόγος λήξης/)).fill('Synthetic'); await last.getByLabel(g(/^Evidence/, /^Αποδεικτικό/)).fill('Synthetic letter');
+    await press(last.getByRole('button', { name: g('End the plan', 'Λήξη διακανονισμού') })); await last.getByText(g(/Cancelled/, /Ακυρώθηκε/)).waitFor();
+  });
+  await part('manager term: extension', async () => {
+    await tab(g('Manager rotation', 'Εναλλαγή διαχειριστή'), 'task');
+    await page.getByLabel(g('Months to add', 'Μήνες παράτασης')).fill('2'); await page.getByLabel(g('Decision for the extension', 'Απόφαση για την παράταση')).fill('Synthetic decision');
+    await press(btn(g('Extend the term', 'Παράταση θητείας'))); await page.locator('.okmsg').first().waitFor(); await look('manager-term');
+  });
   await part('wizard: 8 houses with resume after reload', async () => {
     if (k.w < 768) await press(btn(g('Account and display', 'Λογαριασμός και εμφάνιση')));
     await page.locator('select').filter({ has: page.locator('option[value=company]') }).first().selectOption('company'); await signIn('coadmin');

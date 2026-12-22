@@ -4,6 +4,7 @@
  * Privacy: residents only see channels they belong to; no resident sees another resident's debt here.
  */
 import type { Book } from "./book";
+import { assertIsoDate } from "./dates";
 import { DomainError } from "./errors";
 import { Module, clone, req, text } from "./module";
 
@@ -11,7 +12,9 @@ export interface Channel { id: string; kind: "building" | "group" | "direct"; na
 export interface Attachment { name: string; mime: string; bytes: number; sha256: string }
 export interface Message { id: string; channelId: string; from: string; body: string; at: string; attachments: Attachment[]; readBy: string[]; hidden?: { by: string; reason: string } }
 export interface Report { id: string; messageId: string; by: string; reason: string; status: "open" | "upheld" | "dismissed"; decidedBy?: string }
-export interface Announcement { id: string; title: string; body: string; at: string; by: string; audience: "all" | "owners" | "tenants"; requireConfirm: boolean; confirmedBy: string[]; pinned: boolean; expires?: string }
+export interface Announcement { id: string; title: string; body: string; at: string; by: string; audience: "all" | "owners" | "tenants"; requireConfirm: boolean; confirmedBy: string[]; pinned: boolean; expires?: string; /** Not published: only staff see it. */ draft?: true; /** Visible from this date (time zone of the building). */ publishOn?: string }
+export interface AnnouncementInput { title: string; body: string; audience?: "all" | "owners" | "tenants"; requireConfirm?: boolean; pinned?: boolean; expires?: string }
+export type AnnouncementStatus = "draft" | "scheduled" | "published";
 export interface Incident { id: string; kind: "complaint" | "maintenance" | "safety" | "noise" | "other"; title: string; body: string; unit?: string; by: string; at: string; status: "open" | "in_progress" | "resolved" | "closed"; priority: "low" | "normal" | "high" | "urgent"; history: { at: string; by: string; status: string; note: string }[]; workOrderId?: string; private: boolean; /** M33-07 */ confirmation?: { by: string; at: string; accepted: boolean }; /** M33-08 */ relatedTo?: string[] }
 export interface Poll { id: string; question: string; options: string[]; by: string; closes: string; votes: Record<string, number>; anonymous: boolean; voters: string[] }
 interface CommState { channels: Channel[]; messages: Message[]; reports: Report[]; blocks: Record<string, string[]>; mutes: Record<string, string[]>; announcements: Announcement[]; incidents: Incident[]; polls: Poll[] }
@@ -114,29 +117,88 @@ export class Community extends Module<CommState> {
     this.need(userId, "moderation:act", reportId);
     const r = this.st.reports.find((x) => x.id === reportId);
     if (!r || r.status !== "open") throw new DomainError("NOT_OPEN", "report is not open");
+    const why = uphold ? text(note, "note", 500) : "";
     r.status = uphold ? "upheld" : "dismissed"; r.decidedBy = userId;
-    if (uphold) { const m = this.st.messages.find((x) => x.id === r.messageId); if (m) m.hidden = { by: userId, reason: text(note, "note", 500) }; }
+    if (uphold) { const m = this.st.messages.find((x) => x.id === r.messageId); if (m) m.hidden = { by: userId, reason: why }; }
     this.done(userId, "moderation.decide", reportId, { upheld: uphold ? 1 : 0 });
   }
   reports(userId: string) { this.need(userId, "moderation:act"); return clone(this.st.reports); }
 
-  announce(userId: string, input: { title: string; body: string; audience?: "all" | "owners" | "tenants"; requireConfirm?: boolean; pinned?: boolean; expires?: string }): Announcement {
+  private annInput(input: AnnouncementInput) {
+    const audience = input.audience ?? "all";
+    req(["all", "owners", "tenants"].includes(audience), "INVALID_AUDIENCE", "audience is all, owners or tenants");
+    if (input.expires) assertIsoDate(input.expires, "expiry date");
+    return { title: text(input.title, "title", 200), body: text(input.body, "body", 8000), audience, requireConfirm: !!input.requireConfirm, pinned: !!input.pinned, ...(input.expires ? { expires: input.expires } : {}) };
+  }
+  announce(userId: string, input: AnnouncementInput): Announcement {
     this.need(userId, "announcement:publish");
-    const a: Announcement = { id: this.id("ANN"), title: text(input.title, "title", 200), body: text(input.body, "body", 8000), at: this.now(), by: userId, audience: input.audience ?? "all", requireConfirm: !!input.requireConfirm, confirmedBy: [], pinned: !!input.pinned, ...(input.expires ? { expires: input.expires } : {}) };
+    const a: Announcement = { ...this.annInput(input), id: this.id("ANN"), at: this.now(), by: userId, confirmedBy: [] };
     this.st.announcements.push(a);
     this.done(userId, "announcement.publish", a.id);
     return clone(a);
   }
+  private annStatus(a: Announcement): AnnouncementStatus {
+    return a.draft ? "draft" : a.publishOn && a.publishOn > this.today() ? "scheduled" : "published";
+  }
+  /** An announcement that residents have not seen yet. A published one is a record and never changes. */
+  private unpublished(userId: string, id: string): Announcement {
+    this.need(userId, "announcement:publish", id);
+    const a = this.st.announcements.find((x) => x.id === id);
+    if (!a) throw new DomainError("NOT_FOUND", "announcement not found");
+    req(this.annStatus(a) !== "published", "PUBLISHED", "this announcement is already published");
+    return a;
+  }
+  private annView(a: Announcement) { return { ...clone(a), status: this.annStatus(a) }; }
+  saveDraft(userId: string, input: AnnouncementInput) {
+    this.need(userId, "announcement:publish");
+    const a: Announcement = { ...this.annInput(input), id: this.id("ANN"), at: this.now(), by: userId, confirmedBy: [], draft: true };
+    this.st.announcements.push(a);
+    this.done(userId, "announcement.draft", a.id);
+    return this.annView(a);
+  }
+  updateDraft(userId: string, id: string, input: AnnouncementInput) {
+    const a = this.unpublished(userId, id);
+    const next = this.annInput(input);
+    delete a.expires;
+    Object.assign(a, next);
+    this.done(userId, "announcement.edit", id);
+    return this.annView(a);
+  }
+  /** Publishes now, or on a later date. No server job runs: the announcement becomes visible when the date arrives. */
+  publishDraft(userId: string, id: string, on?: string) {
+    const a = this.unpublished(userId, id);
+    if (on !== undefined) { assertIsoDate(on, "publish date"); req(on >= this.today(), "PAST_DATE", "the publish date is in the past"); }
+    req(!a.expires || a.expires > (on ?? this.today()), "INVALID_RANGE", "the announcement would expire before it is published");
+    delete a.draft; delete a.publishOn;
+    a.at = this.now();
+    if (on !== undefined && on > this.today()) a.publishOn = on;
+    this.done(userId, a.publishOn ? "announcement.schedule" : "announcement.publish", id, a.publishOn ? { on: a.publishOn } : {});
+    return this.annView(a);
+  }
+  /** Turns a scheduled announcement back into a draft. */
+  unschedule(userId: string, id: string) {
+    const a = this.unpublished(userId, id);
+    a.draft = true; delete a.publishOn;
+    this.done(userId, "announcement.unschedule", id);
+    return this.annView(a);
+  }
+  discardDraft(userId: string, id: string) {
+    this.unpublished(userId, id);
+    this.st.announcements = this.st.announcements.filter((x) => x.id !== id);
+    this.done(userId, "announcement.discard", id);
+  }
   private sees(userId: string, a: Announcement) {
     if (this.book.can(userId, "announcement:publish")) return true;
+    if (this.annStatus(a) !== "published") return false;
     if (a.expires && a.expires <= this.today()) return false;
     const roles = this.book.rolesOf(userId);
     return a.audience === "all" || (a.audience === "owners" && roles.includes("owner")) || (a.audience === "tenants" && roles.includes("tenant"));
   }
   announcements(userId: string) {
     this.need(userId, "announcement:read");
-    return this.st.announcements.filter((a) => this.sees(userId, a)).sort((a, b) => Number(b.pinned) - Number(a.pinned) || (a.at < b.at ? 1 : -1))
-      .map((a) => ({ ...clone(a), confirmedBy: this.book.can(userId, "announcement:publish") ? [...a.confirmedBy] : a.confirmedBy.filter((u) => u === userId), confirmedCount: a.confirmedBy.length }));
+    const when = (a: Announcement) => a.publishOn ?? a.at;
+    return this.st.announcements.filter((a) => this.sees(userId, a)).sort((a, b) => Number(b.pinned) - Number(a.pinned) || (when(a) < when(b) ? 1 : -1))
+      .map((a) => ({ ...this.annView(a), confirmedBy: this.book.can(userId, "announcement:publish") ? [...a.confirmedBy] : a.confirmedBy.filter((u) => u === userId), confirmedCount: a.confirmedBy.length }));
   }
   confirm(userId: string, id: string) {
     this.need(userId, "announcement:read");
@@ -159,9 +221,10 @@ export class Community extends Module<CommState> {
     const i = this.st.incidents.find((x) => x.id === id);
     if (!i) throw new DomainError("NOT_FOUND", "incident not found");
     req(i.status !== "closed", "CLOSED", "closed incidents cannot change");
+    const why = text(note, "note", 1000);
     i.status = status;
     if (workOrderId) i.workOrderId = workOrderId;
-    i.history.push({ at: this.now(), by: userId, status, note: text(note, "note", 1000) });
+    i.history.push({ at: this.now(), by: userId, status, note: why });
     this.done(userId, "incident.update", id, { status });
   }
   /** M33-05: hours to first answer (leave "open") and to resolution, by priority. Targets are a building decision, not a legal promise. */
@@ -183,9 +246,10 @@ export class Community extends Module<CommState> {
     if (!i) throw new DomainError("NOT_FOUND", "incident not found");
     req(i.by === userId, "NOT_REPORTER", "only the person who reported it can confirm");
     req(i.status === "resolved", "NOT_RESOLVED", "the incident is not marked resolved");
+    const why = text(note, "note", 1000);
     i.confirmation = { by: userId, at: this.now(), accepted };
     i.status = accepted ? "closed" : "open";
-    i.history.push({ at: this.now(), by: userId, status: i.status, note: text(note, "note", 1000) });
+    i.history.push({ at: this.now(), by: userId, status: i.status, note: why });
     this.done(userId, "incident.confirm", id, { accepted: accepted ? 1 : 0 });
   }
   /** M33-08: link a new incident to earlier ones about the same problem. Staff only; links are both ways. */

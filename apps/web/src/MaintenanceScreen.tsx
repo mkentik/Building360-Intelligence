@@ -234,7 +234,7 @@ function Bookings({ c }: { c: Ctx }) {
   const [fid, setFid] = useState(fac[0]?.id ?? "");
   const [day, setDay] = useState("2027-02-14");
   const [hour, setHour] = useState("10");
-  const unit = c.ownUnit ?? c.book.unitCodes()[0] ?? "";
+  const [unit, setUnit] = useState(c.ownUnit ?? c.ownUnits[0] ?? c.book.unitCodes()[0] ?? "");
   const spots = c.can("asset:read") ? m.spots(c.userId) : [];
   const h = (n: number) => String(n).padStart(2, "0");
   return (
@@ -242,6 +242,7 @@ function Bookings({ c }: { c: Ctx }) {
       <Feedback t={c.t} error={error} ok={ok} />
       {fac.length === 0 ? <p>{c.t.noBookable}</p> : (
         <div className="form">
+          {c.ownUnits.length > 1 && <Select label={c.t.unit} value={unit} onChange={setUnit} options={c.ownUnits.map((u) => ({ value: u, label: u }))} />}
           <Select label={c.t.facility} value={fid} onChange={setFid} options={fac.map((f) => ({ value: f.id, label: f.name }))} />
           <TextField label={c.t.date} value={day} onChange={setDay} />
           <Select label={c.t.hour} value={hour} onChange={setHour} options={Array.from({ length: 12 }, (_, i) => ({ value: String(i + 9), label: `${h(i + 9)}:00` }))} />

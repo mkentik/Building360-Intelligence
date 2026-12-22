@@ -1,7 +1,6 @@
 import { DomainError, PermissionDenied } from "./errors";
 import {
-  assertIsoDate, assertMonth, monthEndExclusive, monthOf, monthStart, monthsBetween, type IsoDate, type Month,
-} from "./dates";
+  assertIsoDate, assertMonth, monthEndExclusive, monthOf, monthStart, monthsBetween, type IsoDate, type Month, dateIn } from "./dates";
 import { assertMinor, journalBalanced, paymentAllocate, sum } from "./money";
 import { allocateForPeriod, termSegments, type AllocationLine, type ManagerTerm, type Segment } from "./allocation";
 import { ACTION_FEATURE, DELEGABLE, GRANTABLE_BY, ROLE_ACTIONS, type Action } from "./permissions";
@@ -162,7 +161,7 @@ export class Book {
     return this.clock();
   }
   private today(): IsoDate {
-    return this.now().slice(0, 10);
+    return dateIn(this.now(), this.s.timezone);
   }
   private nextId(prefix: string, width = 4): string {
     const n = (this.s.counters[prefix] ?? 0) + 1;
@@ -248,6 +247,10 @@ export class Book {
   }
   todayIso(): IsoDate {
     return this.today();
+  }
+  /** The calendar date of a recorded moment in the time zone of the building. */
+  dayOf(iso: string): IsoDate {
+    return dateIn(iso, this.s.timezone);
   }
   /** Units the user is linked to through an active membership. */
   unitsOf(userId: string): string[] {

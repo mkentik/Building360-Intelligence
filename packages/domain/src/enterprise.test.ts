@@ -33,6 +33,7 @@ describe("platform administration", () => {
     expect(plat.overview("ops1")).toEqual([expect.objectContaining({ orgId: "org-ent", status: "active", buildings: 1, complexes: 0 })]);
     expect(JSON.stringify(plat.overview("ops1"))).not.toMatch(/outstanding|balance|owner/i);
     expect(() => plat.suspendOrg("ops1", "org-ent", "")).toThrow();
+    expect(plat.overview("ops1")[0]?.status).toBe("active"); // a refused action changes nothing
     plat.suspendOrg("ops1", "org-ent", "contract ended (synthetic)");
     expect(() => mk(pf, clock, "b-b", 3, 100)).toThrow(/suspended/);
     plat.reactivateOrg("ops1", "org-ent", "renewed (synthetic)");
@@ -60,6 +61,9 @@ describe("mandatory building identity", () => {
     pf.updateIdentity("boss", "b-a", { address: { ...ADDR, number: "2" } });
     expect(pf.identities("boss")[0]).toMatchObject({ buildingId: "b-a", address: { number: "2" }, edits: [{ by: "boss", fields: ["address"] }] });
     expect(() => pf.updateIdentity("boss", "b-a", { address: { ...ADDR, city: "" } })).toThrow();
+    expect(() => pf.updateIdentity("boss", "b-a", { name: "Changed", address: { ...ADDR, city: "" } })).toThrow();
+    expect(pf.identities("boss")[0]).toMatchObject({ address: { number: "2" }, edits: [{ fields: ["address"] }] });
+    expect(pf.identities("boss")[0]?.name).not.toBe("Changed"); // all fields or none
   });
   it("reports existing buildings that lack an identity record", () => {
     const { pf, clock } = company();

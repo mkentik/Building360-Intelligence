@@ -12,19 +12,19 @@ export function Home({ c }: { c: Ctx }) {
   const next = [...terms].filter((x) => x.startsInclusive > today).sort((a, b) => (a.startsInclusive < b.startsInclusive ? -1 : 1))[0];
   const summary = can("summary:read") ? c.book.summary(c.userId) : null;
   const balances = can("statement:read:any") ? c.book.unitBalances(c.userId) : [];
-  const own = c.ownUnit && (can("statement:read:own") || can("statement:read:any")) ? c.book.unitBalanceFor(c.userId, c.ownUnit) : null;
+  const own = can("statement:read:own") || can("statement:read:any") ? c.ownUnits.map((unit) => ({ unit, ...c.book.unitBalanceFor(c.userId, unit) })) : [];
   const drafts = can("expense:draft") ? c.book.expenses(c.userId).filter((e) => e.status === "draft").length : null;
-  const nothing = !summary && !own && balances.length === 0;
+  const nothing = !summary && own.length === 0 && balances.length === 0;
   return (
     <section aria-labelledby="h-home">
       <h1 id="h-home">{c.t.homeTitle}</h1>
-      {own && c.ownUnit && (
-        <div className="card" role="group" aria-label={c.t.yourBalance}>
-          <span className="label">{c.t.yourBalance} ({c.ownUnit})</span>
-          <strong className="big">{own.outstandingMinor === 0 ? c.t.settled : `${c.t.owed}: ${eur(c, own.outstandingMinor)}`}</strong>
-          {own.creditMinor > 0 && <span>{c.t.credit}: {eur(c, own.creditMinor)}</span>}
+      {own.map((b) => (
+        <div className="card" role="group" key={b.unit} aria-label={own.length > 1 ? `${c.t.yourBalance} (${b.unit})` : c.t.yourBalance}>
+          <span className="label">{c.t.yourBalance} ({b.unit})</span>
+          <strong className="big">{b.outstandingMinor === 0 ? c.t.settled : `${c.t.owed}: ${eur(c, b.outstandingMinor)}`}</strong>
+          {b.creditMinor > 0 && <span>{c.t.credit}: {eur(c, b.creditMinor)}</span>}
         </div>
-      )}
+      ))}
       {cfg && (
         <ul className="cards">
           <li className="card"><span className="label">{c.t.managerNow}</span><strong>{now?.holder ?? "-"}</strong></li>

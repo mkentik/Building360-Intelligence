@@ -79,29 +79,53 @@ function Announcements({ c }: { c: Ctx }) {
   const m = c.mods.community;
   const { run, error, ok } = useRun();
   const list = m.announcements(c.userId);
-  const [f, setF] = useState({ title: "", body: "", confirm: false });
+  const staff = c.can("announcement:publish");
+  const blank = { title: "", body: "", confirm: false, audience: "all" as "all" | "owners" | "tenants" };
+  const [f, setF] = useState(blank);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [on, setOn] = useState<Record<string, string>>({});
+  const input = () => ({ title: f.title, body: f.body, requireConfirm: f.confirm, audience: f.audience });
+  const reset = () => { setF(blank); setEditing(null); };
   return (
     <>
       <Feedback t={c.t} error={error} ok={ok} />
       {list.length === 0 && <Empty c={c} />}
       <ul className="cards">
         {list.map((a) => (
-          <li key={a.id} className="card">
-            <strong>{a.title} {a.pinned && <Pill text={c.t.pinned} />}</strong>
+          <li key={a.id} className="card" aria-labelledby={`t-${a.id}`}>
+            <strong id={`t-${a.id}`}>{a.title} {a.pinned && <Pill text={c.t.pinned} />}</strong>
+            {staff && a.status !== "published" && <Pill text={a.status === "draft" ? c.t.o6Draft : fmt(c.t.o6Scheduled, { date: a.publishOn ?? "" })} tone="warn" />}
             <p>{a.body}</p>
-            <span className="note">{a.at.slice(0, 10)}</span>
-            {a.requireConfirm && (c.can("announcement:publish")
+            <span className="note">{a.publishOn ?? a.at.slice(0, 10)}{staff ? ` · ${c.t.o6For}: ${c.t[`o6For_${a.audience}`]}` : ""}</span>
+            {a.requireConfirm && (staff
               ? <span>{c.t.confirmations}: {a.confirmedCount}</span>
               : a.confirmedBy.includes(c.userId) ? <Pill text={c.t.confirmed} tone="ok" /> : <button type="button" onClick={() => run(() => { m.confirm(c.userId, a.id); }, c.t.confirmed)}>{c.t.confirmRead}</button>)}
+            {staff && a.status !== "published" && (<>
+              <span className="actions">
+                <button type="button" onClick={() => { setEditing(a.id); setF({ title: a.title, body: a.body, confirm: a.requireConfirm, audience: a.audience }); }}>{c.t.o6Edit}</button>
+                <button type="button" onClick={() => run(() => { m.publishDraft(c.userId, a.id); if (editing === a.id) reset(); }, c.t.addedOk)}>{c.t.o6PublishNow}</button>
+                {a.status === "scheduled" && <button type="button" onClick={() => run(() => { m.unschedule(c.userId, a.id); }, c.t.addedOk)}>{c.t.o6BackToDraft}</button>}
+                <button type="button" onClick={() => run(() => { m.discardDraft(c.userId, a.id); if (editing === a.id) reset(); }, c.t.addedOk)}>{c.t.o6DeleteDraft}</button>
+              </span>
+              {a.status === "draft" && (<>
+                <TextField label={c.t.o6PublishOn} value={on[a.id] ?? ""} onChange={(v) => setOn({ ...on, [a.id]: v })} />
+                <button type="button" onClick={() => run(() => { m.publishDraft(c.userId, a.id, on[a.id] ?? ""); }, c.t.addedOk)}>{c.t.o6Schedule}</button>
+                <span className="note">{c.t.o6ScheduleNote}</span>
+              </>)}
+            </>)}
           </li>
         ))}
       </ul>
-      {c.can("announcement:publish") && (
-        <form className="form" onSubmit={(e) => { e.preventDefault(); run(() => { m.announce(c.userId, { title: f.title, body: f.body, requireConfirm: f.confirm }); setF({ title: "", body: "", confirm: false }); }, c.t.addedOk); }}>
+      {staff && (
+        <form className="form" onSubmit={(e) => { e.preventDefault(); run(() => { if (editing) m.updateDraft(c.userId, editing, input()); else m.announce(c.userId, input()); reset(); }, c.t.addedOk); }}>
           <TextField label={c.t.title} value={f.title} onChange={(v) => setF({ ...f, title: v })} />
           <TextField label={c.t.body} value={f.body} onChange={(v) => setF({ ...f, body: v })} />
+          <Select label={c.t.o6For} value={f.audience} onChange={(v) => setF({ ...f, audience: v as "all" })} options={(["all", "owners", "tenants"] as const).map((v) => ({ value: v, label: c.t[`o6For_${v}`] }))} />
           <label className="check"><input type="checkbox" checked={f.confirm} onChange={(e) => setF({ ...f, confirm: e.target.checked })} /> {c.t.requireConfirm}</label>
-          <button type="submit">{c.t.publishAnn}</button>
+          <span className="actions">
+            <button type="submit">{editing ? c.t.o6SaveChanges : c.t.publishAnn}</button>
+            {editing ? <button type="button" onClick={reset}>{c.t.cancel}</button> : <button type="button" onClick={() => run(() => { m.saveDraft(c.userId, input()); reset(); }, c.t.o6Drafted)}>{c.t.o6SaveDraft}</button>}
+          </span>
         </form>
       )}
     </>
@@ -113,6 +137,7 @@ function Incidents({ c }: { c: Ctx }) {
   const { run, error, ok } = useRun();
   const list = m.incidents(c.userId);
   const [f, setF] = useState({ kind: "maintenance" as Incident["kind"], title: "", body: "", priority: "normal" as Incident["priority"] });
+  const [unit, setUnit] = useState(c.ownUnit ?? c.ownUnits[0] ?? "");
   const manage = c.can("incident:manage");
   return (
     <>
@@ -134,8 +159,9 @@ function Incidents({ c }: { c: Ctx }) {
         ))}
       </ul>
       {c.can("incident:report") && (
-        <form className="form" onSubmit={(e) => { e.preventDefault(); run(() => { m.reportIncident(c.userId, { ...f, ...(c.ownUnit ? { unit: c.ownUnit } : {}) }); setF({ ...f, title: "", body: "" }); }, c.t.addedOk); }}>
+        <form className="form" onSubmit={(e) => { e.preventDefault(); run(() => { m.reportIncident(c.userId, { ...f, ...(unit ? { unit } : {}) }); setF({ ...f, title: "", body: "" }); }, c.t.addedOk); }}>
           <h2>{c.t.reportIncident}</h2>
+          {c.ownUnits.length > 1 && <Select label={c.t.unit} value={unit} onChange={setUnit} options={c.ownUnits.map((u) => ({ value: u, label: u }))} />}
           <Select label={c.t.kind} value={f.kind} onChange={(v) => setF({ ...f, kind: v as Incident["kind"] })} options={KINDS.map((k) => ({ value: k, label: c.t[`k_${k}` as "k_other"] }))} />
           <Select label={c.t.priority} value={f.priority} onChange={(v) => setF({ ...f, priority: v as Incident["priority"] })} options={PRIOS.map((k) => ({ value: k, label: c.t[`p_${k}` as "p_low"] }))} />
           <TextField label={c.t.title} value={f.title} onChange={(v) => setF({ ...f, title: v })} />

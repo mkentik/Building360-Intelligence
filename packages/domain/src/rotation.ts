@@ -7,7 +7,7 @@ import { runAsSystem, type Book } from "./book";
 import { DomainError } from "./errors";
 import { Module, clone, req, text } from "./module";
 import { DELEGABLE, type Action } from "./permissions";
-import { assertIsoDate, monthFromIndex, monthIndex, type IsoDate } from "./dates";
+import { addMonths, assertIsoDate, monthFromIndex, monthIndex, type IsoDate } from "./dates";
 
 export type ManagerMode = "rotation" | "permanent" | "external" | "elected";
 export interface RotationPolicy { mode: ManagerMode; termMonths: number; sequence: string[]; approvalsRequired: number; monthlyFeeMinor: number; managerUnitExempt: boolean }
@@ -86,8 +86,8 @@ export class Rotation extends Module<RotState> {
     this.need(userId, "rotation:manage", unit);
     req(this.book.unitCodes().includes(unit), "NOT_FOUND", "unknown unit");
     req(permanent || !!until, "UNTIL_REQUIRED", "a temporary exemption needs an end date");
-    this.st.exemptions = this.st.exemptions.filter((e) => e.unit !== unit);
-    this.st.exemptions.push({ unit, reason: text(reason, "reason"), permanent, ...(until ? { until } : {}) });
+    const next = { unit, reason: text(reason, "reason"), permanent, ...(until ? { until } : {}) };
+    this.st.exemptions = [...this.st.exemptions.filter((e) => e.unit !== unit), next];
     this.done(userId, "rotation.exempt", unit, { permanent: permanent ? 1 : 0 });
   }
   postpone(userId: string, unit: string, until: IsoDate, reason: string) {
@@ -101,8 +101,9 @@ export class Rotation extends Module<RotState> {
     const s = this.st.policy.sequence;
     const i = s.indexOf(a), j = s.indexOf(b);
     req(i >= 0 && j >= 0 && i !== j, "INVALID_SWAP", "both units must be in the sequence");
+    const why = text(evidence, "evidence");
     [s[i], s[j]] = [b, a];
-    this.done(userId, "rotation.swap", `${a}<>${b}`, { evidence: text(evidence, "evidence") });
+    this.done(userId, "rotation.swap", `${a}<>${b}`, { evidence: why });
   }
   private eligible(unit: string, on: IsoDate, skipped: Set<string>): boolean {
     if (skipped.has(unit)) return false;
@@ -153,7 +154,7 @@ export class Rotation extends Module<RotState> {
     req(this.book.unitsOf(userId).includes(c.unit) && this.book.rolesOf(userId).includes("owner"), "NOT_CANDIDATE", "only an owner of the proposed unit can answer");
     this.need(userId, "rotation:respond", id);
     if (accept) { c.status = "accepted"; c.userId = userId; }
-    else { c.status = "refused"; c.reason = text(reason, "reason for refusal"); }
+    else { c.reason = text(reason, "reason for refusal"); c.status = "refused"; }
     this.done(userId, accept ? "rotation.accept" : "rotation.refuse", id, { unit: c.unit });
     return clone(c);
   }
@@ -176,8 +177,8 @@ export class Rotation extends Module<RotState> {
     req(c.status === "accepted", "NOT_ACCEPTED", "the candidate has not accepted");
     req(c.userId !== userId, "SELF_APPROVAL", "the candidate cannot approve their own appointment");
     req(!c.approvals.includes(userId), "ALREADY_APPROVED", "already approved");
-    c.approvals.push(userId);
     c.evidence = text(evidence, "evidence");
+    c.approvals.push(userId);
     if (c.approvals.length >= this.st.policy.approvalsRequired) {
       c.status = "appointed";
       this.st.handovers.push({ id: this.id("HO"), candidacyId: c.id, items: HANDOVER_ITEMS.map(([key, label]) => ({ key, label })) });
@@ -225,8 +226,7 @@ export class Rotation extends Module<RotState> {
       const newUser = c.userId as string;
       this.book.transferManagerAuthority(newUser, date, c.evidence ?? c.id);
       const months = this.st.policy.termMonths;
-      const endIdx = monthIndex(date.slice(0, 7)) + months;
-      const end = `${monthFromIndex(endIdx)}${date.slice(7)}`;
+      const end = addMonths(date, months);
       const term: Term = { id: this.id("TERM"), unit: c.unit, userId: newUser, holder: `Owner of ${c.unit}`, from: date, kind: this.st.policy.mode, extendedMonths: 0 };
       this.st.terms.push(term);
       // Fee exemption follows the new term (append-only: earlier terms stay as they are).
@@ -257,8 +257,14 @@ export class Rotation extends Module<RotState> {
     const cur = this.current();
     req(cur, "NO_TERM", "no current term");
     req(Number.isSafeInteger(months) && months >= 1 && months <= 24, "INVALID_EXTENSION", "1-24 months");
+    const why = text(evidence, "evidence");
     cur!.extendedMonths += months;
-    this.done(userId, "rotation.extend", cur!.id, { months, evidence: text(evidence, "evidence") });
+    this.done(userId, "rotation.extend", cur!.id, { months, evidence: why });
+  }
+  /** The day on which the current term ends, extensions included. */
+  endsOn(): IsoDate | null {
+    const cur = this.current();
+    return cur ? addMonths(cur.from, this.st.policy.termMonths + cur.extendedMonths) : null;
   }
   /** Temporary delegation from the manager to a deputy, scoped and expiring. */
   delegate(userId: string, toUser: string, actions: Action[], until: IsoDate) {
@@ -299,8 +305,8 @@ export class Rotation extends Module<RotState> {
     }
     const cur = this.current();
     if (cur) {
-      const end = `${monthFromIndex(monthIndex(cur.from.slice(0, 7)) + this.st.policy.termMonths + cur.extendedMonths)}${cur.from.slice(7)}`;
-      const soon = `${monthFromIndex(monthIndex(on.slice(0, 7)) + 1)}${on.slice(7)}`;
+      const end = this.endsOn() as IsoDate;
+      const soon = addMonths(on, 1);
       if (end <= soon && !this.st.candidacies.some((c) => ["proposed", "accepted", "appointed"].includes(c.status))) r.push({ kind: "term-ending", ref: cur.id, text: `Current term ends ${end}; propose the next manager` });
     }
     return r;

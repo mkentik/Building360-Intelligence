@@ -343,7 +343,7 @@ export function createProductionStore(opts: ProductionOptions): ProductionStore 
         async postShare(orgId, buildingId, sh) {
           const slot = slots.find((x) => x.orgId === orgId && x.buildingId === buildingId);
           if (!slot || !slot.book || !slot.writable || !auth) throw new BackendError("NO_ACCESS");
-          const day = clock().slice(0, 10);
+          const day = slot.book.todayIso();
           slot.book.draftExpense(auth.userId, {
             serviceId: sh.serviceId, month: sh.month as never, amountMinor: sh.amountMinor, description: sh.description,
             evidence: `shared:${sh.sharedId}`, date: day as never, kind: "exceptional", sharedRef: { sharedId: sh.sharedId },

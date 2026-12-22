@@ -42,13 +42,14 @@ export class Reports extends Module<{ limits: AlertLimits }> {
       const amount = j.lines.filter((l) => l.account === `ar:${unit}` || l.account === `credit:${unit}`).reduce((s, l) => s + l.debit - l.credit, 0);
       if (amount === 0) continue; // also a credit that pays a charge: it changes nothing in total
       balance += amount;
-      const y = Number(j.at.slice(0, 4));
+      const day = this.book.dayOf(j.at);
+      const y = Number(day.slice(0, 4));
       if (y < year) opening = balance;
       if (y <= year) closing = balance;
       if (y !== year) continue;
       const kind: MovementKind = j.reverses ? "reversal" : j.eventKey.startsWith("refund:") ? "refund" : j.source.type === "payment" ? "payment" : "charge";
       if (kind === "charge") total.chargedMinor += amount; else if (kind === "payment") total.paidMinor -= amount; else total.correctedMinor += amount;
-      movements.push({ date: j.at.slice(0, 10), kind, reference: j.source.id, amountMinor: amount, balanceMinor: balance });
+      movements.push({ date: day, kind, reference: j.source.id, amountMinor: amount, balanceMinor: balance });
     }
     // The ledger and the open charges are two independent ways to the same number. A difference must never be printed.
     req(balance === now.outstandingMinor - now.creditMinor, "STATEMENT_MISMATCH", "the ledger and the open charges differ");

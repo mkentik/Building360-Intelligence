@@ -8,7 +8,7 @@ import type { AppStore } from "./appStore";
 import type { Mods } from "./workspaces";
 
 export interface Ctx {
-  book: Book; userId: string; can: (a: Action) => boolean; ownUnit: string | undefined; t: Messages; il: string; locale: Locale;
+  book: Book; userId: string; can: (a: Action) => boolean; ownUnit: string | undefined; /** Every unit of this person: one owner can have several. */ ownUnits: string[]; t: Messages; il: string; locale: Locale;
   /** RC1: module views over the active building, the store, and the UI density mode. */
   mods: Mods; store: AppStore; mode: "simple" | "pro";
 }
