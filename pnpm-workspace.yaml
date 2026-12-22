@@ -1,3 +1,6 @@
 packages:
   - apps/*
   - packages/*
+# Security: workbox-build (build time only) asks for a glob version with known advisories. Remove when workbox-build updates.
+overrides:
+  "workbox-build>glob": "^14.0.0"

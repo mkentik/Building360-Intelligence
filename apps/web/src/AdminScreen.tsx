@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Book, parseCoordinate, type RuleInput, type SharedBasis } from "@b360/domain";
+import { Book, parseCoordinate, type RuleInput, type SetupRow, type SharedBasis } from "@b360/domain";
 import { parseEuroToMinor } from "./eur";
+import { SetupWizard } from "./SetupWizard";
 import { fmt } from "./i18n";
 import { Empty, Feedback, Pill, Table, TextField, Select, eur, useRun, type Ctx } from "./ui";
 
@@ -39,19 +40,21 @@ export function AdminScreen({ c }: { c: Ctx }) {
   const ids = pf.identities(userId);
   const gaps = admin ? pf.identityGaps(userId) : [];
   const suspended = pf.state.status === "suspended";
-  const addBuilding = () => run(() => {
-    const units = b.units.trim() === "" ? [] : b.units.split(",").map((x) => {
-      const [code, mil] = x.trim().split(":");
-      if (!code || !mil || !/^\d+$/.test(mil)) throw new Error(t.adUnitsHelp);
-      return { code: code.trim(), ownerLabel: `Owner ${code.trim()}`, weights: { mil: Number(mil) } };
-    });
+  const typedUnits = (): SetupRow[] => b.units.trim() === "" ? [] : b.units.split(",").map((x) => {
+    const [code, mil] = x.trim().split(":");
+    if (!code || !mil || !/^\d+$/.test(mil)) throw new Error(t.adUnitsHelp);
+    return { code: code.trim(), ownerLabel: `Owner ${code.trim()}`, mil: Number(mil) };
+  });
+  const createBuilding = (rows: SetupRow[]) => {
+    const units = rows.map((r) => ({ code: r.code, ownerLabel: r.ownerLabel, weights: { mil: r.mil } }));
     const geo = b.lat.trim() || b.lon.trim() ? { latMicro: parseCoordinate(b.lat, 90), lonMicro: parseCoordinate(b.lon, 180) } : {};
     const managers = b.managers.split(",").map((x) => x.trim()).filter(Boolean);
     const book = pf.createBuilding(userId, { buildingId: b.id.trim(), name: b.name, address: addr, ...geo, units, managers });
     c.store.addBuilding?.(book);
     c.store.touch();
     return fmt(t.adCreated, { name: b.name });
-  });
+  };
+  const addBuilding = () => run(() => createBuilding(typedUnits()));
   const mapBuildings = (sel: string[]) => sel.map((x) => x);
   const basisOf = (): SharedBasis => {
     if (sh.basis === "equal") return { kind: "equal" };
@@ -83,6 +86,13 @@ export function AdminScreen({ c }: { c: Ctx }) {
           <button type="submit">{t.adCreate}</button>
         </form>
       )}
+      {admin && !suspended && (
+        <details>
+          <summary>{t.t5WzTitle}: {t.t5WzModeQ} / {t.t5WzModeA}</summary>
+          <p className="note">{t.t5WzIdentity}</p>
+          <SetupWizard t={t} draftKey={`demo-${userId}`} onCreate={(rows) => { const msg = createBuilding(rows); run(() => msg); }} errorText={(e) => (e instanceof Error ? e.message : "ERROR")} />
+        </details>
+      )}
       <h2>{t.adComplexTitle}</h2>
       {complexes.length === 0 ? <p>{t.adNoComplex}</p> : <Table head={[t.adId, t.name, t.adAddress, t.buildings]} rows={complexes.map((x) => [x.id, x.name, `${x.address.street} ${x.address.number}, ${x.address.city}`, x.buildingIds.join(", ")])} />}
       {admin && !suspended && (
@@ -93,7 +103,7 @@ export function AdminScreen({ c }: { c: Ctx }) {
           <fieldset>
             <legend>{t.adPickBuildings}</legend>
             {ids.map((i) => (
-              <label key={i.buildingId}><input type="checkbox" checked={cx.picks.includes(i.buildingId)} onChange={(e) => setCx({ ...cx, picks: e.target.checked ? [...cx.picks, i.buildingId] : cx.picks.filter((p) => p !== i.buildingId) })} /> {i.name}</label>
+              <label key={i.buildingId} className="check"><input type="checkbox" checked={cx.picks.includes(i.buildingId)} onChange={(e) => setCx({ ...cx, picks: e.target.checked ? [...cx.picks, i.buildingId] : cx.picks.filter((p) => p !== i.buildingId) })} /> {i.name}</label>
             ))}
           </fieldset>
           <button type="submit">{t.adCreateComplex}</button>

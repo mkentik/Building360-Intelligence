@@ -5,6 +5,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
+const screenButton = require('./phone-nav.cjs');
 const out = path.join(__dirname, '..', 'docs', 'screenshots', 'structure');
 fs.mkdirSync(out, { recursive: true });
 const base = process.env.B360_URL || 'http://localhost:4173/';
@@ -22,13 +23,11 @@ const sizes = { phone: { width: 390, height: 844 }, desktop: { width: 1440, heig
     try {
       await page.goto(base);
       await page.getByRole('heading', { name: /^(Sign in|Σύνδεση)$/ }).waitFor();
+      await page.getByRole('button', { name: 'EN', exact: true }).click().catch(() => {});
       await page.getByRole('button', { name: /mgr/ }).first().click();
       await page.locator('form button[type=submit]').click();
-      await page.locator('.account').waitFor();
-      await page.getByRole('button', { name: 'EN', exact: true }).click().catch(() => {});
-      const nav = page.getByRole('navigation', { name: 'Main navigation' });
-      let tab = nav.getByRole('button', { name: 'Structure', exact: true });
-      if (!(await tab.count())) { await nav.getByRole('button', { name: 'More', exact: true }).click(); tab = page.getByRole('button', { name: 'Structure', exact: true }); }
+      await page.locator('.account').waitFor({ state: 'attached' });
+      const tab = await screenButton(page, 'Structure');
       await tab.first().click();
       await page.getByRole('heading', { level: 1 }).filter({ hasText: /structure|Δομή/i }).waitFor();
       check(`${size}-open`, true);

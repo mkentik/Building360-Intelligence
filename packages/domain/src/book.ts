@@ -485,7 +485,7 @@ export class Book {
   pendingApprovals(userId: string, month: Month): Expense[] {
     this.need(userId, "expense:approve");
     const t = this.approvalThreshold();
-    return clone(this.s.expenses.filter((e) => e.period === month && e.status === "draft" && t !== null && e.amountMinor >= t && !e.approval));
+    return clone(this.s.expenses.filter((e) => e.period === month && e.status === "draft" && !e.sharedRef && t !== null && e.amountMinor >= t && !e.approval));
   }
   approveExpense(userId: string, expenseId: string, note: string): Expense {
     this.need(userId, "expense:approve", expenseId);
@@ -503,7 +503,7 @@ export class Book {
   private requireApprovals(month: Month): void {
     const t = this.approvalThreshold();
     if (t === null) return;
-    const waiting = this.s.expenses.filter((e) => e.period === month && e.status === "draft" && e.amountMinor >= t && !e.approval);
+    const waiting = this.s.expenses.filter((e) => e.period === month && e.status === "draft" && !e.sharedRef && e.amountMinor >= t && !e.approval);
     if (waiting.length > 0) throw new DomainError("APPROVAL_REQUIRED", `${waiting.length} expense(s) at or above the approval threshold wait for a second person`);
   }
   /**
@@ -845,7 +845,7 @@ export class Book {
       if (!svc?.enabled) continue;
       const key = `rec:${r.id}:${month}`;
       if (this.s.expenses.some((e) => e.key === key)) continue;
-      const e: Expense = { id: this.nextId("E"), serviceId: r.serviceId, period: month, kind: "recurring", amountMinor: r.amountMinor, description: r.description, evidence: `recurring:${r.id}`, date: monthStart(month), recurringId: r.id, status: "draft", key };
+      const e: Expense = { id: this.nextId("E"), serviceId: r.serviceId, period: month, kind: "recurring", amountMinor: r.amountMinor, description: r.description, evidence: `recurring:${r.id}`, date: monthStart(month), recurringId: r.id, status: "draft", key, draftedBy: userId };
       this.s.expenses.push(e);
       made.push(e);
     }

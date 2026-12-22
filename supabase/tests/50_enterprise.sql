@@ -30,7 +30,7 @@ end $$;
 -- A manager for the building
 insert into b360.memberships(org_id, building_id, user_id, role, unit) values (:'oe', 'e1', 'e0000000-0000-0000-0000-000000000002', 'manager', null);
 
-do $$ declare oe uuid := current_setting('t.oe')::uuid; s jsonb; s1 jsonb; bad jsonb; r jsonb; v int;
+do $$ declare oe uuid := current_setting('t.oe')::uuid; s jsonb; s1 jsonb; bad jsonb; r jsonb; v int; j jsonb; jp jsonb;
   rule jsonb := jsonb_build_object('id','R1','effectiveFrom','2027-01-01','split',jsonb_build_object('kind','single','method',jsonb_build_object('kind','weighted','weight','mil')),
                 'denominator',jsonb_build_object('kind','eligible'),'exclusions','[]'::jsonb,'excludeManagerUnits',false,'midPeriod','reject','rotateRemainder',true);
 begin
@@ -58,6 +58,14 @@ begin
   -- The correct shares with the rotation of one place: the tie order is B, C, A. A and C have the largest remainder (.4), so C gets the cent.
   s1 := jsonb_set(jsonb_set(jsonb_set(s, '{charges,0,amountMinor}', '52000'), '{charges,1,amountMinor}', '26000'), '{charges,2,amountMinor}', '52001');
   perform t.throws(format('select b360.commit_book(%L, ''e1'', 0, %L::jsonb)', oe, jsonb_set(s1, '{charges,0,amountMinor}', '52500')), 'FINANCE_MISMATCH', 'charges that do not add up to the expense are refused');
+  -- The ledger must carry the same amounts as the charges and payments (migration 9).
+  perform t.throws(format('select b360.commit_book(%L, ''e1'', 0, %L::jsonb)', oe, s1), 'LEDGER_MISMATCH', 'charges without ledger entries are refused');
+  j := jsonb_build_object('id','J-1','seq',1,'eventKey','charge:C1','lines',jsonb_build_array(
+    jsonb_build_object('account','ar:A','debit',52000,'credit',0), jsonb_build_object('account','ar:B','debit',26000,'credit',0), jsonb_build_object('account','ar:C','debit',52001,'credit',0),
+    jsonb_build_object('account','revenue:contributions','debit',0,'credit',130001)));
+  jp := jsonb_build_object('id','J-2','seq',2,'eventKey','payment:P1','lines',jsonb_build_array(
+    jsonb_build_object('account','bank','debit',1000,'credit',0), jsonb_build_object('account','ar:A','debit',0,'credit',500), jsonb_build_object('account','credit:A','debit',0,'credit',500)));
+  s1 := jsonb_set(s1, '{journals}', jsonb_build_array(j));
   r := b360.commit_book(oe, 'e1', 0, s1);
   perform t.eq((r ->> 'version')::int, 1, 'the server accepts the charges it computes itself');
   v := 1;
@@ -69,7 +77,7 @@ begin
   perform t.throws(format('select b360.commit_book(%L, ''e1'', 1, %L::jsonb)', oe, jsonb_set(s1, '{periods}', '[]')), 'HISTORY_REWRITTEN', 'a published period cannot be removed');
   -- Payments must balance
   perform t.throws(format('select b360.commit_book(%L, ''e1'', 1, %L::jsonb)', oe, jsonb_set(s1, '{payments}', jsonb_build_array(jsonb_build_object('id','P1','unit','A','amountMinor',1000,'unappliedMinor',100,'allocations',jsonb_build_array(jsonb_build_object('chargeId','C1','amountMinor',500)))))), 'PAYMENT_UNBALANCED', 'a payment must equal its allocations plus the unapplied part');
-  r := b360.commit_book(oe, 'e1', 1, jsonb_set(s1, '{payments}', jsonb_build_array(jsonb_build_object('id','P1','unit','A','amountMinor',1000,'unappliedMinor',500,'allocations',jsonb_build_array(jsonb_build_object('chargeId','C1','amountMinor',500))))));
+  r := b360.commit_book(oe, 'e1', 1, jsonb_set(jsonb_set(s1, '{journals}', jsonb_build_array(j, jp)), '{payments}', jsonb_build_array(jsonb_build_object('id','P1','unit','A','method','bank','amountMinor',1000,'unappliedMinor',500,'allocations',jsonb_build_array(jsonb_build_object('chargeId','C1','amountMinor',500))))));
   perform t.eq((r ->> 'version')::int, 2, 'a balanced payment is accepted');
   -- A unit archived by the structure module does not take part
   perform t.logout();
@@ -80,7 +88,8 @@ do $$ declare oe uuid := current_setting('t.oe')::uuid; s jsonb; r jsonb; begin
   perform t.login('e0000000-0000-0000-0000-000000000002');
   s := t.snap(oe, 'e1');
   r := b360.load_book(oe, 'e1');
-  s := jsonb_set(jsonb_set(s, '{ext}', jsonb_build_object('structure', jsonb_build_object('nodes', jsonb_build_array(jsonb_build_object('id','N1','kind','building','name','No addr','status','active'))))), '{journals}', '[]');
+  -- Keep the saved history: only the address may be the reason for the refusal.
+  s := jsonb_set(r -> 'snapshot', '{ext}', jsonb_build_object('structure', jsonb_build_object('nodes', jsonb_build_array(jsonb_build_object('id','N1','kind','building','name','No addr','status','active')))));
   perform t.throws(format('select b360.commit_book(%L, ''e1'', %s, %L::jsonb)', oe, (r ->> 'version'), s), 'BUILDING_ADDRESS_REQUIRED', 'an active building node without an address is refused');
   perform t.logout();
 end $$;

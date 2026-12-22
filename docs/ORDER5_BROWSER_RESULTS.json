@@ -1,0 +1,860 @@
+{
+ "date": "2026-12-22",
+ "results": [
+  {
+   "name": "320-el-light: bills",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: bills layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: contracts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: contracts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: home layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: incidents",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: incidents layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: keyboard focus",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: payments layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: payments: threshold",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: setup guide: account and trial month",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: setup layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: setup-trial layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: sign in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: wizard-1 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: wizard-2 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: wizard-3 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: wizard: 8 houses with resume after reload",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: bills",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: bills layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: contracts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: contracts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: home layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: incidents",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: incidents layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: keyboard focus",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: payments layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: payments: threshold",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: setup guide: account and trial month",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: setup layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: setup-trial layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: sign in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: wizard-1 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: wizard-2 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: wizard-3 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: wizard: 8 houses with resume after reload",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: bills",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: bills layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: contracts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: contracts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: home layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: incidents",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: incidents layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: keyboard focus",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: payments layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: payments: threshold",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: setup guide: account and trial month",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: setup layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: setup-trial layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: sign in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: wizard-1 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: wizard-2 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: wizard-3 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: wizard: 8 houses with resume after reload",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: bills",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: bills layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: contracts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: contracts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: home layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: incidents",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: incidents layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: keyboard focus",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: payments layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: payments: threshold",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: setup guide: account and trial month",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: setup layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: setup-trial layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: sign in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: wizard-1 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: wizard-2 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: wizard-3 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: wizard: 8 houses with resume after reload",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: bills",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: bills layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: contracts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: contracts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: home layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: incidents",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: incidents layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: keyboard focus",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: payments layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: payments: threshold",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: setup guide: account and trial month",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: setup layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: setup-trial layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: sign in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: wizard-1 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: wizard-2 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: wizard-3 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: wizard: 8 houses with resume after reload",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: bills",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: bills layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: contracts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: contracts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: home layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: incidents",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: incidents layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: keyboard focus",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: payments layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: payments: threshold",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: setup guide: account and trial month",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: setup layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: setup-trial layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: sign in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: wizard-1 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: wizard-2 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: wizard-3 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: wizard: 8 houses with resume after reload",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: bills",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: bills layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: contracts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: contracts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: home layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: incidents",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: incidents layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: keyboard focus",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: payments layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: payments: threshold",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: setup guide: account and trial month",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: setup layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: setup-trial layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: sign in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: wizard-1 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: wizard-2 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: wizard-3 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: wizard: 8 houses with resume after reload",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: bills",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: bills layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: contracts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: contracts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: home layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: incidents",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: incidents layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: keyboard focus",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: payments layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: payments: threshold",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: setup guide: account and trial month",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: setup layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: setup-trial layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: sign in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: wizard-1 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: wizard-2 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: wizard-3 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: wizard: 8 houses with resume after reload",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: bills",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: bills layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: contracts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: contracts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: home layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: incidents",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: incidents layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: keyboard focus",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: payments layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: payments: threshold",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: setup guide: account and trial month",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: setup layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: setup-trial layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: sign in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: wizard-1 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: wizard-2 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: wizard-3 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: wizard: 8 houses with resume after reload",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

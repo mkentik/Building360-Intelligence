@@ -1,19 +1,44 @@
-# Order 4: competitive UX and finance master prompt (status)
+# Order 4: competitive UX and finance master prompt (status report)
 
-Only a bounded slice is done. The master prompt is larger than one pass. This file lists what exists, what has tests, and what is still open. Nothing here is a release-readiness claim.
+This is a release candidate for review. It is not a production-readiness claim. All data is synthetic. No paid service, store release or live payment was used.
 
-## Done (domain code, unit and acceptance tests; no screens yet)
-- Treasury: `paySupplier`, `reimburseManager`. Entering an invoice does not move cash. Cash cannot go below zero. A bank overdraft needs `confirmOverdraft`. A manager advance becomes `payable:manager-advance`. `Funds.position` now returns `managerOwedMinor`, `managerFeePayableMinor`, `projectedLiquidityMinor`. New action `supplier:pay` (manager, treasurer).
-- Scenario 6 (EUR 450 unpaid): cash 0, supplier payable 450, resident receivables 450, projected liquidity -450 (shown as a projection, not as cash).
-- Scenario 2: EUR 450 equal = 56.25 each; 125 per mille gives the same; EUR 60 fee with A1 exempt = 6 x 8.57 + 1 x 8.58; A1 total 56.25; partial 25.00 leaves 31.25; a repeated payment key creates no second receipt.
-- Scenario 7: 100 cents over 3 = 33, 33, 34; EUR 4,800 over 12 months = EUR 400 a month.
-- Scenario 8 (partly): recurring template applied twice gives one expense.
-- M07-04 split invoice, M07-06 approval threshold with separation of duties, M34-05..08 contract escalator, scope, warranty, termination, M33-05/07/08 incident SLA, resident confirmation, recurrence link.
-- Tests: `competitive.acceptance.test.ts` (11), `batch4.test.ts` (9). Domain suite 240 tests pass.
+## Done and tested
+| Area | What works | Evidence |
+|---|---|---|
+| Setup wizard | Quick and advanced mode, unit preview, encrypted draft on the device, one creation per press, look-alike Greek and Latin codes refused as duplicates | `wizard.test.ts`, `order5.test.tsx`, browser script (creates a building with 8 houses) |
+| Setup guide | Owners, opening balances, services with a trial month, manager, bank account, reserve plan, finish check. The trial writes nothing | `onboarding.test.ts`, `order5.test.tsx`, browser script |
+| Bank account on bills | IBAN checksum only (it does not prove ownership). A change needs a second person | `90_reconcile.sql`, `80_treasury.sql`, live staging test |
+| Payments screen | Cash position, supplier payments, manager advances and repayment, approvals, history, server ledger check | `order5.test.tsx`, live staging test (book and RPC level) |
+| Approvals | Threshold, second person, author cannot approve. The server refuses a typed colleague name (`ACTOR_MISMATCH`) | `80_treasury.sql`, live staging test |
+| Split invoice | Parts must equal the total | `batch4.test.ts`, `order5.test.tsx` |
+| Contracts | Price rise, scope checklist, warranty, termination with evidence | `batch4.test.ts`, `order5.test.tsx` |
+| Incidents | Response state, repeats, reporter confirms or reopens | `batch4.test.ts`, `order5.test.tsx` |
+| Server reconciliation | The server recomputes balances on every save and refuses `LEDGER_MISMATCH`. `reconcile_book` reports differences to management roles only | `90_reconcile.sql`, `serverReconcile.test.ts`, live staging test |
+| Phone layout | Five groups at the bottom, screens of the group at the top, account controls in one panel | `order5.test.tsx`, `ORDER5_BROWSER_RESULTS.json` |
 
-## Not done (open, honest)
-- Adaptive setup wizard (Quick versus Company, draft and resume, bulk A1-A8 preview), new screens for all items above, mobile tab layout, split view.
-- Payment evidence "reported, not confirmed" state, IBAN change approval, invitations, subscription sandbox, quotas.
-- Server side: the new `disbursements` list and approvals travel in the book snapshot. There is no SQL check for them yet (migration 7 recomputes allocation only).
-- Browser tests at 320/360/390 px, physical devices, EL and EN guides for the new items.
-- Items that need vendors or hardware stay Blocked or Not implemented.
+## Defects found and fixed in this pass
+- Recurring drafts had no author, so separation of duties could not be checked.
+- A reopened incident still showed its resolution target as met.
+- The database check accepted an approval with a missing amount, and allowed removing the threshold in the same save as publishing. Both were closed before the migration reached staging.
+- At 320 to 390 px: the payments summary and a long Greek status made the page scroll sideways. Thirteen or more tabs did not fit in the bottom bar. The header controls hid the page title.
+- Three moderate advisories in a build-time package (`glob`, `minimatch` through `workbox-build`). An override in `pnpm-workspace.yaml` removes them. `pnpm audit` reports none.
+
+## Decisions
+- Phone navigation uses five groups. Reason: a manager has more than 13 screens, and no phone width shows them in one bar.
+- The approval rule on the server uses the lower of the old and the new threshold in one save.
+- Unit drafts stay on one device. Later setup stages read saved records and resume on any device.
+- Pricing stays a proposal in `business/PRICING.md` and `business/UNIT_ECONOMICS.csv`. The owner has not approved it. Cost of this pass: EUR 0 (staging on the Supabase Free Tier, public repository Actions).
+
+## Migration report
+`20261222000009_b360_treasury.sql` adds functions only. It changes no table and no stored row. It is applied to the staging project. The function bodies on staging were compared with the file by hash and were equal. No production project exists.
+
+## Open
+- Invitations are not part of the setup guide. They stay on the administration screen.
+- A resident cannot report "I paid" for confirmation. The bank account line is not on production resident statements.
+- Recurring drafts created before this version have no author.
+- Incident targets are fixed in the code. No timers or notifications run.
+- The new screens ran in a real browser with the demo build only. The production build was tested on staging through its store and RPC layer.
+- No physical phone, tablet, Mac or Windows computer was used. Browser sizes are emulated in Chromium. Safari and Firefox were not tested.
+- Leaked-password protection is off on the staging project.
+- Subscriptions and payments stay sandbox. AI stays simulated.
+- Features that depend on vendors or hardware stay Blocked or Not implemented. See `FEATURE_COVERAGE_RC3.md`.

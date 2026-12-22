@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Incident, Message } from "@b360/domain";
+import { fmt } from "./i18n";
 import { Empty, Feedback, Pill, Select, Sub, TextField, useDraft, useOnline, useRun, type Ctx } from "./ui";
 
 const KINDS: Incident["kind"][] = ["maintenance", "safety", "noise", "complaint", "other"];
@@ -120,6 +121,7 @@ function Incidents({ c }: { c: Ctx }) {
             <strong>{i.title}</strong>
             <span>{c.t[`k_${i.kind}` as "k_other"]} · {c.t[`p_${i.priority}` as "p_low"]} · <Pill text={c.t[`inc_${i.status}` as "inc_open"]} tone={i.status === "resolved" || i.status === "closed" ? "ok" : "warn"} /></span>
             <p>{i.body}</p>
+            <IncidentFacts c={c} i={i} manage={manage} run={run} />
             {manage && i.status !== "closed" && (
               <span className="actions">
                 {STATUSES.filter((s) => s !== i.status).map((s) => <button key={s} type="button" onClick={() => run(() => { m.updateIncident(c.userId, i.id, s, "Updated in app"); }, c.t[`inc_${s}` as "inc_open"])}>{c.t[`inc_${s}` as "inc_open"]}</button>)}
@@ -137,6 +139,30 @@ function Incidents({ c }: { c: Ctx }) {
           <TextField label={c.t.body} value={f.body} onChange={(v) => setF({ ...f, body: v })} />
           <button type="submit">{c.t.reportIncident}</button>
         </form>
+      )}
+    </>
+  );
+}
+
+/** Response times for staff, possible repeats, and the reporter's own answer after "resolved". */
+function IncidentFacts({ c, i, manage, run }: { c: Ctx; i: Incident; manage: boolean; run: ReturnType<typeof useRun>["run"] }) {
+  const { t } = c;
+  const m = c.mods.community;
+  const [note, setNote] = useState("");
+  const word = { met: t.t5SlaMet, ok: t.t5SlaOk, breached: t.t5SlaBreached };
+  const sla = manage && i.status !== "closed" ? m.slaStatus(c.userId, i.id, c.book.nowIso()) : null;
+  const near = manage && i.status !== "closed" ? m.recurrenceCandidates(c.userId, i.id).filter((x) => !i.relatedTo?.includes(x.id)) : [];
+  const answer = (yes: boolean) => run(() => { if (!yes && !note.trim()) throw new Error(t.t5IncNoteNeeded); m.confirmResolved(c.userId, i.id, yes, note.trim() || "OK"); setNote(""); }, t.t5IncConfirmed);
+  return (
+    <>
+      {sla && <Pill text={fmt(t.t5IncSla, { r: word[sla.respond], s: word[sla.resolve] })} tone={sla.respond === "breached" || sla.resolve === "breached" ? "bad" : "ok"} />}
+      {i.relatedTo && i.relatedTo.length > 0 && <span className="note">{fmt(t.t5IncLinked, { ids: i.relatedTo.join(", ") })}</span>}
+      {near.map((x) => <span key={x.id} className="note">{t.t5IncRelated}: {x.title} ({x.id}) <button type="button" onClick={() => run(() => { m.linkRecurring(c.userId, i.id, x.id); }, t.addedOk)}>{t.t5IncLink}: {x.id}</button></span>)}
+      {i.by === c.userId && i.status === "resolved" && (
+        <div className="confirm" role="group" aria-label={i.title}>
+          <TextField label={t.t5IncNote} value={note} onChange={setNote} />
+          <span className="actions"><button type="button" onClick={() => answer(true)}>{t.t5IncYes}</button><button type="button" onClick={() => answer(false)}>{t.t5IncNo}</button></span>
+        </div>
       )}
     </>
   );

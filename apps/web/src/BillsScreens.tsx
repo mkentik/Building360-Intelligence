@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { PeriodPreview, Statement } from "@b360/domain";
 import { parseEuroToMinor } from "./eur";
 import { fmt } from "./i18n";
-import { Feedback, Field, MonthSelect, Sub, UnitSelect, eur, exemptText, lbl, useRun, type Ctx } from "./ui";
+import { Feedback, Field, MonthSelect, Sub, TextField, UnitSelect, eur, exemptText, lbl, useRun, type Ctx } from "./ui";
 
 const unitCodes = (c: Ctx): string[] => (c.can("statement:read:any") ? c.book.unitBalances(c.userId).map((u) => u.unit) : c.ownUnit ? [c.ownUnit] : []);
 
@@ -48,6 +48,7 @@ export function Expenses({ c, month, setMonth }: { c: Ctx; month: string; setMon
         <Field label={c.t.expenseDate}>{(id) => <input id={id} type="date" value={date} onChange={(e) => setDate(e.target.value)} required />}</Field>
         <button type="submit">{c.t.addDraft}</button>
       </form>
+      {cfg.services.length > 1 && <SplitInvoice c={c} month={month} services={cfg.services.map((x) => ({ id: x.id, name: lbl(c, x.labels) }))} />}
     </section>
   );
 }
@@ -97,10 +98,48 @@ export function Publish({ c, month, setMonth }: { c: Ctx; month: string; setMont
   );
 }
 
+/** One supplier invoice for several services. The parts must add up to the total, or nothing is saved. */
+function SplitInvoice({ c, month, services }: { c: Ctx; month: string; services: { id: string; name: string }[] }) {
+  const { t } = c;
+  const { error, ok, run } = useRun();
+  const blank = { total: "", supplier: "", inv: "", desc: "", ev: "", date: c.book.currentDate };
+  const [f, setF] = useState(blank);
+  const [parts, setParts] = useState<Record<string, string>>({});
+  const [open, setOpen] = useState(false);
+  const amount = (v: string) => { const m = parseEuroToMinor(v); if (m === null) throw new Error(t.t5BadAmount); return m; };
+  return (
+    <div role="group" aria-label={t.t5SplitTitle}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>{t.t5SplitTitle}</button>
+      <Feedback t={t} error={error} ok={ok} />
+      {open && <form className="form" onSubmit={(e) => {
+        e.preventDefault();
+        run(() => {
+          const made = c.book.draftSplitExpense(c.userId, {
+            month, totalMinor: amount(f.total), date: f.date, description: f.desc, evidence: f.ev, ...(f.supplier.trim() ? { supplier: f.supplier.trim() } : {}), ...(f.inv.trim() ? { invoiceRef: f.inv.trim() } : {}),
+            parts: Object.entries(parts).filter(([, v]) => v.trim()).map(([serviceId, v]) => ({ serviceId, amountMinor: amount(v) })),
+          });
+          setF(blank); setParts({});
+          return fmt(t.t5SplitDone, { n: String(made.length) });
+        });
+      }}>
+        <TextField label={t.t5SplitTotal} value={f.total} onChange={(v) => setF({ ...f, total: v })} inputMode="decimal" />
+        <TextField label={t.t5Supplier} value={f.supplier} onChange={(v) => setF({ ...f, supplier: v })} />
+        <TextField label={t.t5SplitInv} value={f.inv} onChange={(v) => setF({ ...f, inv: v })} />
+        <TextField label={t.description} value={f.desc} onChange={(v) => setF({ ...f, desc: v })} />
+        <TextField label={t.evidence} value={f.ev} onChange={(v) => setF({ ...f, ev: v })} />
+        <TextField label={t.expenseDate} type="date" value={f.date} onChange={(v) => setF({ ...f, date: v })} />
+        {services.map((s) => <TextField key={s.id} label={fmt(t.t5SplitPart, { service: s.name })} value={parts[s.id] ?? ""} onChange={(v) => setParts({ ...parts, [s.id]: v })} inputMode="decimal" />)}
+        <button type="submit">{t.t5SplitSave}</button>
+      </form>}
+    </div>
+  );
+}
+
 export function Statements({ c, month, setMonth }: { c: Ctx; month: string; setMonth: (m: string) => void }) {
   const units = unitCodes(c);
   const [unit, setUnit] = useState(units[0] ?? "");
   const st: Statement | null = unit ? c.book.statement(c.userId, unit, month) : null;
+  const account = c.mods.onboarding.accountForBill(month);
   const statusLabel = (s: string) => c.t[`st_${s}` as "st_open"];
   return (
     <section aria-labelledby="h-st" className="printable">
@@ -126,6 +165,7 @@ export function Statements({ c, month, setMonth }: { c: Ctx; month: string; setM
             <dt>{c.t.totalDue}</dt><dd><strong>{eur(c, st.totalDueMinor)}</strong></dd>
             <dt>{c.t.creditLabel}</dt><dd>{eur(c, st.creditMinor)}</dd>
           </dl>
+          {account && <p>{c.t.t5Account}: <strong>{account.iban.replace(/(.{4})(?=.)/g, "$1 ")}</strong> ({account.holder})</p>}
           <button type="button" className="noprint" onClick={() => window.print()}>{c.t.print}</button>
         </>
       )}

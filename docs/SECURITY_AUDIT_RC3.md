@@ -13,7 +13,7 @@
 | Tokens | Memory only. 30 min idle, 12 h maximum. | `production.test.tsx` |
 
 ## Findings and residual risks
-1. **Medium.** Server authority is coarse. A management user with a modified client can post wrong amounts that still balance. Mitigation: server-side recomputation, not built.
+1. **Low (was Medium).** The server now recomputes allocations (migration 7) and checks approvals, payers, bank account changes and ledger balances (migration 9). Rules outside those areas still run in the client only.
 2. **Medium.** Not tested against real GoTrue. The aal2 claim is read from the JWT by `b360.is_aal2()`. The shim mimics it. Real behaviour must be checked.
 3. **Low.** Published statements are stored as sent by management.
 4. **Low.** Unsigned desktop packages. Debug-signed APK.

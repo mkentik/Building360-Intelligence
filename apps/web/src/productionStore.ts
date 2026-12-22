@@ -354,7 +354,8 @@ export function createProductionStore(opts: ProductionOptions): ProductionStore 
       try { for (const s of slots) await loadSlot(s); wireAll(); phase = "ready"; } catch (e) { fail(e); }
       emit();
     },
-    needsSetup() { const s = slots.find((x) => !x.book && x.writable); return s ? { name: s.name } : null; },
+    needsSetup() { const s = slots.find((x) => !x.book && x.writable); return s ? { name: s.name, key: `${s.orgId}-${s.buildingId}` } : null; },
+    ...(backend.reconcileBook ? { async serverCheck() { const s = slots[active]; if (!s || !backend.reconcileBook) throw new BackendError("UNAVAILABLE"); await queue; return backend.reconcileBook(await token(), s.orgId, s.buildingId); } } : {}),
     async initBuilding(units: { code: string; ownerLabel: string; mil: number }[]) {
       const s = slots.find((x) => !x.book && x.writable);
       if (!s || !auth) throw new BackendError("FORBIDDEN");

@@ -262,7 +262,7 @@ jobs:
       - name: Copy the review documents of this exact commit
         run: |
           mkdir -p artifacts/rc3-documents
-          cp docs/RC3_*.md docs/SECURITY_AUDIT_RC3.md docs/TEST_RESULTS_RC3.md docs/KNOWN_ISSUES_RC3.md docs/FEATURE_COVERAGE_RC3.md docs/DEPLOYMENT_SUPABASE.md docs/INSTALL_RC3_BUILD.md docs/INSTALL.md docs/DECISIONS.md artifacts/rc3-documents/ 2>/dev/null || true
+          cp docs/RC3_*.md docs/SECURITY_AUDIT_RC3.md docs/TEST_RESULTS_RC3.md docs/KNOWN_ISSUES_RC3.md docs/ORDER4_COMPETITIVE_UX_FINANCE.md docs/ORDER5_BROWSER_RESULTS.json docs/USER_GUIDE_EN.md docs/USER_GUIDE_EL.md docs/FEATURE_COVERAGE_RC3.md docs/DEPLOYMENT_SUPABASE.md docs/INSTALL_RC3_BUILD.md docs/INSTALL.md docs/DECISIONS.md artifacts/rc3-documents/ 2>/dev/null || true
           cp -r supabase artifacts/rc3-documents/supabase-migrations-and-tests
       - name: Write the manifest and the checksums
         run: |

@@ -1,8 +1,8 @@
-import { Automation, Book, BuildingConfig, Community, Documents, Energy, Funds, Governance, Maintenance, Occupancy, Procurement, PropertyStructure, Rotation, Treasury } from "@b360/domain";
+import { Automation, Book, BuildingConfig, Community, Documents, Energy, Funds, Governance, Maintenance, Occupancy, Onboarding, Procurement, PropertyStructure, Rotation, Treasury } from "@b360/domain";
 
 export interface Mods {
   config: BuildingConfig; funds: Funds; rotation: Rotation; community: Community; governance: Governance; documents: Documents;
-  maintenance: Maintenance; procurement: Procurement; treasury: Treasury; energy: Energy; automation: Automation; occupancy: Occupancy; structure: PropertyStructure;
+  maintenance: Maintenance; procurement: Procurement; treasury: Treasury; energy: Energy; automation: Automation; occupancy: Occupancy; structure: PropertyStructure; onboarding: Onboarding;
 }
 /** Module objects are thin views over book.ext, so they can be rebuilt around a restored book at any time. */
 /** Unguessable invite code: 20 random characters (about 100 bits), no look-alike characters. */
@@ -22,6 +22,6 @@ export const modsFor = (book: Book, inviteCode: () => string = randomInviteCode,
 const build = (book: Book, inviteCode: () => string, rotation: Rotation, structure: PropertyStructure): Mods => ({
   config: new BuildingConfig(book), funds: new Funds(book), rotation, community: new Community(book), governance: new Governance(book),
   documents: new Documents(book), maintenance: new Maintenance(book), procurement: new Procurement(book), treasury: new Treasury(book), energy: new Energy(book),
-  automation: new Automation(book), occupancy: new Occupancy(book, inviteCode), structure,
+  automation: new Automation(book), occupancy: new Occupancy(book, inviteCode), structure, onboarding: new Onboarding(book),
 });
 

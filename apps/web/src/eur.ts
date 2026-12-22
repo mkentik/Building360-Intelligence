@@ -10,3 +10,9 @@ export function parseEuroToMinor(input: string): number | null {
   const minor = Number(m[1]) * 100 + Number(cents);
   return minor > 0 && Number.isSafeInteger(minor) ? minor : null;
 }
+
+/** Integer cents as editable text: 1250 gives "12.50". No floating point. */
+export function minorToInput(minor: number): string {
+  const s = String(minor).padStart(3, "0");
+  return `${s.slice(0, -2)}.${s.slice(-2)}`;
+}

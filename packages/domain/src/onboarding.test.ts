@@ -1,91 +1,95 @@
-/** Ownership and occupancy are recorded in the same step as a unit is added, merged or split. Synthetic data only. */
 import { describe, expect, it } from "vitest";
 import { Book } from "./book";
-import { Occupancy } from "./occupancy";
-import { PropertyStructure } from "./structure";
-import { equalRule, mem } from "./fixtures";
+import { equalRule, fixtureUnits, makeBook } from "./fixtures";
+import { Funds } from "./funds";
+import { installmentPlan, normalizeIban, Onboarding } from "./onboarding";
 
-const ADDR = { street: "Test St", number: "1", postalCode: "10000", city: "Athens", country: "GR" };
-const own = (holder: string, num = 1, den = 1) => ({ holder, num, den, evidence: "Deed 2027/1 (synthetic)" });
+const err = (code: string) => expect.objectContaining({ code }) as Error;
+/** Published example IBANs, not real accounts. */
+const GR = "GR16 0110 1250 0000 0001 2300 695";
+const DE = "DE89 3704 0044 0532 0130 00";
+
 function setup() {
-  const clock = { now: "2027-01-05T09:00:00Z" };
-  const book = Book.create({ orgId: "org-o", buildingId: "bo-1", name: "Onboarding", units: [], allowEmpty: true, memberships: [mem("mgr", "manager"), mem("org", "org_admin")] }, () => clock.now);
-  const st = new PropertyStructure(book);
-  const occ = new Occupancy(book);
-  const b = st.addNode("mgr", { kind: "building", name: "B", address: ADDR });
-  return { book, clock, st, occ, b };
+  const x = makeBook();
+  return { ...x, o: new Onboarding(x.book) };
 }
-const unit = (code: string, nodeId: string, mil: number, onboarding?: Parameters<PropertyStructure["propose"]>[1] extends infer T ? T extends { kind: "addUnits"; units: (infer U)[] } ? U extends { onboarding?: infer O } ? O : never : never : never) =>
-  ({ code, type: "apartment" as const, nodeId, ownerLabel: `${code} owner`, weights: { mil }, ...(onboarding ? { onboarding } : {}) });
-
-describe("onboarding when units are added", () => {
-  it("records owners and a tenant with the new units, from the change date", () => {
-    const { st, occ, b } = setup();
-    st.propose("mgr", { kind: "addUnits", from: "2027-02-01", units: [
-      unit("A1", b.id, 100, { owners: [own("Owner A1 (synthetic)")], tenant: { tenant: "Tenant A1 (synthetic)", paysServices: ["cleaning"] } }),
-      unit("A2", b.id, 100, { owners: [own("Co-owner 1", 1, 2), own("Co-owner 2", 1, 2)] }),
-      unit("A3", b.id, 100),
-    ] }, "initial");
-    expect(occ.ownersAt("mgr", "A1", "2027-02-01").map((o) => o.holder)).toEqual(["Owner A1 (synthetic)"]);
-    expect(occ.history("mgr", "A1").tenancies[0]).toMatchObject({ tenant: "Tenant A1 (synthetic)", from: "2027-02-01" });
-    expect(occ.ownersAt("mgr", "A2", "2027-02-01")).toHaveLength(2);
-    expect(occ.ownersAt("mgr", "A1", "2027-01-15")).toEqual([]);
-    // A3 was added without owners: it is reported, not hidden
-    expect(st.onboardingGaps("mgr", "2027-02-01")).toEqual(["A3"]);
+describe("building setup stages", () => {
+  it("starts open, follows the real records, and activates only when nothing is open", () => {
+    const { book, o } = setup();
+    const st = (id: string) => o.stages("mgr").find((s) => s.id === id)?.state;
+    expect(st("units")).toBe("done");
+    expect(st("owners")).toBe("open");
+    expect(() => o.activate("mgr")).toThrowError(err("SETUP_INCOMPLETE"));
+    o.addOwners("mgr", fixtureUnits.map((u) => ({ unit: u.code, holder: `Synthetic ${u.code}` })), "2027-01-01", "Deed list (synthetic)");
+    expect(st("owners")).toBe("done");
+    expect(() => o.addOwners("mgr", [{ unit: "U1", holder: "Again" }], "2027-01-01", "x")).toThrowError(err("SHARE_OVER_100"));
+    o.skip("mgr", "opening", "New building, all balances are zero");
+    expect(() => o.skip("mgr", "services", "later")).toThrowError(err("NOT_SKIPPABLE"));
+    expect(() => o.skip("mgr", "reserve", " ")).toThrow();
+    book.defineService("mgr", { id: "clean", labels: { el: "Καθαριότητα", en: "Cleaning" }, category: "operations", payer: "owner", payableTo: "supplier", rule: equalRule() });
+    book.setManagerTerms("mgr", [{ holder: "Synthetic U1", excludedUnits: ["U1"], startsInclusive: "2027-01-01", endsExclusive: "2028-01-01" }]);
+    expect(o.setAccount("mgr", GR, "Synthetic house account")).toBe("recorded");
+    o.skip("mgr", "reserve", "No reserve yet");
+    o.activate("mgr");
+    expect(o.activation()?.by).toBe("mgr");
+    expect(() => o.activate("mgr")).toThrowError(err("ALREADY_ACTIVE"));
+    expect(() => o.stages("own1")).toThrow();
   });
-  it("refuses shares that do not add up to 100% and records nothing", () => {
-    const { st, book, occ, b } = setup();
-    expect(() => st.propose("mgr", { kind: "addUnits", from: "2027-02-01", units: [unit("A1", b.id, 100, { owners: [own("Half", 1, 2)] })] }, "bad")).toThrow(/100%/);
-    expect(book.unitRegistry()).toEqual([]);
-    expect(st.changes("mgr")).toEqual([]);
-    expect(() => occ.history("mgr", "A1")).not.toThrow();
+  it("one bad owner row leaves nothing behind", () => {
+    const { book, o } = setup();
+    expect(() => o.addOwners("mgr", [{ unit: "U1", holder: "A" }, { unit: "U2", holder: " " }], "2027-01-01", "x")).toThrow();
+    expect(o.stages("mgr").find((s) => s.id === "owners")?.count).toBe(0);
+    expect(book.snapshot().expenses).toHaveLength(0);
+  });
+  it("the setup survives save and load, so a second session continues it", () => {
+    const { book, o } = setup();
+    o.skip("mgr", "opening", "Zero");
+    const again = new Onboarding(Book.restore(JSON.parse(JSON.stringify(book.snapshot())) as ReturnType<Book["snapshot"]>, () => "2027-02-11T09:00:00Z"));
+    expect(again.stages("mgr").find((s) => s.id === "opening")).toMatchObject({ state: "skipped", reason: "Zero" });
+  });
+  it("the dry run adds up to the cent, shows exemptions and writes nothing", () => {
+    const { book, o } = setup();
+    book.setManagerTerms("mgr", [{ holder: "x", excludedUnits: ["U1"], startsInclusive: "2027-01-01", endsExclusive: "2028-01-01" }]);
+    book.defineService("mgr", { id: "fee", labels: { el: "Αμοιβή", en: "Fee" }, category: "management", payer: "owner", payableTo: "manager", rule: equalRule({ excludeManagerUnits: true }) });
+    const before = JSON.stringify(book.snapshot());
+    const r = o.dryRun("mgr", "2027-02", [{ serviceId: "fee", amountMinor: 6000 }]);
+    expect(r.conserved).toBe(true);
+    expect(r.byUnit["U1"] ?? 0).toBe(0);
+    expect(Object.values(r.byUnit).filter((x) => x > 0).sort()).toEqual([857, 857, 857, 857, 857, 857, 858]);
+    expect(r.exemptions[0]?.unit).toBe("U1");
+    expect(book.snapshot().expenses).toHaveLength(0);
+    expect(book.snapshot().charges).toEqual((JSON.parse(before) as { charges: unknown[] }).charges);
+  });
+  it("creating a fund closes the reserve stage", () => {
+    const { book, o } = setup();
+    new Funds(book).create("mgr", { labels: { el: "Στέγη", en: "Roof" }, purpose: "project", autoStopAtTarget: true, targetMinor: 480000, startMonth: "2027-03", deadline: "2028-02", contingencyBp: 0, inflationBpPerYear: 0, weighting: { kind: "equal" }, exemptions: [], evidence: "Decision" });
+    expect(o.stages("mgr").find((s) => s.id === "reserve")?.state).toBe("done");
   });
 });
-
-describe("onboarding when units are merged or split", () => {
-  function owned() {
-    const s = setup();
-    s.st.propose("mgr", { kind: "addUnits", from: "2027-02-01", units: [
-      unit("A1", s.b.id, 100, { owners: [own("Old owner 1")] }), unit("A2", s.b.id, 150, { owners: [own("Old owner 2")], tenant: { tenant: "Old tenant" } }),
-    ] }, "initial");
-    return s;
-  }
-  it("a merge needs the new owner when the merged units had owners", () => {
-    const { st, book } = owned();
-    expect(() => st.propose("mgr", { kind: "merge", from: "2027-03-01", sources: ["A1", "A2"], into: { code: "A12", type: "apartment", nodeId: st.findNodes("mgr", "")[0]!.id, ownerLabel: "Merged" } }, "merge")).toThrow(/say who owns/);
-    expect(book.activeUnitCodes("2027-03-01")).toEqual(["A1", "A2"]);
+describe("bank account", () => {
+  it("checks the IBAN digits", () => {
+    expect(normalizeIban(GR.toLowerCase())).toBe("GR1601101250000000012300695");
+    expect(() => normalizeIban("GR16 0110 1250 0000 0001 2300 696")).toThrowError(err("INVALID_IBAN"));
+    expect(() => normalizeIban("4111 1111 1111 1111")).toThrowError(err("INVALID_IBAN"));
   });
-  it("a merge ends the old records, keeps them as history and starts the new owner", () => {
-    const { st, occ, b } = owned();
-    st.propose("mgr", { kind: "merge", from: "2027-03-01", sources: ["A1", "A2"], into: { code: "A12", type: "apartment", nodeId: b.id, ownerLabel: "Merged", onboarding: { owners: [own("New joint owner")] } } }, "merge");
-    expect(occ.ownersAt("mgr", "A1", "2027-02-15").map((o) => o.holder)).toEqual(["Old owner 1"]);
-    expect(occ.ownersAt("mgr", "A1", "2027-03-01")).toEqual([]);
-    expect(occ.history("mgr", "A2").ownerships[0]).toMatchObject({ to: "2027-03-01" });
-    expect(occ.history("mgr", "A2").tenancies[0]).toMatchObject({ to: "2027-03-01" });
-    expect(occ.ownersAt("mgr", "A12", "2027-03-01").map((o) => o.holder)).toEqual(["New joint owner"]);
-    expect(st.onboardingGaps("mgr", "2027-03-01")).toEqual([]);
+  it("a change waits for another person, and an old bill keeps the old account", () => {
+    const { book, clock, o } = setup();
+    book.defineService("mgr", { id: "clean", labels: { el: "Κ", en: "C" }, category: "operations", payer: "owner", payableTo: "supplier", rule: equalRule() });
+    o.setAccount("mgr", GR, "House");
+    book.draftExpense("mgr", { serviceId: "clean", month: "2027-01", amountMinor: 8000, description: "x", evidence: "y", date: "2027-01-05" });
+    book.publishPeriod("mgr", "2027-01", book.previewPeriod("mgr", "2027-01").token, "k");
+    clock.now = "2027-02-11T09:00:00Z";
+    expect(o.setAccount("mgr", DE, "House")).toBe("pending");
+    expect(() => o.decideAccount("mgr", true)).toThrowError(err("SEPARATION_OF_DUTIES"));
+    expect(o.accounts("mgr").current?.iban).toMatch(/^GR/);
+    o.decideAccount("treas", true);
+    expect(o.accounts("mgr").current?.iban).toMatch(/^DE/);
+    expect(o.accountForBill("2027-01")?.iban).toMatch(/^GR/);
+    expect(o.accountForBill("2027-02")).toBeNull();
   });
-  it("a split gives each part its own owner and tenant", () => {
-    const { st, occ, b } = owned();
-    st.propose("mgr", { kind: "split", from: "2027-03-01", source: "A2", into: [
-      unit("A2a", b.id, 100, { owners: [own("New owner a")] }), unit("A2b", b.id, 50, { owners: [own("New owner b")], tenant: { tenant: "New tenant b" } }),
-    ] }, "split");
-    expect(occ.ownersAt("mgr", "A2a", "2027-03-01")[0]?.holder).toBe("New owner a");
-    expect(occ.history("mgr", "A2b").tenancies[0]?.tenant).toBe("New tenant b");
-    expect(occ.history("mgr", "A2").ownerships[0]?.to).toBe("2027-03-01");
-    expect(() => st.propose("mgr", { kind: "split", from: "2027-04-01", source: "A1", into: [unit("A1a", b.id, 60), unit("A1b", b.id, 40)] }, "split")).toThrow(/say who owns/);
-  });
-  it("after go-live the onboarding is applied only when the second person approves", () => {
-    const { st, book, occ, clock, b } = owned();
-    book.defineService("mgr", { id: "cleaning", labels: { el: "Κ", en: "C" }, category: "ops", payer: "owner", payableTo: "supplier", rule: equalRule({ effectiveFrom: "2027-02-01" }) });
-    book.draftExpense("mgr", { serviceId: "cleaning", month: "2027-02", amountMinor: 3_000, description: "c", evidence: "e", date: "2027-02-05" });
-    clock.now = "2027-02-10T09:00:00Z";
-    const pv = book.previewPeriod("mgr", "2027-02");
-    book.publishPeriod("mgr", "2027-02", pv.token, "pub-1");
-    const c = st.propose("mgr", { kind: "addUnits", from: "2027-04-01", units: [unit("A3", b.id, 90, { owners: [own("Later owner")] })] }, "grow");
-    expect(c.status).toBe("pending");
-    expect(book.unitRegistry().map((u) => u.code)).toEqual(["A1", "A2"]);
-    st.approve("org", c.id);
-    expect(occ.ownersAt("mgr", "A3", "2027-04-01").map((o) => o.holder)).toEqual(["Later owner"]);
-  });
+});
+it("instalments: 100 cents over 3 is 33, 33, 34 and EUR 4,800 over 12 is 400 a month", () => {
+  expect(installmentPlan(100, 3)).toEqual([33, 33, 34]);
+  expect(new Set(installmentPlan(480000, 12))).toEqual(new Set([40000]));
+  expect(() => installmentPlan(0, 3)).toThrow();
 });

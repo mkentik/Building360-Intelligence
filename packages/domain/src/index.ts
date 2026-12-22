@@ -27,3 +27,5 @@ export * from "./platform";
 export * from "./structure";
 export * from "./structureImport";
 export * from "./platformAdmin";
+export * from "./wizard";
+export * from "./onboarding";

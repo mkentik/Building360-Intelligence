@@ -7,11 +7,10 @@
 - Real payments, e-invoicing, bank feeds, OCR, search service and AI are not connected. Payments are sandbox only. AI is simulated.
 
 ## Not implemented or incomplete
-- 82 of 432 features are Not implemented (see `FEATURE_COVERAGE_RC3.md`). 137 are Implemented but not fully tested, 5 Simulated, 5 Blocked, 203 Implemented and tested. RC3 added backend security and recovery, not new feature coverage, so the counts match RC2.
+- 71 of 432 features are Not implemented, 131 are Implemented but not fully tested, 5 Simulated, 4 Blocked, 221 Implemented and tested (see `FEATURE_COVERAGE_RC3.md`).
 - Resident messaging and statements: server, client store, resident screen and management screen exist and are tested with a fake server and with the live staging project (store and RPC level). The screens were not exercised against the live staging project in a browser.
 - Synchronization is polling of a version number every 15 seconds. A conflict reloads the server version. There is no merge.
-- Server authority is coarse (see `DEPLOYMENT_SUPABASE.md`).
-- Portfolio, plan and usage are not stored on the server.
+- The server recomputes allocations, treasury checks and ledger balances (migrations 7 and 9). Other business rules run in the client core only (see `DEPLOYMENT_SUPABASE.md`).
 - Owner and contractor selectors in production show short ids.
 
 ## Untested
@@ -31,7 +30,9 @@
 * Platform and Company admin screens now run against the live server in production mode (migration 8, see docs/PRODUCTION_WIRING.md). Limits: a platform operator needs a row in `platform_operators` inserted in SQL by the project owner; creating a company needs an account that already exists (no invitations are sent); the production store still has no in-browser portfolio object (consolidated reports across buildings are demo only).
 * The server now recomputes every allocation method (single equal or weighted, mixed, fixed plus remainder, explicit, measured, manager exemptions with mid-period policies, rotation). Evidence: 400-case differential test (`supabase/tests/60_allocation.sql`, `packages/domain/src/serverParity.test.ts`). Known limit: the explicit split across a manager change inside one month is refused, not split.
 * The macOS and iOS packages are unsigned, not notarized and were never run on a Mac, iPhone or iPad. The iOS job builds for the simulator and zips the Xcode project. A signed device build needs an Apple developer account (not purchased).
-* The real-browser script covers the structure tab only. The new admin, platform and onboarding screens are tested in jsdom with axe, not in a real browser.
+* The structure wizard and the setup, payments, contracts and incident screens ran in a real browser (demo build). The platform operator screen is tested in jsdom only.
 * Photographs are references only. Equipment and meter editing are not in the wizard.
 * Excel import tested on two synthetic workbooks only.
-* Wizard not run in a real browser yet.
+
+## Order 4
+See the "Open" list in `ORDER4_COMPETITIVE_UX_FINANCE.md`.

@@ -6,10 +6,10 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { Book, PropertyStructure, base32Decode, totp } from "@b360/domain";
+import { Book, Onboarding, PropertyStructure, base32Decode, totp } from "@b360/domain";
 import { BackendError, type AuthResult } from "./backend";
 import { createSupabaseBackend } from "./supabaseBackend";
-import { equalRule } from "./seed";
+import { equalRule, sharesRule } from "./seed";
 const ADDR = { street: "Test St", number: "1", postalCode: "10000", city: "Athens", country: "GR" };
 
 const env = process.env;
@@ -289,6 +289,46 @@ describe.skipIf(!on)("staging: real server, eight sessions", () => {
     await ad.platformSetOrgStatus(op, ORG, "active", "Synthetic reactivation");
     expect((await ad.platformLog(op)).some((x) => x.action.includes("suspend"))).toBe(true);
     expect((await be.commitBook(mgrT, ORG, BID, l2.version, { ...b3.snapshot(), memberships: [] })).version).toBe(l2.version + 1);
+  }, 120000);
+
+  it("treasury: threshold, second-person approval, payments out, account change and reconciliation are enforced by the server", async () => {
+    const when = () => "2027-05-10T09:00:00Z";
+    type Snap = ReturnType<Book["snapshot"]>;
+    const edit = async (who: "manager" | "treasurer", change: (b: Book, id: string) => void, tamper?: (s: Snap) => void) => {
+      const tok = (s2[who] as AuthResult).accessToken;
+      const l = await be.loadBook(tok, ORG, BID);
+      const b = Book.restore({ ...(l.snapshot as never as Snap), memberships: l.memberships.map((m) => ({ ...m, orgId: ORG, buildingId: BID })) as never }, when);
+      new PropertyStructure(b); // as the app does: archived units leave the calculation from their date
+      change(b, (users[who] as U).id);
+      const snap = JSON.parse(JSON.stringify({ ...b.snapshot(), memberships: [] })) as Snap;
+      tamper?.(snap);
+      return be.commitBook(tok, ORG, BID, l.version, snap);
+    };
+    const mgr = (users["manager"] as U).id;
+    let exp = "";
+    await edit("manager", (b, id) => { 
+      b.addRuleVersion(id, "lights", sharesRule(900, { effectiveFrom: "2027-05-01" })); // U8 (100) was archived in March
+      b.setApprovalThreshold(id, 30000, "Synthetic decision");
+    });
+    await edit("treasurer", (b, id) => { exp = b.draftExpense(id, { serviceId: "lights", month: "2027-05", amountMinor: 45001, description: "Synthetic big invoice", evidence: "SYN-T1", date: "2027-05-02" }).id; });
+    const last = (s: Snap) => s.expenses.find((e) => e.id === exp) as unknown as Record<string, unknown>;
+    // the author types the manager's id as the approver
+    await expect(edit("treasurer", () => undefined, (s) => { last(s)["approval"] = { by: mgr, at: when(), note: "x" }; })).rejects.toMatchObject({ code: "ACTOR_MISMATCH" });
+    await edit("manager", (b, id) => { b.approveExpense(id, exp, "Checked"); });
+    await edit("manager", (b, id) => { b.publishPeriod(id, "2027-05", b.previewPeriod(id, "2027-05").token, "t5-pub"); });
+    await edit("treasurer", (b, id) => { b.recordPayment(id, { unit: "U1", amountMinor: 30000, date: "2027-05-05", method: "bank", reference: "SYN-IN", key: "t5-in" }); b.paySupplier(id, { amountMinor: 20000, source: "bank", date: "2027-05-06", reference: "SYN-OUT", key: "t5-out" }); });
+    await edit("manager", (b, id) => { b.paySupplier(id, { amountMinor: 5000, source: "manager", date: "2027-05-06", reference: "SYN-ADV", key: "t5-adv" }); });
+    await edit("treasurer", (b, id) => { b.reimburseManager(id, { amountMinor: 5000, method: "bank", date: "2027-05-07", reference: "SYN-REP", key: "t5-rep" }); });
+    await expect(edit("treasurer", () => undefined, (s) => { const d = s.disbursements as unknown as Record<string, unknown>[]; d.push({ ...d[0], id: "DB-X", by: (users["treasurer"] as U).id }); })).rejects.toMatchObject({ code: "DISBURSEMENT_MISMATCH" });
+    await edit("manager", (b, id) => { new Onboarding(b).setAccount(id, "GR1601101250000000012300695", "Synthetic"); });
+    await edit("manager", (b, id) => { new Onboarding(b).setAccount(id, "DE89370400440532013000", "Synthetic"); });
+    await expect(edit("manager", () => undefined, (s) => { const o = s.ext["onboarding"] as { accounts: unknown[]; pending: object | null }; o.accounts.push({ ...o.pending, approvedBy: mgr }); o.pending = null; })).rejects.toMatchObject({ code: "APPROVAL_REQUIRED" });
+    await edit("treasurer", (b, id) => { new Onboarding(b).decideAccount(id, true); });
+    const tr = (s2["treasurer"] as AuthResult).accessToken;
+    const rec = await be.reconcileBook?.(tr, ORG, BID);
+    expect(rec).toMatchObject({ ok: true, differences: [] });
+    expect(rec?.version).toBe((await be.bookHead(tr, ORG, BID)).version);
+    await expect(be.reconcileBook?.((s2["owner1"] as AuthResult).accessToken, ORG, BID)).rejects.toMatchObject({ code: "FORBIDDEN" });
   }, 120000);
 
   it("revoking a membership ends access on the server at once", async () => {

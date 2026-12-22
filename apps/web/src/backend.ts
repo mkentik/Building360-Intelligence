@@ -40,7 +40,10 @@ export interface AdminBackend {
   openShares(token: string, org: string, building: string): Promise<OpenShare[]>;
   reconcileComplex(token: string, org: string, complex: string): Promise<ReconRow[]>;
 }
+/** The database compares the saved ledger with its charges, payments, refunds and payments out. */
+export interface ServerCheck { version: number; ok: boolean; differences: { account: string; documentsMinor: number; ledgerMinor: number }[] }
 export interface Backend {
+  reconcileBook?(token: string, org: string, building: string): Promise<ServerCheck>;
   /** Optional so that small fakes need not implement it. The Supabase backend always has it. */
   admin?: AdminBackend;
   listMessages(token: string, org: string, building: string, after: number): Promise<Message[]>;

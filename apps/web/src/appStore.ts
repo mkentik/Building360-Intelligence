@@ -1,6 +1,6 @@
 import type { Book, PlatformAdmin, Portfolio, Subscription } from "@b360/domain";
 import type { Mods } from "./mods";
-import type { AdminBackend, Message, StatementRow } from "./backend";
+import type { AdminBackend, Message, ServerCheck, StatementRow } from "./backend";
 import type { Persona } from "./seed";
 
 export type StoreKind = "demo" | "production";
@@ -73,7 +73,9 @@ export interface AppStore {
   /** Name to show for a user id. Demo: the id. Production: the email for yourself, a short id for others. */
   displayName(userId: string): string;
   /** The building has no ledger yet and a manager must create it (production only). */
-  needsSetup(): { name: string } | null;
+  needsSetup(): { name: string; key?: string } | null;
+  /** Production only: the database reconciles the saved version of the active building. */
+  serverCheck?(): Promise<ServerCheck>;
   initBuilding(units: { code: string; ownerLabel: string; mil: number }[]): Promise<void>;
   /** Production: try the server again after "unavailable". Demo: no-op. */
   retry(): Promise<void>;

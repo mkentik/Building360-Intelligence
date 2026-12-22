@@ -166,7 +166,7 @@ export class Community extends Module<CommState> {
     const t = Community.SLA_HOURS[i.priority];
     const h = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 3600000;
     const first = i.history.find((x) => x.status !== "open");
-    const done = [...i.history].reverse().find((x) => x.status === "resolved" || x.status === "closed");
+    const done = i.status !== "resolved" && i.status !== "closed" ? undefined : [...i.history].reverse().find((x) => x.status === "resolved" || x.status === "closed");
     const st = (end: { at: string } | undefined, limit: number): "met" | "ok" | "breached" => (end ? (h(i.at, end.at) <= limit ? "met" : "breached") : h(i.at, onIso) <= limit ? "ok" : "breached");
     return { respond: st(first, t.respond), resolve: st(done, t.resolve), hoursOpen: h(i.at, onIso) };
   }

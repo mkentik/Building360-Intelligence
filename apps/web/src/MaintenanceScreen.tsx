@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { parseEuroToMinor } from "./eur";
-import { Empty, Feedback, Pill, Select, Sub, Table, TextField, eur, useRun, type Ctx } from "./ui";
+import type { Contract } from "@b360/domain";
+import { minorToInput, parseEuroToMinor } from "./eur";
+import { fmt } from "./i18n";
+import { Empty, Feedback, Field, Pill, Select, Sub, Table, TextField, eur, useRun, type Ctx } from "./ui";
 
 export function MaintenanceScreen({ c }: { c: Ctx }) {
   const staff = c.can("workorder:manage");
@@ -129,14 +131,99 @@ function Plans({ c }: { c: Ctx }) {
 }
 
 function Contracts({ c }: { c: Ctx }) {
-  const st = { contracts: c.mods.maintenance.contracts(c.userId), parts: c.mods.maintenance.parts(c.userId) };
+  const { t } = c;
+  const m = c.mods.maintenance;
+  const { run, error, ok } = useRun();
+  const st = { contracts: m.contracts(c.userId), parts: m.parts(c.userId) };
+  const manage = c.can("asset:manage");
+  const today = c.book.currentDate;
+  const blank = { vendor: "", subject: "", starts: today, ends: "", notice: "30", amount: "", auto: false };
+  const [f, setF] = useState(blank);
   return (
     <>
-      <h2>{c.t.contracts}</h2>
-      {st.contracts.length === 0 ? <Empty c={c} /> : <Table head={[c.t.description, c.t.vendors, c.t.ends, c.t.notice, c.t.amount]} rows={st.contracts.map((x) => [x.subject, x.vendor, x.ends, x.noticeDays, eur(c, x.amountMinor)])} />}
-      <h2>{c.t.parts}</h2>
-      {st.parts.length === 0 ? <Empty c={c} /> : <Table head={[c.t.name, c.t.stock, ""]} rows={st.parts.map((p) => [p.name, `${p.qty} / ${p.minQty}`, p.qty <= p.minQty ? <Pill key="l" text={c.t.overdue} tone="warn" /> : ""])} />}
+      <h2>{t.contracts}</h2>
+      <Feedback t={t} error={error} ok={ok} />
+      {st.contracts.length === 0 && <Empty c={c} />}
+      <ul className="cards">
+        {st.contracts.map((x) => {
+          const p = m.scopeProgress(x.id);
+          return (
+            <li key={x.id} className="card">
+              <strong>{x.subject}</strong>
+              <span>{x.vendor} · {x.starts} / {x.ends} · {t.notice}: {x.noticeDays}</span>
+              <Pill text={x.termination ? fmt(t.t5CtrTerminated, { date: x.termination.at.slice(0, 10), reason: x.termination.reason }) : t.t5Active} tone={x.termination ? "bad" : "ok"} />
+              <span>{t.amount}: {eur(c, x.amountMinor)}{x.escalator && x.starts <= today && !x.termination ? ` · ${t.t5CtrPrice}: ${eur(c, m.priceOn(x.id, today))}` : ""}</span>
+              {x.escalator && <span className="note">{fmt(t.t5CtrEscShown, { pct: minorToInput(x.escalator.bpPerYear), clause: x.escalator.clause })}</span>}
+              {x.warranty && <span className="note">{fmt(t.t5CtrWarranty, { date: x.warranty.until, terms: x.warranty.terms })}</span>}
+              {p.total > 0 && (
+                <>
+                  <span>{fmt(t.t5CtrProgress, { done: String(p.done), total: String(p.total) })}</span>
+                  <ul>{(x.scope ?? []).map((i) => <li key={i.item}>{i.item} {i.doneAt ? <Pill text={i.doneAt.slice(0, 10)} tone="ok" /> : manage && !x.termination && <button type="button" onClick={() => run(() => { m.tickScope(c.userId, x.id, i.item); }, t.addedOk)}>{t.t5CtrTick}: {i.item}</button>}</li>)}</ul>
+                </>
+              )}
+              {manage && !x.termination && <ContractForms c={c} x={x} run={run} />}
+            </li>
+          );
+        })}
+      </ul>
+      {manage && (
+        <form className="form" onSubmit={(e) => {
+          e.preventDefault();
+          run(() => {
+            const amountMinor = parseEuroToMinor(f.amount);
+            if (amountMinor === null) throw new Error(t.t5BadAmount);
+            m.addContract(c.userId, { vendor: f.vendor, subject: f.subject, starts: f.starts, ends: f.ends, noticeDays: /^\d{1,3}$/.test(f.notice) ? Number(f.notice) : -1, amountMinor, autoRenew: f.auto });
+            setF(blank);
+          }, t.addedOk);
+        }}>
+          <h3>{t.t5CtrNew}</h3>
+          <TextField label={t.t5Supplier} value={f.vendor} onChange={(v) => setF({ ...f, vendor: v })} />
+          <TextField label={t.t5CtrSubject} value={f.subject} onChange={(v) => setF({ ...f, subject: v })} />
+          <TextField label={t.t5CtrStart} value={f.starts} onChange={(v) => setF({ ...f, starts: v })} />
+          <TextField label={t.t5CtrEnd} value={f.ends} onChange={(v) => setF({ ...f, ends: v })} />
+          <TextField label={t.t5CtrNotice} value={f.notice} onChange={(v) => setF({ ...f, notice: v })} inputMode="numeric" />
+          <TextField label={t.t5Amount} value={f.amount} onChange={(v) => setF({ ...f, amount: v })} inputMode="decimal" />
+          <label className="check"><input type="checkbox" checked={f.auto} onChange={(e) => setF({ ...f, auto: e.target.checked })} /> {t.t5CtrAuto}</label>
+          <button type="submit">{t.t5CtrNew}</button>
+        </form>
+      )}
+      <h2>{t.parts}</h2>
+      {st.parts.length === 0 ? <Empty c={c} /> : <Table head={[t.name, t.stock, ""]} rows={st.parts.map((p) => [p.name, `${p.qty} / ${p.minQty}`, p.qty <= p.minQty ? <Pill key="l" text={t.overdue} tone="warn" /> : ""])} />}
     </>
+  );
+}
+
+/** Price rise, scope, warranty and the end of one contract. Closed by default so the card stays short. */
+function ContractForms({ c, x, run }: { c: Ctx; x: Contract; run: ReturnType<typeof useRun>["run"] }) {
+  const { t } = c;
+  const m = c.mods.maintenance;
+  const [f, setF] = useState({ pct: "", clause: "", scope: "", until: "", terms: "", reason: "", ev: "" });
+  const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
+  return (
+    <details>
+      <summary>{fmt(t.t5CtrManage, { name: x.subject })}</summary>
+      <form className="form" onSubmit={(e) => { e.preventDefault(); run(() => { const bp = parseEuroToMinor(f.pct); if (bp === null || bp > 5000) throw new Error(t.t5BadPercent); m.setEscalator(c.userId, x.id, bp, f.clause); }, t.addedOk); }}>
+        <TextField label={t.t5CtrEsc} value={f.pct} onChange={set("pct")} inputMode="decimal" />
+        <TextField label={t.t5CtrClause} value={f.clause} onChange={set("clause")} />
+        <button type="submit">{t.t5Save}</button>
+      </form>
+      {!x.scope?.some((i) => i.doneAt) && (
+        <form className="form" onSubmit={(e) => { e.preventDefault(); run(() => { m.setScope(c.userId, x.id, f.scope.split("\n").map((i) => i.trim()).filter(Boolean)); }, t.addedOk); }}>
+          <Field label={t.t5CtrScope}>{(id) => <textarea id={id} rows={3} value={f.scope} onChange={(e) => set("scope")(e.target.value)} />}</Field>
+          <button type="submit">{t.t5Save}</button>
+        </form>
+      )}
+      <form className="form" onSubmit={(e) => { e.preventDefault(); run(() => { m.setWarranty(c.userId, x.id, f.until, f.terms); }, t.addedOk); }}>
+        <TextField label={t.t5CtrWar} value={f.until} onChange={set("until")} />
+        <TextField label={t.t5CtrWarTerms} value={f.terms} onChange={set("terms")} />
+        <button type="submit">{t.t5Save}</button>
+      </form>
+      <form className="form" onSubmit={(e) => { e.preventDefault(); run(() => { m.terminateContract(c.userId, x.id, f.reason, f.ev); }, t.addedOk); }}>
+        <TextField label={t.t5CtrReason} value={f.reason} onChange={set("reason")} />
+        <TextField label={t.t5CtrEvidence} value={f.ev} onChange={set("ev")} />
+        <button type="submit">{t.t5CtrTerm}</button>
+      </form>
+    </details>
   );
 }
 

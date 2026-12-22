@@ -5,6 +5,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
+const screenButton = require('./phone-nav.cjs');
 const out = path.join(__dirname, '..', 'docs', 'screenshots', 'rc2');
 fs.mkdirSync(out, { recursive: true });
 const base = process.env.B360_URL || 'http://localhost:4173/';
@@ -17,7 +18,7 @@ async function signIn(page, id) {
   await page.getByRole('heading', { name: /^(Sign in|Σύνδεση)$/ }).waitFor();
   await page.getByRole('button', { name: new RegExp(`: ${id} \\(`) }).click();
   await page.locator('form button[type=submit]').click();
-  await page.locator('.account').waitFor();
+  await page.locator('.account').waitFor({ state: 'attached' });
 }
 async function signOut(page) { await page.getByRole('button', { name: /^(Sign out|Αποσύνδεση)$/ }).click(); await page.getByRole('heading', { name: /^(Sign in|Σύνδεση)$/ }).waitFor(); }
 async function as(page, role) { await signOut(page); await signIn(page, ROLE_ID[role]); }
@@ -54,12 +55,13 @@ async function layoutProbe(page) {
       check(`signin-touch-targets-${size}-${theme}`, pl.small.length === 0, pl.small.join(', '));
       if (theme === 'light') await page.screenshot({ path: path.join(out, `${size}-light-signin.png`), fullPage: size !== 'desktop' });
       await signIn(page, 'mgr');
+      if (size === 'phone') await page.getByRole('button', { name: 'Account and display' }).click();
       await page.getByLabel('Theme').selectOption(theme);
       const bg = await page.evaluate(() => getComputedStyle(document.querySelector('.shell')).backgroundColor);
       check(`theme-${theme}-${size}`, theme === 'dark' ? bg !== 'rgb(244, 247, 249)' : bg === 'rgb(244, 247, 249)', bg);
       const nav = page.getByRole('navigation', { name: 'Main navigation' });
       for (const s of screens) {
-        const b = nav.getByRole('button', { name: s, exact: true });
+        const b = await screenButton(page, s);
         if (!(await b.count())) { check(`tab-present-${s}-${size}`, false, 'missing'); continue; }
         const ts = Date.now();
         await b.click();
@@ -111,7 +113,7 @@ async function layoutProbe(page) {
   await signIn(page, 'mgr');
   check('signed-in-shows-account', /Signed in as mgr \(Manager\)/.test(await page.locator('.account').innerText()));
   await page.reload();
-  await page.locator('.account').waitFor();
+  await page.locator('.account').waitFor({ state: 'attached' });
   await page.keyboard.press('Tab');
   check('skip-link-first-tab-stop-signed-in', (await page.evaluate(() => document.activeElement && document.activeElement.className)) === 'skip');
   await page.keyboard.press('Enter');

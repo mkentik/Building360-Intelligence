@@ -105,6 +105,20 @@ export function useOnline(): boolean {
   }, []);
   return on;
 }
+const PHONE = "(max-width: 767px)";
+/** True on a phone-width window. Follows rotation and window resizing. */
+export function useNarrow(): boolean {
+  const q = () => (typeof window.matchMedia === "function" ? window.matchMedia(PHONE) : null);
+  const [narrow, setNarrow] = useState(() => q()?.matches ?? false);
+  useEffect(() => {
+    const m = q();
+    if (!m) return;
+    const on = () => setNarrow(m.matches);
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return narrow;
+}
 /** Contains a failing screen so the rest of the app keeps working. */
 export class ScreenBoundary extends Component<{ t: Messages; children: ReactNode; resetKey: string }, { failed: boolean; key: string }> {
   override state = { failed: false, key: this.props.resetKey };

@@ -20,7 +20,7 @@ After sign-in you see these controls:
 - **Signed in as**: shows your name and role. Use Sign out to change role, then sign in with another demo account.
 - **Theme**: Light, Dark or System. **Mode**: Simple (fewer options) or Professional (all options).
 
-Navigation: on a phone the tabs are at the bottom and scroll sideways. On a tablet or computer they are in a side bar. Tabs for modules that are off in a building are hidden. The Home screen lists them and says where to turn them on.
+Navigation: on a phone five groups are at the bottom (Home, Finances, Property, Tasks, More). The screens of the open group are at the top of the page. "Account and display" opens language, theme, mode and sign out. On a tablet or computer they are in a side bar. Tabs for modules that are off in a building are hidden. The Home screen lists them and says where to turn them on.
 
 ## 2. Roles
 
@@ -55,6 +55,14 @@ Manager, Deputy manager, Treasurer, Auditor, Owner, Tenant, Contractor, Committe
 **Documents.** Store and find building documents (demo records).
 
 **Portfolio (management company).** All buildings with their key figures.
+
+**Set up a building (manager).** Property > Setup. Follow the seven steps. "Calculate" runs a trial month and saves nothing. A change of the bank account waits for a second person. A new building starts in More > Company admin.
+
+**Pay a supplier (manager or treasurer).** Finances > Payments. Entering an invoice does not move cash. If the manager pays with own money, the building owes that amount to the manager until "Repay the manager".
+
+**Approve an expense.** Finances > Payments > Expense approvals. Set a threshold with a decision reference. The person who entered the expense cannot approve it.
+
+**Contracts and faults.** Property > Maintenance > Contracts and parts. Tasks > Community > Requests and faults. After "resolved", the person who reported the fault confirms or reopens it.
 
 ## 4. More
 

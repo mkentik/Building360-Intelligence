@@ -1,4 +1,4 @@
-import { BackendError, type AdminBackend, type AccessInfo, type AuthResult, type Backend, type Factor, type LoadedBook, type MembershipRow, type Message, type StatementRow } from "./backend";
+import { BackendError, type AdminBackend, type AccessInfo, type AuthResult, type Backend, type Factor, type LoadedBook, type MembershipRow, type Message, type ServerCheck, type StatementRow } from "./backend";
 import type { ProdConfig } from "./prodConfig";
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
@@ -92,6 +92,11 @@ export function createSupabaseBackend(cfg: ProdConfig, fetchFn: Fetch = (i, o) =
       const j = (await rpc("book_head", token, { p_org: org, p_building: building })) as { version?: number; sha256?: string | null } | null;
       if (!j || typeof j.version !== "number") throw new BackendError("UNAVAILABLE", "unexpected answer from the server");
       return { version: j.version, sha256: j.sha256 ?? null };
+    },
+    async reconcileBook(token, org, building) {
+      const j = (await rpc("reconcile_book", token, { p_org: org, p_building: building })) as ServerCheck | null;
+      if (!j || typeof j.version !== "number" || typeof j.ok !== "boolean" || !Array.isArray(j.differences)) throw new BackendError("UNAVAILABLE", "unexpected answer from the server");
+      return { version: j.version, ok: j.ok, differences: j.differences };
     },
     async listMessages(token, org, building, after) {
       const j = await rpc("list_messages", token, { p_org: org, p_building: building, p_after: after });
