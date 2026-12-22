@@ -22,6 +22,7 @@ export function scanUpload(mime: string, head: Uint8Array): { ok: boolean; reaso
   if (mime === "application/pdf" && !starts([0x25, 0x50, 0x44, 0x46])) return { ok: false, reason: "not a PDF" };
   if (mime === "image/png" && !starts([0x89, 0x50, 0x4e, 0x47])) return { ok: false, reason: "not a PNG" };
   if (mime === "image/jpeg" && !starts([0xff, 0xd8, 0xff])) return { ok: false, reason: "not a JPEG" };
+  if (mime === "image/webp" && !(starts([0x52, 0x49, 0x46, 0x46]) && head[8] === 0x57 && head[9] === 0x45 && head[10] === 0x42 && head[11] === 0x50)) return { ok: false, reason: "not a WebP" };
   if (starts([0x4d, 0x5a])) return { ok: false, reason: "executable content" };
   if (mime === "application/pdf") {
     const s = new TextDecoder("latin1").decode(head);

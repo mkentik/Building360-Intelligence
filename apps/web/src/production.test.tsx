@@ -107,6 +107,33 @@ describe("production store: sign-in and access", () => {
     await store.confirmMfa("new@example.invalid", srv.code("new@example.invalid"));
     expect(store.session()?.userId).toBe("u-new");
   });
+  it("opens and selects the right building when another building has no ledger yet", async () => {
+    const srv = world();
+    srv.buildings.unshift({ orgId: O, id: "b0", name: "No ledger yet" });
+    srv.buildings.push({ orgId: O, id: "b2", name: "Second" });
+    for (const id of ["b0", "b2"]) srv.grant({ userId: U.mgr, orgId: O, buildingId: id, role: "manager" });
+    const second = Book.create({ orgId: O, buildingId: "b2", name: "Second", units: [{ code: "A1", ownerLabel: "x", weights: { mil: 1000 } }], memberships: [] }, () => "2027-02-01T09:00:00Z");
+    srv.books.set(`${O}/b2`, [{ version: 1, snapshot: JSON.parse(JSON.stringify({ ...second.snapshot(), memberships: [] })) }]);
+    const store = mkStore(srv);
+    await login(store, srv, "mgr@example.invalid");
+    expect(store.book().info().name).toBe("Synthetic building"); // threw NO_BOOK before
+    store.setBuilding(store.books().findIndex((b) => b.info().buildingId === "b2"));
+    expect(store.book().info().buildingId).toBe("b2");
+    expect(store.inbox()?.units).toEqual(["A1"]);
+  });
+  it("shows no half-loaded session while a slow sign-in still loads", async () => {
+    const srv = world(); const be = srv.backend();
+    let go: () => void = () => undefined; const gate = new Promise<void>((r) => { go = r; });
+    const store = createProductionStore({ backend: { ...be, loadBook: async (...x) => { await gate; return be.loadBook(...x); } }, pollMs: 0 });
+    render(<App store={store} initialLocale="en" />);
+    const done = login(store, srv, "mgr@example.invalid");
+    await new Promise((r) => setTimeout(r, 20));
+    expect(store.session()).toBeNull();
+    act(() => store.dismiss()); // any redraw in the middle; it crashed with NO_BOOK before
+    expect(screen.getByLabelText(/^Password/)).toBeDefined();
+    go(); await act(() => done.then(() => undefined));
+    expect(store.session()).toEqual({ userId: U.mgr });
+  });
   it("puts residents in resident mode with no management book, and blocks users without a role", async () => {
     const srv = world(); const store = mkStore(srv);
     await login(store, srv, "own@example.invalid");

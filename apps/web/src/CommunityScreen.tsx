@@ -8,9 +8,11 @@ const PRIOS: Incident["priority"][] = ["low", "normal", "high", "urgent"];
 const STATUSES: Incident["status"][] = ["open", "in_progress", "resolved", "closed"];
 
 export function CommunityScreen({ c }: { c: Ctx }) {
-  const [tab, setTab] = useState("messages");
+  // With Connect on the server the conversations live in Messages. One module, one place.
+  const chat = !c.store.connect?.();
+  const [tab, setTab] = useState(chat ? "messages" : "announcements");
   const items = [
-    { id: "messages", label: c.t.subMessages },
+    ...(chat ? [{ id: "messages", label: c.t.subMessages }] : []),
     ...(c.can("announcement:read") ? [{ id: "announcements", label: c.t.subAnnouncements }] : []),
     ...(c.can("incident:report") || c.can("incident:manage") ? [{ id: "incidents", label: c.t.subIncidents }] : []),
     { id: "polls", label: c.t.subPolls },
@@ -19,7 +21,7 @@ export function CommunityScreen({ c }: { c: Ctx }) {
     <section aria-labelledby="h-community">
       <h1 id="h-community">{c.t.communityTitle}</h1>
       <Sub items={items} value={tab} onChange={setTab} label={c.t.communityTitle} />
-      {tab === "messages" && <Messages c={c} />}
+      {chat && tab === "messages" && <Messages c={c} />}
       {tab === "announcements" && <Announcements c={c} />}
       {tab === "incidents" && <Incidents c={c} />}
       {tab === "polls" && <Polls c={c} />}

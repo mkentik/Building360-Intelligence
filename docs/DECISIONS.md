@@ -58,3 +58,6 @@ Cost assumption for RC2: zero external cost. No account, plan, API key or paid s
 - Production plan tier is `enterprise` with billing off. Assumption, no pricing decided.
 - Apple encryption export compliance stays pending until verified.
 - Electron stays as the desktop shell.
+- Connect extends M19 and M20 in one screen. In builds with a server the old chat tab of Community is hidden.
+- Push uses Web Push with own VAPID keys (free). No push company. Android APK push stays off until the owner creates a Firebase project; native iOS push stays blocked until a paid Apple account exists.
+- Connect limits (2,000 messages, 5,000 pushes per day, 100 MB per company) are assumptions for the free tier.

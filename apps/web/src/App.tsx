@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useState, useSyncExternalStore, useTransition, type CSSProperties } from "react";
-import type { Action, ModuleKey } from "@b360/domain";
+import type { Action, DeepLink, ModuleKey, NoticeKind } from "@b360/domain";
 import { LOCALES, detectLocale, fmt, intlLocale, messages, type Locale } from "./i18n";
 import type { AppStore } from "./appStore";
 import { WorkspacePicker, defaultStore, resetDemo, workspaceKey } from "@demo-ui";
@@ -25,7 +25,9 @@ import { PlatformScreen } from "./PlatformScreen";
 import { AdminOnlyApp, ProdCompanyScreen, ProdPlatformScreen } from "./ProdAdminScreen";
 import { PortfolioScreen } from "./PortfolioScreen";
 import { StructureScreen } from "./StructureScreen";
+import { Connect } from "./ConnectScreen";
 import { MessagesScreen, ResidentApp } from "./MessagesScreen";
+import { clearLink, openLink, useLink } from "./deeplink";
 import { ScreenBoundary, useNarrow, useOnline, type Ctx } from "./ui";
 
 type Tab = "home" | "bills" | "treasury" | "setup" | "funds" | "community" | "governance" | "rotation" | "maintenance" | "procurement" | "reports" | "energy" | "documents" | "insights" | "portfolio" | "admin" | "platform" | "messages" | "structure" | "more";
@@ -39,7 +41,9 @@ const GROUPS = [
   { id: "tasks", label: "navTasks", tabs: ["community", "governance", "rotation", "messages"] },
   { id: "more", label: "navMore", tabs: ["portfolio", "admin", "platform", "insights", "more"] },
 ] as const satisfies readonly { id: string; label: string; tabs: readonly Tab[] }[];
-const SIMPLE: Tab[] = ["home", "bills", "community", "documents", "maintenance", "more"];
+const SIMPLE: Tab[] = ["home", "bills", "community", "messages", "documents", "maintenance", "more"];
+/** The screen of each notification. A role without that screen sees the list of notifications in Messages. */
+const SCREEN: Record<NoticeKind, Tab> = { message: "messages", emergency: "messages", expense: "bills", payment: "bills", approval: "treasury", meeting: "governance", vote: "governance", maintenance: "maintenance" };
 const pref = <T extends string>(k: string, allowed: readonly T[], d: T): T => {
   try { const v = localStorage.getItem(k); return v && (allowed as readonly string[]).includes(v) ? (v as T) : d; } catch { return d; }
 };
@@ -77,19 +81,29 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
     return () => { clearInterval(poll); for (const e of evs) window.removeEventListener(e, seen); };
   }, [store]);
   useEffect(() => { document.documentElement.lang = locale; }, [locale]);
+  // A tapped notification waits until the person has signed in. Then it opens its building and its screen.
+  const link = useLink();
+  const [target, setTarget] = useState<DeepLink | null>(null);
+  if (link && link !== target && sess && store.status() === "ready") { setTarget(link); setTab(SCREEN[link.kind]); }
+  const n = target?.n;
+  const cnow = sess ? store.connect?.() ?? null : null;
+  const cready = cnow?.state === "ready";
+  useEffect(() => { if (target) { store.openBuilding?.(target.org, target.building); clearLink(); } }, [store, target]);
+  useEffect(() => { if (cready && n !== undefined && cnow?.notices.some((x) => x.id === n && !x.read)) void cnow.readNotice(n).catch(() => undefined); }, [cready, cnow, n]);
   if (store.status() !== "ready") {
     return (
       <div className="shell" lang={locale} data-theme={theme}>
         <a className="skip" href="#main">{t.skip}</a>
         <div className="demo-banner" role="status">{banner}</div>
         <main id="main" className="main" tabIndex={-1}>
-          {store.status() === "loading" ? <p role="status">{t.loading}</p> : (
+          {store.status() === "loading" && !cnow ? <p role="status">{t.loading}</p> : (
             <section role="alert" aria-labelledby="h-unavail">
               <h1 id="h-unavail">{t.appName}</h1>
               <p>{t.prodUnavailable}</p>
               <button type="button" onClick={() => void store.retry()}>{t.prodRetry}</button>
             </section>
           )}
+          {cnow && <Connect cn={cnow} t={t} locale={locale} manage={false} link={null} extra={null} onGo={() => undefined} />}
         </main>
       </div>
     );
@@ -118,7 +132,7 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
   }
   const inbox = store.inbox();
   if (store.books().length === 0 && inbox && inbox.mode === "resident") {
-    return (<div className="shell" lang={locale} data-theme={theme}><div className="demo-banner" role="status">{banner}</div><ResidentApp inbox={inbox} t={t} locale={locale} il={intlLocale[locale]} onSignOut={() => store.signOut()} /></div>);
+    return (<div className="shell" lang={locale} data-theme={theme}><div className="demo-banner" role="status">{banner}</div><ResidentApp inbox={inbox} t={t} locale={locale} il={intlLocale[locale]} onSignOut={() => store.signOut()} cn={cnow} link={target} onPlace={(o, b) => { store.openBuilding?.(o, b); }} /></div>);
   }
   const adm = store.adminApi?.() ?? null;
   if (store.books().length === 0 && adm && (adm.isOperator || adm.orgs.length > 0)) {
@@ -155,13 +169,13 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
     { id: "portfolio", label: t.tabPortfolio, show: store.portfolio() !== null && can("summary:read") },
     { id: "admin", label: t.tabAdmin, show: store.kind === "production" ? (adm?.orgs.length ?? 0) > 0 : store.portfolio() !== null && (can("org:portfolio") || can("expense:draft")) },
     { id: "platform", label: t.tabPlatform, show: store.kind === "production" ? adm?.isOperator === true : store.platform?.()?.state.operators.includes(persona.id) === true },
-    { id: "messages", label: t.tabMessages, show: inbox !== null && inbox.mode === "management" },
+    { id: "messages", label: (cnow?.unread() ?? 0) > 0 ? `${t.tabMessages} (${cnow?.unread()})` : t.tabMessages, show: inbox !== null && inbox.mode === "management" },
     { id: "setup", label: t.tabSetup, show: can("building:configure") },
     { id: "structure", label: t.tabStructure, show: can("structure:manage") || can("summary:read") },
     { id: "more", label: t.tabMore, show: true },
   ];
   const tabs = all.filter((x) => x.show && (mode === "pro" || SIMPLE.includes(x.id)));
-  const current = tabs.some((x) => x.id === tab) ? tab : "home";
+  const current = tabs.some((x) => x.id === tab) ? tab : target && SCREEN[target.kind] === tab && tabs.some((x) => x.id === "messages") ? "messages" : "home";
   const hidden = FACILITY_MODULES.filter((k) => !on(k) && ["elevator", "heating", "pool"].includes(k));
   const brand = store.portfolio()?.state.branding;
   const style = { ["--tabs" as string]: String(tabs.length), ...(brand ? { ["--accent" as string]: brand.primary } : {}) } as CSSProperties;
@@ -241,7 +255,7 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
             {current === "portfolio" && <PortfolioScreen c={c} />}
             {current === "admin" && (store.kind === "production" && adm ? <ProdCompanyScreen api={adm} store={store} t={t} il={intlLocale[locale]} userId={persona.id} /> : <AdminScreen c={c} />)}
             {current === "platform" && (store.kind === "production" && adm ? <ProdPlatformScreen api={adm} store={store} t={t} il={intlLocale[locale]} userId={persona.id} /> : <PlatformScreen c={c} />)}
-            {current === "messages" && inbox && <MessagesScreen key={persona.id} c={c} inbox={inbox} />}
+            {current === "messages" && inbox && <MessagesScreen key={persona.id} c={c} inbox={inbox} link={target} onGo={(x) => openLink(`#go?${new URLSearchParams({ kind: x.kind, org: x.orgId, building: x.buildingId, n: String(x.id) }).toString()}`)} />}
             {current === "setup" && <SetupGuide key={`${ws}-${persona.id}-${store.buildingIndex()}`} c={c} />}
             {current === "structure" && <StructureScreen key={`${ws}-${persona.id}`} c={c} />}
             {current === "more" && <More key={`${ws}-${persona.id}`} c={c} onReset={store.kind === "demo" ? () => resetDemo(store) : undefined} />}

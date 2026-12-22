@@ -7,9 +7,10 @@
 - Real payments, e-invoicing, bank feeds, OCR, search service and AI are not connected. Payments are sandbox only. AI is simulated.
 
 ## Not implemented or incomplete
-- 71 of 432 features are Not implemented, 131 are Implemented but not fully tested, 5 Simulated, 4 Blocked, 221 Implemented and tested (see `FEATURE_COVERAGE_RC3.md`).
+- 69 of 432 features are Not implemented, 130 are Implemented but not fully tested, 5 Simulated, 4 Blocked, 224 Implemented and tested (see `FEATURE_COVERAGE_RC3.md`).
 - Resident messaging and statements: server, client store, resident screen and management screen exist and are tested with a fake server and with the live staging project (store and RPC level). The screens were not exercised against the live staging project in a browser.
-- Synchronization is polling of a version number every 15 seconds. A conflict reloads the server version. There is no merge.
+- Connect: push was tested in Chromium on Linux only, not on a phone. Push does not work inside the Android APK (needs the owner's Firebase project) or a native iOS app (needs a paid Apple account). No virus scanner for files. No automatic deletion of old messages and files. The demo build has no Connect, because it has no server. See `CONNECT.md`.
+- Ledger synchronization is polling of a version number every 15 seconds. A conflict reloads the server version. There is no merge.
 - The server recomputes allocations, treasury checks and ledger balances (migrations 7 and 9). Other business rules run in the client core only (see `DEPLOYMENT_SUPABASE.md`).
 - Owner and contractor selectors in production show short ids.
 

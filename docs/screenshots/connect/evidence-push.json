@@ -1,0 +1,67 @@
+{
+ "at": "2026-12-22T09:36:04.757Z",
+ "browser": "Chromium (Playwright), two profiles, no physical phones",
+ "server": "staging",
+ "results": [
+  {
+   "ok": true,
+   "name": "two accounts sign in on two devices; a link from a notification opens the right building"
+  },
+  {
+   "ok": true,
+   "name": "the manager opens a private conversation from the list of people"
+  },
+  {
+   "ok": true,
+   "name": "a message arrives on the other device without a reload"
+  },
+  {
+   "ok": true,
+   "name": "the unread counter shows, and the sender sees Delivered, then Read"
+  },
+  {
+   "ok": true,
+   "name": "offline: two messages wait on the device and arrive once, in order, when the network is back"
+  },
+  {
+   "ok": true,
+   "name": "offline, app closed, app opened again: the message is still sent"
+  },
+  {
+   "ok": true,
+   "name": "a PDF goes to the other account and opens with the same content"
+  },
+  {
+   "ok": true,
+   "name": "search finds the message; mute and unmute work"
+  },
+  {
+   "ok": true,
+   "name": "phone 320: no sideways scrolling in all four screens; Greek and the dark theme work"
+  },
+  {
+   "ok": true,
+   "name": "push: this device subscribes at the real push service of the browser"
+  },
+  {
+   "ok": true,
+   "name": "push: notifications turn off and on again"
+  },
+  {
+   "ok": true,
+   "name": "push: with the app closed (no window), the notification arrives with private text"
+  },
+  {
+   "ok": true,
+   "name": "push: a tap opens the app; after the sign-in the conversation is open and the notification is gone"
+  },
+  {
+   "ok": true,
+   "name": "push: the whole browser of the receiver is off; the notification arrives after it starts again"
+  },
+  {
+   "ok": true,
+   "name": "no console errors and no CSP violations"
+  }
+ ]
+}

@@ -29,3 +29,4 @@ export * from "./structureImport";
 export * from "./platformAdmin";
 export * from "./wizard";
 export * from "./onboarding";
+export * from "./connect";

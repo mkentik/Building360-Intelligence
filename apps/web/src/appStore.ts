@@ -1,3 +1,4 @@
+import type { ConnectClient } from "./connectClient";
 import type { Book, PlatformAdmin, Portfolio, Subscription } from "@b360/domain";
 import type { Mods } from "./mods";
 import type { AdminBackend, Message, ServerCheck, StatementRow } from "./backend";
@@ -10,6 +11,9 @@ export type StoreStatus = "ready" | "loading" | "unavailable";
 export interface Inbox {
   mode: "resident" | "management";
   buildingName: string;
+  /** Resident or contractor: every building with access. Empty for management. */
+  placeKey?: string;
+  places?: { orgId: string; buildingId: string; name: string }[];
   /** Resident: own units. Management: every unit of the building. */
   units: string[];
   messages: Message[];
@@ -17,7 +21,7 @@ export interface Inbox {
   /** Message or statement could not be saved or loaded; the code is stable. */
   error: string | null;
   refresh(): Promise<void>;
-  post(unit: string | null, body: string): Promise<void>;
+  post(unit: string | null, body: string, emergency?: boolean): Promise<void>;
   /** Management only: store the statement of one unit. The numbers come from the management client; the server stores them as sent. */
   publish(unit: string, period: string, payload: Record<string, unknown>): Promise<void>;
 }
@@ -81,6 +85,10 @@ export interface AppStore {
   retry(): Promise<void>;
   /** Production only. Demo: null. */
   inbox(): Inbox | null;
+  /** Production only: Building360 Connect for the active building. Null in the demo and on a server without it. */
+  connect?(): ConnectClient | null;
+  /** Production only: opens the building of a deep link. False when this person has no such building. */
+  openBuilding?(orgId: string, buildingId: string): boolean;
   subscribe(fn: () => void): () => void;
   version(): number;
 }

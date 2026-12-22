@@ -85,6 +85,15 @@ Tab and Shift+Tab move between controls. Enter or Space activate buttons. Focus 
 
 Sign-in runs on this device and is not a substitute for a server. Data lives only on this device (encrypted). No real payments, no AI service. See `docs/KNOWN_ISSUES_RC2.md`.
 
+## Messages and notifications (Building360 Connect, not in the demo)
+
+* Open **Messages**. **Conversations** has the building channel, private conversations and groups. **New conversation** shows the people you can write to. Other residents appear only if they allowed it.
+* Under your message you see **Sent**, **Delivered** or **Read**. Without a connection you can still write. The message waits on the device and leaves when the connection is back and you are signed in.
+* You can mute a conversation, block a person or report a message. A moderator sees only the message that you reported.
+* **Notification settings**: choose the kinds, the quiet hours and whether the lock screen shows the text. It is off at first. Emergency notices always arrive.
+* **Turn on** starts notifications on this device, also when the app is closed. On an iPhone, first add the app to the Home Screen (iOS 16.4 or later). Inside the Android APK notifications do not work yet; use the web app in Chrome.
+* Signing out does not stop notifications. Use **Turn off on this device** before you give the device to another person.
+
 ## Property structure (managers and organisation administrators)
 
 Open the **Structure** tab (Pro mode). Use **Setup wizard** to add complexes, buildings, entrances and floors, then units in bulk. Use **Unit changes** to archive, activate, move, merge or split units and to change weights. Use **Import from file** for CSV or Excel. Every change starts on the 1st of a month after the last published month. Earlier statements, receipts, balances and votes do not change. After the first published month, a second person must approve each financial change in **Approvals and history**.

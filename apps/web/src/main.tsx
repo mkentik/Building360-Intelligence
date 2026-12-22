@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { DEMO_BUILD, defaultStore } from "@demo-ui";
 import { App } from "./App";
+import { listenForLinks } from "./deeplink";
 import { resolveMode } from "./mode";
 import { readProdConfig } from "./prodConfig";
 import { createProductionStore } from "./productionStore";
@@ -22,7 +23,12 @@ async function start(el: HTMLElement) {
   if (mode.mode === "production") {
     const cfg = readProdConfig({ url: import.meta.env["VITE_SUPABASE_URL"] as string | undefined, anonKey: import.meta.env["VITE_SUPABASE_ANON_KEY"] as string | undefined });
     if (!cfg.ok) { refuse(el, `This build has no valid server settings (${cfg.reason}). It cannot be used.`); return; }
-    createRoot(el).render(<StrictMode><App store={createProductionStore({ backend: createSupabaseBackend(cfg.config) })} /></StrictMode>);
+    listenForLinks();
+    // The only data on this device: messages that wait for the network, encrypted with a key that the page cannot read out.
+    const storage = await openSecureStorage(localStorage).catch(() => null);
+    const store = createProductionStore({ backend: createSupabaseBackend(cfg.config), storage });
+    window.addEventListener("online", () => { void store.sync(); store.connect?.()?.wake(); });
+    createRoot(el).render(<StrictMode><App store={store} /></StrictMode>);
     return;
   }
   // Demo: encrypted storage first, so nothing sensitive is read or written before the key is ready.

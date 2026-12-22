@@ -7,12 +7,12 @@ Rule: "Implemented and tested" needs a test that exercises that behaviour. Mocks
 
 | Status | Count |
 |---|---:|
-| Implemented and tested | 221 |
-| Implemented but not fully tested | 131 |
+| Implemented and tested | 224 |
+| Implemented but not fully tested | 130 |
 | Integration-ready | 0 |
 | Simulated | 5 |
 | Blocked | 4 |
-| Not implemented | 71 |
+| Not implemented | 69 |
 
 ## Per module
 
@@ -36,13 +36,13 @@ Rule: "Implemented and tested" needs a test that exercises that behaviour. Mocks
 | M16 Rotation exceptions | 6 | 2 | 0 | 0 | 0 |
 | M17 Handover | 4 | 4 | 0 | 0 | 0 |
 | M18 Resident portal | 6 | 1 | 0 | 0 | 1 |
-| M19 Community messaging | 7 | 1 | 0 | 0 | 0 |
-| M20 Announcements | 2 | 2 | 0 | 0 | 4 |
+| M19 Community messaging | 8 | 0 | 0 | 0 | 0 |
+| M20 Announcements | 3 | 3 | 0 | 0 | 2 |
 | M21 Document vault | 5 | 3 | 0 | 0 | 0 |
 | M22 Migration and exports | 5 | 2 | 0 | 0 | 1 |
 | M23 Dashboard and reports | 4 | 3 | 0 | 0 | 1 |
 | M24 Security foundation | 7 | 1 | 0 | 0 | 0 |
-| M25 Platform and accessibility | 6 | 2 | 0 | 0 | 0 |
+| M25 Platform and accessibility | 7 | 1 | 0 | 0 | 0 |
 | M26 Payment integrations | 5 | 0 | 1 | 0 | 2 |
 | M27 Bank reconciliation | 4 | 3 | 0 | 0 | 1 |
 | M28 Debt arrangements | 4 | 2 | 0 | 0 | 2 |
@@ -223,22 +223,22 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M18-06 | Notification preference | Implemented and tested | code: packages/domain/src/treasury.ts; tests: packages/domain/src/treasury.test.ts; note: Reminder opt-out respected |
 | M18-07 | Print-friendly view | Implemented but not fully tested | code: apps/web/src; tests: apps/web/src/App.test.tsx; apps/web/src/rc2.test.tsx; scripts/rc2-browser-e2e.cjs; note: Print CSS; checked manually in a real browser |
 | M18-08 | Accessible simple mode | Implemented and tested | code: apps/web/src; tests: apps/web/src/rc1.test.tsx; apps/web/src/rc2.test.tsx; scripts/rc2-browser-e2e.cjs; note: Simple mode test |
-| M19-01 | Direct message | Implemented and tested | code: packages/domain/src/community.ts; tests: packages/domain/src/community.test.ts; note: Direct messages in the client core. Server messages table and RPCs tested in SQL; the client is not wired to them yet |
-| M19-02 | Building channel | Implemented and tested | code: packages/domain/src/community.ts; tests: packages/domain/src/community.test.ts; note: Building channel |
-| M19-03 | Service group channel | Implemented but not fully tested | code: packages/domain/src/community.ts; tests: packages/domain/src/community.test.ts; note: createChannel for groups; not tested |
-| M19-04 | Attachment | Implemented and tested | code: packages/domain/src/community.ts; tests: packages/domain/src/community.test.ts; note: Attachments |
-| M19-05 | Read status | Implemented and tested | code: packages/domain/src/community.ts; tests: packages/domain/src/community.test.ts; note: Read receipts |
-| M19-06 | Mute and block | Implemented and tested | code: packages/domain/src/community.ts; tests: packages/domain/src/community.test.ts; note: Block (mute not tested) |
-| M19-07 | Report harassment | Implemented and tested | code: packages/domain/src/community.ts; tests: packages/domain/src/community.test.ts; note: Report |
-| M19-08 | Moderation audit | Implemented and tested | code: packages/domain/src/community.ts; tests: packages/domain/src/community.test.ts; note: Moderation audit |
+| M19-01 | Direct message | Implemented and tested | code: apps/web/src/connectClient.ts; apps/web/src/ConnectScreen.tsx; supabase/migrations/20261222000010_b360_connect.sql; tests: supabase/tests/91_connect.sql; apps/web/src/connect.test.tsx; apps/web/src/connect.live.test.ts; scripts/connect-browser-e2e.cjs; note: Private channels over the server with live updates. Tested with two real staging accounts in two browser profiles, also offline. No physical phones |
+| M19-02 | Building channel | Implemented and tested | code: apps/web/src/connectClient.ts; apps/web/src/ConnectScreen.tsx; supabase/migrations/20261222000010_b360_connect.sql; tests: supabase/tests/91_connect.sql; apps/web/src/connect.test.tsx; apps/web/src/connect.live.test.ts; scripts/connect-browser-e2e.cjs; note: Building channel per building; readers shown as a number only; tenant isolation tested |
+| M19-03 | Service group channel | Implemented and tested | code: apps/web/src/connectClient.ts; apps/web/src/ConnectScreen.tsx; supabase/migrations/20261222000010_b360_connect.sql; tests: supabase/tests/91_connect.sql; apps/web/src/connect.test.tsx; apps/web/src/connect.live.test.ts; scripts/connect-browser-e2e.cjs; note: Groups and service channels with contractors; a removed member loses access, a new member does not see older messages |
+| M19-04 | Attachment | Implemented and tested | code: apps/web/src/connectClient.ts; apps/web/src/ConnectScreen.tsx; supabase/migrations/20261222000010_b360_connect.sql; tests: supabase/tests/91_connect.sql; apps/web/src/connect.test.tsx; apps/web/src/connect.live.test.ts; scripts/connect-browser-e2e.cjs; note: Private files up to 5 MB with type, size, first-bytes and SHA-256 checks. No virus scanner |
+| M19-05 | Read status | Implemented and tested | code: apps/web/src/connectClient.ts; apps/web/src/ConnectScreen.tsx; supabase/migrations/20261222000010_b360_connect.sql; tests: supabase/tests/91_connect.sql; apps/web/src/connect.test.tsx; apps/web/src/connect.live.test.ts; scripts/connect-browser-e2e.cjs; note: Sent, delivered, read and unread counters |
+| M19-06 | Mute and block | Implemented and tested | code: apps/web/src/connectClient.ts; apps/web/src/ConnectScreen.tsx; supabase/migrations/20261222000010_b360_connect.sql; tests: supabase/tests/91_connect.sql; apps/web/src/connect.test.tsx; apps/web/src/connect.live.test.ts; scripts/connect-browser-e2e.cjs; note: Mute (no push) and block |
+| M19-07 | Report harassment | Implemented and tested | code: apps/web/src/connectClient.ts; apps/web/src/ConnectScreen.tsx; supabase/migrations/20261222000010_b360_connect.sql; tests: supabase/tests/91_connect.sql; apps/web/src/connect.test.tsx; apps/web/src/connect.live.test.ts; scripts/connect-browser-e2e.cjs; note: One report per person and message; the moderator sees only the reported message |
+| M19-08 | Moderation audit | Implemented and tested | code: apps/web/src/connectClient.ts; apps/web/src/ConnectScreen.tsx; supabase/migrations/20261222000010_b360_connect.sql; tests: supabase/tests/91_connect.sql; apps/web/src/connect.test.tsx; apps/web/src/connect.live.test.ts; scripts/connect-browser-e2e.cjs; note: Hide or keep decision, never on an own message, written to the server audit |
 | M20-01 | Draft announcement | Implemented but not fully tested | code: packages/domain/src/community.ts; tests: packages/domain/src/community.test.ts; note: Publish directly; no draft state |
 | M20-02 | Audience selection | Implemented but not fully tested | code: packages/domain/src/community.ts; tests: packages/domain/src/community.test.ts; note: Audience all/owners/tenants; not tested |
 | M20-03 | Scheduled publish | Not implemented | note: No scheduled publish |
 | M20-04 | Acknowledgement | Implemented and tested | code: packages/domain/src/community.ts; tests: packages/domain/src/community.test.ts; note: Confirmations, private |
-| M20-05 | Emergency notice label | Not implemented | note: Pinned only; no emergency label |
-| M20-06 | In-app delivery | Implemented and tested | code: packages/domain/src/community.ts; tests: packages/domain/src/community.test.ts; note: In-app announcements |
+| M20-05 | Emergency notice label | Implemented and tested | code: apps/web/src/connectClient.ts; apps/web/src/ConnectScreen.tsx; supabase/migrations/20261222000010_b360_connect.sql; tests: supabase/tests/91_connect.sql; apps/web/src/connect.test.tsx; apps/web/src/connect.live.test.ts; scripts/connect-browser-e2e.cjs; note: Urgent label and emergency notification that ignores quiet hours; only management can send it |
+| M20-06 | In-app delivery | Implemented and tested | code: apps/web/src/connectClient.ts; apps/web/src/ConnectScreen.tsx; supabase/migrations/20261222000010_b360_connect.sql; tests: supabase/tests/91_connect.sql; apps/web/src/connect.test.tsx; apps/web/src/connect.live.test.ts; scripts/connect-browser-e2e.cjs; note: In-app notification list with links for 8 kinds. Web Push with the app closed tested in Chromium with the real Google service. Not tested on a phone. Push inside the APK is integration-ready only (needs the owner's Firebase project); native iOS push is blocked (paid Apple account) |
 | M20-07 | Email digest | Not implemented | note: No email |
-| M20-08 | Delivery failures dashboard | Not implemented | note: No delivery channel to fail |
+| M20-08 | Delivery failures dashboard | Implemented but not fully tested | code: apps/web/src/connectClient.ts; apps/web/src/ConnectScreen.tsx; supabase/migrations/20261222000010_b360_connect.sql; tests: supabase/tests/91_connect.sql; apps/web/src/connect.test.tsx; apps/web/src/connect.live.test.ts; scripts/connect-browser-e2e.cjs; note: Reports and usage shows counts per delivery state. The counts are tested; there is no list of single failures and no alert |
 | M21-01 | Upload and classification | Implemented and tested | code: packages/domain/src/documents.ts; tests: packages/domain/src/maintenance.test.ts; note: Upload with category |
 | M21-02 | Access role by folder | Implemented and tested | code: packages/domain/src/documents.ts; tests: packages/domain/src/maintenance.test.ts; note: Access levels |
 | M21-03 | Version history | Implemented and tested | code: packages/domain/src/documents.ts; tests: packages/domain/src/maintenance.test.ts; note: Versions |
@@ -278,7 +278,7 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M25-05 | Keyboard navigation | Implemented and tested | code: apps/web/src; tests: apps/web/src/rc1.test.tsx; apps/web/src/rc2.test.tsx; scripts/rc2-browser-e2e.cjs; note: Keyboard journeys (jsdom and Chromium) |
 | M25-06 | Screen reader labels | Implemented and tested | code: apps/web/src; tests: apps/web/src/rc1.test.tsx; apps/web/src/rc2.test.tsx; scripts/rc2-browser-e2e.cjs; note: axe on every screen (jsdom) |
 | M25-07 | Greek English localization | Implemented and tested | code: apps/web/src; tests: apps/web/src/App.test.tsx; apps/web/src/rc2.test.tsx; scripts/rc2-browser-e2e.cjs; note: Greek and English |
-| M25-08 | Offline draft queue | Implemented but not fully tested | code: apps/web/src; tests: apps/web/src/rc1.test.tsx; apps/web/src/rc2.test.tsx; scripts/rc2-browser-e2e.cjs; note: Unsent drafts kept offline in encrypted storage; no queued sending |
+| M25-08 | Offline draft queue | Implemented and tested | code: apps/web/src/connectClient.ts; apps/web/src/ConnectScreen.tsx; supabase/migrations/20261222000010_b360_connect.sql; tests: supabase/tests/91_connect.sql; apps/web/src/connect.test.tsx; apps/web/src/connect.live.test.ts; scripts/connect-browser-e2e.cjs; note: Messages written offline are kept encrypted, survive a closed app and are sent once, in order. Only messages are queued, not other forms |
 | M26-01 | Hosted checkout | Simulated | code: packages/domain/src/treasury.ts; tests: packages/domain/src/treasury.test.ts; note: Sandbox payment request with RF reference; no real provider |
 | M26-02 | Provider transaction ID | Implemented and tested | code: packages/domain/src/treasury.ts; tests: packages/domain/src/treasury.test.ts; note: Provider transaction id required (sandbox provider) |
 | M26-03 | Signed webhook verification | Implemented and tested | code: packages/domain/src/treasury.ts; tests: packages/domain/src/treasury.test.ts; note: HMAC signature, tolerance, tampering (simulated provider) |

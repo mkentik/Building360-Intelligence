@@ -17,8 +17,18 @@ export interface AccessInfo {
   buildings: { orgId: string; buildingId: string; name: string }[];
 }
 export interface LoadedBook { version: number; sha256: string | null; snapshot: unknown; memberships: MembershipRow[] }
+export type ConnectFn = "people" | "open_direct" | "create" | "add" | "remove" | "list" | "history" | "sync" | "send" | "read" | "mute" | "block" | "report" | "reports_list" | "decide" | "search" | "attach"
+  | "notifications" | "notifications_read" | "prefs_get" | "prefs_set" | "device_add" | "device_remove" | "push_key" | "stats";
+export interface ConnectBackend {
+  /** Calls b360.connect_<fn>. The database checks the person, the second step and the membership in every call. */
+  rpc(token: string, fn: ConnectFn, args: Record<string, unknown>): Promise<unknown>;
+  upload(token: string, path: string, file: Blob, mime: string): Promise<void>;
+  download(token: string, path: string): Promise<Blob>;
+  /** Address of the Realtime socket. It carries only "look again" hints, never text. */
+  socketUrl: string;
+}
 export interface CommitResult { version: number; sha256: string }
-export interface Message { id: number; unit: string | null; author: string; authorRole: string; body: string; at: string }
+export interface Message { id: number; unit: string | null; author: string; authorRole: string; body: string; at: string; priority?: "normal" | "emergency" }
 export interface StatementRow { unit: string; period: string; payload: Record<string, unknown>; publishedAt: string }
 export interface OrgRow { orgId: string; name: string; status: "active" | "suspended"; reason: string | null; buildings: number; members: number }
 export interface PlatformLogRow { at: string; actor: string; action: string; orgId: string | null; reason: string | null }
@@ -47,7 +57,9 @@ export interface Backend {
   /** Optional so that small fakes need not implement it. The Supabase backend always has it. */
   admin?: AdminBackend;
   listMessages(token: string, org: string, building: string, after: number): Promise<Message[]>;
-  postMessage(token: string, org: string, building: string, unit: string | null, body: string): Promise<void>;
+  postMessage(token: string, org: string, building: string, unit: string | null, body: string, emergency?: boolean): Promise<void>;
+  /** Building360 Connect. Absent on a server without migration 10. */
+  connect?: ConnectBackend;
   myStatements(token: string, org: string, building: string): Promise<StatementRow[]>;
   publishStatement(token: string, org: string, building: string, unit: string, period: string, payload: Record<string, unknown>): Promise<void>;
   signInPassword(email: string, password: string): Promise<AuthResult>;

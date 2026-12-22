@@ -32,6 +32,14 @@ export function createSupabaseBackend(cfg: ProdConfig, fetchFn: Fetch = (i, o) =
     if (res.ok) return json;
     throw mapError(res.status, json);
   };
+  const raw = async (method: string, path: string, token: string, body?: Blob, mime?: string): Promise<Response> => {
+    let res: Response;
+    try {
+      res = await fetchFn(`${cfg.url}${path}`, { method, cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(60000), headers: { apikey: cfg.anonKey, Authorization: `Bearer ${token}`, ...(mime ? { "Content-Type": mime } : {}) }, ...(body ? { body } : {}) });
+    } catch { throw new BackendError("UNAVAILABLE", "the server cannot be reached"); }
+    if (!res.ok) throw new BackendError(res.status >= 500 ? "UNAVAILABLE" : "FILE_REFUSED");
+    return res;
+  };
   const rpc = (fn: string, token: string, body: unknown) => call(`/rest/v1/rpc/${fn}`, { token, body, schema: true });
   const session = (j: unknown): AuthResult => {
     const o = j as { access_token?: string; refresh_token?: string; expires_at?: number; expires_in?: number; user?: { id?: string; email?: string; factors?: { id: string; factor_type: string; status: string }[] } } | null;
@@ -103,7 +111,13 @@ export function createSupabaseBackend(cfg: ProdConfig, fetchFn: Fetch = (i, o) =
       if (!Array.isArray(j)) throw new BackendError("UNAVAILABLE", "unexpected answer from the server");
       return j as Message[];
     },
-    async postMessage(token, org, building, unit, body) { await rpc("post_message", token, { p_org: org, p_building: building, p_unit: unit, p_body: body }); },
+    async postMessage(token, org, building, unit, body, emergency) { await rpc("post_message", token, { p_org: org, p_building: building, p_unit: unit, p_body: body, ...(emergency ? { p_priority: "emergency" } : {}) }); },
+    connect: {
+      rpc: (token, fn, args) => rpc(`connect_${fn}`, token, args),
+      async upload(token, path, file, mime) { await raw("POST", `/storage/v1/object/b360-connect/${path}`, token, file, mime); },
+      async download(token, path) { return (await raw("GET", `/storage/v1/object/authenticated/b360-connect/${path}`, token)).blob(); },
+      socketUrl: `${cfg.url.replace(/^http/, "ws")}/realtime/v1/websocket?apikey=${encodeURIComponent(cfg.anonKey)}&vsn=1.0.0`,
+    },
     async myStatements(token, org, building) {
       const j = await rpc("my_statements", token, { p_org: org, p_building: building });
       if (!Array.isArray(j)) throw new BackendError("UNAVAILABLE", "unexpected answer from the server");

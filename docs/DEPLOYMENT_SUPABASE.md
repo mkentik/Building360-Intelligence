@@ -28,11 +28,14 @@ This needs the owner. RC3 does not create a project. Steps:
 5. Set GitHub repository **variables** (not secrets) `B360_SUPABASE_URL` and `B360_SUPABASE_ANON_KEY`. Without them the release workflow names the production files `-unconfigured`.
 6. Never use the `service_role` key in any client build. The production build refuses it.
 
+### Connect
+Migration 10 needs the extension `pg_net`, a private Storage bucket (made by the migration) and Realtime with private channels. Deploy `supabase/functions/connect-push` without JWT check (it checks its own secret), then set `push_url` and `contact` in `b360.connect_config`. See `CONNECT.md`.
+
 ## 5. Costs
 RC3 assumes the free tier and no paid add-on. The production build sets the subscription tier to `enterprise` with billing off. This is an explicit assumption. Real plans and prices need an owner decision.
 
 ## 6. Known limits
-- Residents, contractors and voters cannot sign in to the production client yet. The server has message and statement functions for residents, but the client is not wired to them.
+- Residents, contractors and voters sign in to Connect (messages, notifications, own statements), not to the ledger screens. See `CONNECT.md`.
 - The portfolio, plan and usage data are not stored on the server.
 - Read-only roles do not leave a read audit entry on the server.
 - Restoring an older backup is refused by the server because it would rewrite history.

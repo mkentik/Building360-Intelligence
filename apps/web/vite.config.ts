@@ -2,6 +2,8 @@ import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import type { Plugin } from "vite";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const isTest = Boolean(process.env["VITEST"]);
@@ -12,14 +14,24 @@ const production = process.env["VITE_APP_MODE"] === "production" && !isTest;
  *  Same origin only: no external scripts, styles, fonts, images or network calls. frame-ancestors needs an HTTP header and is set by the host. */
 export const cspFor = (backendOrigin?: string): string => [
   "default-src 'self'", "script-src 'self'", "style-src 'self'", "img-src 'self' data: blob:", "font-src 'self'",
-  `connect-src 'self'${backendOrigin ? ` ${backendOrigin}` : ""}`, "worker-src 'self'", "manifest-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'",
+  `connect-src 'self'${backendOrigin ? ` ${backendOrigin} ${backendOrigin.replace(/^http/, "ws")}` : ""}`, "worker-src 'self'", "manifest-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'",
 ].join("; ");
-/** Demo: same origin only. Production: the same plus exactly one origin, the Supabase project from VITE_SUPABASE_URL. */
+/** Demo: same origin only. Production: the same plus exactly one server, the Supabase project from VITE_SUPABASE_URL (https, and wss for Realtime). */
 const backendOrigin = (): string | undefined => {
   if (!production) return undefined;
   try { const u = new URL(process.env["VITE_SUPABASE_URL"] ?? ""); return u.protocol === "https:" || /^(127\.0\.0\.1|localhost)$/.test(u.hostname) ? u.origin : undefined; } catch { return undefined; }
 };
 export const CSP = cspFor(backendOrigin());
+/** Production only: the push part of the service worker, and the same policy in the header file (a header without the server would block it). */
+const pushPlugin = (): Plugin => ({
+  name: "b360-push",
+  apply: "build",
+  generateBundle() { if (production) this.emitFile({ type: "asset", fileName: "push-sw.js", source: readFileSync(new URL("./src/push-sw.js", import.meta.url), "utf8") }); },
+  writeBundle(o) {
+    const f = join(o.dir ?? "", "_headers");
+    if (production && existsSync(f)) writeFileSync(f, readFileSync(f, "utf8").replace(/Content-Security-Policy: .*/, `Content-Security-Policy: ${CSP}; frame-ancestors 'none'`));
+  },
+});
 const cspPlugin = (): Plugin => ({
   name: "b360-csp",
   apply: "build",
@@ -34,13 +46,14 @@ export default defineConfig({
   plugins: [
     react(),
     cspPlugin(),
+    pushPlugin(),
     // App-shell precache only. No runtime caching of data: offline financial state is out of scope (PRODUCT.md).
     ...(isTest
       ? []
       : [
           VitePWA({
             registerType: "prompt",
-            includeAssets: ["icon.svg"],
+            includeAssets: ["icon.svg", "icon-192.png", "icon-512.png", "badge.png"],
             manifest: {
               name: production ? "Building360 Intelligence" : "Building360 Intelligence (DEMO)",
               short_name: "Building360",
@@ -50,9 +63,9 @@ export default defineConfig({
               display: "standalone",
               theme_color: "#0f766e",
               background_color: "#f8fafc",
-              icons: [{ src: "icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }],
+              icons: [{ src: "icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }, { src: "icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" }, { src: "icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" }],
             },
-            workbox: { globPatterns: ["**/*.{js,css,html,svg}"], navigateFallback: "index.html" },
+            workbox: { globPatterns: ["**/*.{js,css,html,svg}"], globIgnores: ["push-sw.js"], navigateFallback: "index.html", ...(production ? { importScripts: ["push-sw.js"] } : {}) },
           }),
         ]),
   ],
