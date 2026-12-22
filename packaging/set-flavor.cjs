@@ -42,7 +42,13 @@ if (F.net) {
   const server = process.env.VITE_SUPABASE_URL || '';
   if (server && !/^https:\/\/[a-z0-9.-]+$/.test(server)) { console.error('VITE_SUPABASE_URL must be an https address without a path'); process.exit(1); }
   if (server) edit('mobile/android/app/src/push/res/values/push.xml', (s) => s.replace(/(name="b360_server"[^>]*>)[^<]*/, `$1${server}`));
-  if (process.env.GOOGLE_SERVICES_JSON) fs.writeFileSync(path.join(__dirname, 'mobile/android/app/google-services.json'), process.env.GOOGLE_SERVICES_JSON);
+  if (process.env.GOOGLE_SERVICES_JSON) {
+    // One file can hold several apps. A file without this package id would stop the build, so it is left out with a clear message.
+    let ids;
+    try { ids = JSON.parse(process.env.GOOGLE_SERVICES_JSON).client.map((c) => c.client_info.android_client_info.package_name); } catch { console.error('GOOGLE_SERVICES_JSON is not a google-services.json file'); process.exit(1); }
+    if (ids.includes(F.id)) fs.writeFileSync(path.join(__dirname, 'mobile/android/app/google-services.json'), process.env.GOOGLE_SERVICES_JSON);
+    else console.log(`::warning::The Firebase file has no app ${F.id} (it has: ${ids.join(', ')}). This package is built without notifications.`);
+  }
 }
 if (F.net) edit('mobile/android/app/src/main/AndroidManifest.xml', (s) => (s.includes('android.permission.INTERNET') ? s : s.replace(/<application/, '<uses-permission android:name="android.permission.INTERNET" />\n\n    <application')));
 console.log('flavor', flavor, F.id);

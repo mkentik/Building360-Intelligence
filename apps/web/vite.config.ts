@@ -9,6 +9,9 @@ import { fileURLToPath } from "node:url";
 const isTest = Boolean(process.env["VITEST"]);
 /** `VITE_APP_MODE=production` builds the production client: the demo module is replaced by an empty stub, so no demo data or password is bundled. */
 const production = process.env["VITE_APP_MODE"] === "production" && !isTest;
+/** The folder of the web address, for example "/Building360-Intelligence/" on GitHub Pages. The apps and an own domain use "/". */
+const base = process.env["B360_BASE"] || "/";
+if (!/^\/([A-Za-z0-9._-]+\/)*$/.test(base)) throw new Error("B360_BASE must start and end with /");
 
 /** Content Security Policy for the built app only (the dev server needs an inline React refresh script).
  *  Same origin only: no external scripts, styles, fonts, images or network calls. frame-ancestors needs an HTTP header and is set by the host. */
@@ -37,11 +40,12 @@ const cspPlugin = (): Plugin => ({
   apply: "build",
   transformIndexHtml: (html) => {
     const withCsp = html.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`);
-    return production ? withCsp.replace("Building360 Intelligence (DEMO)", "Building360 Intelligence") : withCsp;
+    return production ? withCsp.replace("Building360 Intelligence (DEMO)", "Building360 Intelligence").replace("<title>", `<meta name="robots" content="noindex, nofollow" />\n    <title>`) : withCsp;
   },
 });
 
 export default defineConfig({
+  base,
   resolve: { alias: { "@demo-ui": fileURLToPath(new URL(production ? "./src/demo-ui.stub.tsx" : "./src/demo-ui.tsx", import.meta.url)) } },
   plugins: [
     react(),
@@ -59,7 +63,7 @@ export default defineConfig({
               short_name: "Building360",
               description: production ? "Residential building management." : "Demo only. Synthetic data. Not a production application.",
               lang: "el",
-              start_url: "/",
+              start_url: base,
               display: "standalone",
               theme_color: "#0f766e",
               background_color: "#f8fafc",

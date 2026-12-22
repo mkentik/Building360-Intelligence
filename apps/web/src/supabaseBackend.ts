@@ -87,9 +87,14 @@ export function createSupabaseBackend(cfg: ProdConfig, fetchFn: Fetch = (i, o) =
     },
     async dropFactor(token, factorId) { await call(`/auth/v1/factors/${encodeURIComponent(factorId)}`, { method: "DELETE", token }); },
     async verifyTotp(token, factorId, code) {
-      const ch = (await call(`/auth/v1/factors/${encodeURIComponent(factorId)}/challenge`, { token, body: {} })) as { id?: string } | null;
-      if (!ch?.id) throw new BackendError("UNAVAILABLE", "unexpected answer from the server");
-      return session(await call(`/auth/v1/factors/${encodeURIComponent(factorId)}/verify`, { token, body: { challenge_id: ch.id, code } }));
+      // The server wants both requests from one network address. Phone networks can change it in between, so a new challenge is
+      // asked for, at most four times. The server refuses such a request before it looks at the code: this gives no extra guesses.
+      for (let n = 1; ; n++) {
+        const ch = (await call(`/auth/v1/factors/${encodeURIComponent(factorId)}/challenge`, { token, body: {} })) as { id?: string } | null;
+        if (!ch?.id) throw new BackendError("UNAVAILABLE", "unexpected answer from the server");
+        try { return session(await call(`/auth/v1/factors/${encodeURIComponent(factorId)}/verify`, { token, body: { challenge_id: ch.id, code } })); }
+        catch (e) { if (n === 4 || !(e instanceof BackendError) || e.code !== "NETWORK_CHANGED") throw e; }
+      }
     },
     async signOut(token) { await call("/auth/v1/logout", { token }); },
     async myAccess(token) {
@@ -162,6 +167,7 @@ function mapError(status: number, json: unknown): BackendError {
   if (status >= 500 || status === 0) return new BackendError("UNAVAILABLE", "the server failed");
   if (status === 429 || code === "over_request_rate_limit") return new BackendError("LOCKED", "too many attempts");
   if (code === "invalid_credentials" || (status === 400 && /invalid login/i.test(msg))) return new BackendError("BAD_CREDENTIALS", "wrong credentials");
+  if (code === "mfa_ip_address_mismatch") return new BackendError("NETWORK_CHANGED", "the network address changed");
   if (code === "mfa_verification_failed" || /invalid totp/i.test(msg)) return new BackendError("BAD_CODE", "wrong code");
   if (status === 401 || code === "bad_jwt" || code === "session_not_found" || code === "refresh_token_not_found") return new BackendError("SESSION_INVALID", "session ended");
   // Our own functions raise "CODE: text". SQLSTATE 40001 is the version conflict.

@@ -53,7 +53,7 @@ These defaults are assumptions chosen for the Supabase Free Tier, not measured d
 2. Set `push_url` to the address of the deployed `connect-push` function.
 3. Test on one Android phone and one iPhone.
 4. Decide how long messages and files are kept. Automatic deletion exists but is off, because it cannot be undone.
-5. For push inside the APK, create a free Firebase project with one Android app per package name (`com.mkentik.building360.staging`, `com.mkentik.building360`). Put the content of `google-services.json` in the GitHub secret `B360_GOOGLE_SERVICES_JSON`, and the service account JSON in the Supabase function secret `FCM_SERVICE_ACCOUNT`. Never commit either file.
+5. For push inside the APK, follow `FIREBASE_SETUP.md`.
 
 ## Files: what the check does and does not do
 The device and then the server (`inspect.ts`, the same code) read the whole file. They refuse a file when its structure does not match its type, when a PDF has scripts, launch actions, embedded files, forms that send data or encryption, when anything follows the end of the file, and when an image has unreasonable dimensions. Plain web links in a PDF stay allowed. A file that the server has not checked cannot be sent or opened. The SHA-256 of a refused file goes on a block list. Photos lose place, camera and comments before the upload.
@@ -68,10 +68,4 @@ This is not an antivirus with signatures. A new attack inside a valid image can 
 - An invited person makes the account with the code (function `onboard`), sets up the second sign-in step, and only then gets the access.
 
 ## Tests on real devices (still open)
-Use the staging web address and a synthetic account on each device.
-1. Android phone, Chrome: install the app, sign in, turn notifications on. Close the app, lock the phone, send a message from another account. Expect a notification without sender or text. Tap it, sign in, and the conversation opens.
-2. iPhone, then iPad, 16.4 or later, Safari: Share, Add to Home Screen, open from the icon, then the same steps.
-3. On each: sign out, send again, expect nothing.
-
-## Run the tests
-`bash supabase/tests/run.sh` (SQL), `pnpm run check`, and with the private staging settings `src/connect.live.test.ts` and `node scripts/connect-browser-e2e.cjs [--push]`.
+See `DEVICE_TESTS.md`: address, accounts, steps and result table for Android, iPhone and iPad.

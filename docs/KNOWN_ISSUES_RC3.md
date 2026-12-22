@@ -37,3 +37,5 @@
 
 ## Order 4
 See the "Open" list in `ORDER4_COMPETITIVE_UX_FINANCE.md`.
+- Sign-in on a phone network that changes its address: the app asks for a new challenge up to four times and then says that the network changed. Found in the rehearsal of the phone test.
+- The staging web address on GitHub Pages cannot send HTTP security headers. The page has its policy inside, refuses to run inside another site, and asks search engines not to list it. A production host must send the headers of `_headers`.

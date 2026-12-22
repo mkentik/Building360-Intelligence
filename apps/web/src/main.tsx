@@ -22,6 +22,8 @@ async function start(el: HTMLElement) {
   // The build and the mode must agree. A production bundle has no demo code and a demo bundle never talks to a server.
   if ((mode.mode === "demo") !== DEMO_BUILD) { refuse(el, "This build and APP_MODE do not match. It cannot start."); return; }
   if (mode.mode === "production") {
+    // Some hosts cannot send the header "frame-ancestors". Another site must not show the sign-in inside its own page.
+    if (window.top !== window.self) { refuse(el, "Open this app in its own window."); return; }
     const cfg = readProdConfig({ url: import.meta.env["VITE_SUPABASE_URL"] as string | undefined, anonKey: import.meta.env["VITE_SUPABASE_ANON_KEY"] as string | undefined });
     if (!cfg.ok) { refuse(el, `This build has no valid server settings (${cfg.reason}). It cannot be used.`); return; }
     listenForLinks();

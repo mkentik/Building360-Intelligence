@@ -1,5 +1,5 @@
 // Building360 Connect in real browsers against the STAGING server: two accounts, two separate browser profiles ("devices").
-// Needs a staging build served on :4173 and the settings B360_LIVE_ORG, B360_LIVE_USERS, B360_LIVE_STATE, B360_CONNECT_BUILDING.
+// Needs a staging build served on :4173 (or at B360_E2E_URL, for example a sub-folder or the published staging address) and the settings B360_LIVE_ORG, B360_LIVE_USERS, B360_LIVE_STATE, B360_CONNECT_BUILDING.
 // Synthetic accounts and text only. `--push` adds the real push test: the receiver's app is closed, then its browser is restarted.
 const { chromium } = require('playwright');
 const { createHmac } = require('node:crypto');
@@ -7,7 +7,7 @@ const { mkdtempSync, readFileSync, writeFileSync, mkdirSync } = require('node:fs
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 
-const env = process.env, URL_ = 'http://localhost:4173/', PUSH = process.argv.includes('--push');
+const env = process.env, URL_ = env.B360_E2E_URL || 'http://localhost:4173/', PUSH = process.argv.includes('--push');
 const users = JSON.parse(readFileSync(env.B360_LIVE_USERS, 'utf8')), secrets = JSON.parse(readFileSync(env.B360_LIVE_STATE, 'utf8'));
 const ORG = env.B360_LIVE_ORG, B = env.B360_CONNECT_BUILDING, SHOTS = 'docs/screenshots/connect';
 mkdirSync(SHOTS, { recursive: true });
