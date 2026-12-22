@@ -39,3 +39,4 @@
 See the "Open" list in `ORDER4_COMPETITIVE_UX_FINANCE.md`.
 - Sign-in on a phone network that changes its address: the app asks for a new challenge up to four times and then says that the network changed. Found in the rehearsal of the phone test.
 - The staging web address on GitHub Pages cannot send HTTP security headers. The page has its policy inside, refuses to run inside another site, and asks search engines not to list it. A production host must send the headers of `_headers`.
+- Open: in one emulator run (Android 14, 22 December 2026) the app was started from a link right after its process had ended, and the home screen stayed in front for 60 seconds. The cause is not proven. The test now makes five such starts and prints the process events of Android on a failure: 10 of 10 starts passed on Android 14 and 16. Watch for it on real phones (steps 6 and 10 of `DEVICE_TESTS.md`).
