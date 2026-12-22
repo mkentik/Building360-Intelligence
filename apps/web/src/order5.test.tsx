@@ -241,3 +241,34 @@ describe("phone navigation", () => {
     } finally { window.matchMedia = old; }
   });
 });
+
+describe("finance reports", () => {
+  const sub = (user: User, name: string) => user.click(within(screen.getByRole("group", { name: "Reports and treasury" })).getByRole("button", { name }));
+  it("alerts, limits and the comparison of two periods for the manager", async () => {
+    const { user, container } = await open();
+    await tab(user, "Reports");
+    await sub(user, "Alerts");
+    await fill(user, /Warn when operating cash/, "999999"); await press(user, "Save the limits");
+    expect(screen.getByText("The limits are saved.")).toBeInTheDocument();
+    expect(screen.getByText(/is below your limit of/)).toHaveTextContent("999,999.00");
+    await fill(user, /annual budget is used/, "101"); await press(user, "Save the limits");
+    expect(screen.getByText(/Write a whole percentage/)).toBeInTheDocument();
+    await fill(user, /annual budget is used/, "80"); await fill(user, /Warn when operating cash/, "0"); await press(user, "Save the limits");
+    expect(screen.queryByText(/is below your limit of/)).toBeNull();
+    expect(await violations(container)).toEqual([]);
+    await sub(user, "Comparison");
+    expect(screen.getByText("Total")).toBeInTheDocument();
+    await fill(user, "Second period, from", "2027-13");
+    expect(screen.getByText(/Write each month as/)).toBeInTheDocument();
+    expect(await violations(container)).toEqual([]);
+  });
+  it("a resident sees the annual statement of the own unit and nothing of the building reports", async () => {
+    const { user, container } = await open("own5");
+    await tab(user, "Reports");
+    await sub(user, "Annual statement");
+    expect(within(screen.getByLabelText("Unit")).getAllByRole("option").map((o) => o.textContent)).toEqual(["U5"]);
+    expect(screen.getByText("Balance at the end")).toBeInTheDocument();
+    for (const n of ["Alerts", "Comparison"]) expect(screen.queryByRole("button", { name: n })).toBeNull();
+    expect(await violations(container)).toEqual([]);
+  });
+});

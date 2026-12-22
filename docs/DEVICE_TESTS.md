@@ -1,9 +1,9 @@
 # Tests on real phones and tablets
 
-Status: **not done yet**. Fill in the table at the end. A feature counts as tested on a device only with a filled line.
+Status: **the address works; the tests on real devices are not done yet**. Fill in the table at the end. A feature counts as tested on a device only with a filled line.
 
 ## Before you start
-- Address: https://mkentik.github.io/Building360-Intelligence/ . It works after the owner has switched GitHub Pages on:
+- Address: https://mkentik.github.io/Building360-Intelligence/ . It works since 22 December 2026. It was switched on like this:
   1. Repository **Settings > Pages > Build and deployment > Source: GitHub Actions**.
   2. Repository **Settings > Environments > github-pages > Deployment branches and tags**: add `claude/practical-turing-omofov`.
   3. **Actions > Staging web app (GitHub Pages)** > open the newest run > **Re-run all jobs**. (The button "Run workflow" exists only for workflows on `main`.)
@@ -56,5 +56,5 @@ Every delivery has a record: time sent, answer of the push service and time of a
 | | iPad | web app | | | | | | | | | | | | |
 
 ## Already tested without a phone
-- Steps 1, 3, 6, 7, 8 and 11 with these two accounts in desktop Chromium under the same folder name, with Google's real push service (18 of 18 checks). One earlier run missed one check: the test did not find the notification in the browser's list after a restart, while the server had its delivery confirmation.
-- The Android app on emulators with Android 14 and 16: background, closed, locked and asleep, tap, signed out (7 of 7 checks). The test played Google's part.
+- Steps 1, 3, 6, 7, 8 and 11 with these two accounts in desktop Chromium **on the public address**, with Google's real push service (18 of 18 checks).
+- The Android app on emulators with Android 14 and 16: background, closed, locked and asleep, tap, signed out, and a restart of Google Play services (8 checks). The test played Google's part.

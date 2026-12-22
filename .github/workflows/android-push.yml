@@ -39,6 +39,17 @@ jobs:
           npm run copy-web
           npx cap sync android
           cd android && ./gradlew assembleDebug testDebugUnitTest --no-daemon
+      - name: Second build with the emoji part (temporary)
+        run: |
+          A=packaging/mobile/android/app; mkdir -p two; cp $A/build/outputs/apk/debug/app-debug.apk two/without.apk
+          python3 - <<'PY'
+          import re
+          p='packaging/mobile/android/app/src/main/AndroidManifest.xml'; s=open(p).read()
+          n=re.sub(r'\s*<provider\s+android:name="androidx.startup.*?</provider>','',s,flags=re.S); assert n!=s; open(p,'w').write(n)
+          PY
+          cd packaging/mobile/android && ./gradlew assembleDebug --no-daemon -q && cp app/build/outputs/apk/debug/app-debug.apk ../../../two/with.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: two, path: two, retention-days: 3 }
       - uses: actions/upload-artifact@v4
         with: { name: android-push-test-apk, path: packaging/mobile/android/app/build/outputs/apk/debug/app-debug.apk, if-no-files-found: error, retention-days: 7 }
 
@@ -58,6 +69,8 @@ jobs:
         with: { node-version: "24" }
       - uses: actions/download-artifact@v4
         with: { name: android-push-test-apk, path: apk }
+      - uses: actions/download-artifact@v4
+        with: { name: two, path: two }
       - name: Start the emulator
         shell: bash
         run: |
@@ -74,6 +87,10 @@ jobs:
           for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $s 0; done
       - name: Notifications with the app in the background, closed, and on a locked phone
         run: node scripts/android-push-e2e.cjs apk/app-debug.apk out
+      - name: Provider probe (temporary)
+        if: always()
+        timeout-minutes: 14
+        run: node scripts/zz-provider-probe.cjs two/with.apk two/without.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "android-push-evidence-api${{ matrix.api }}", path: out, if-no-files-found: ignore }

@@ -1,13 +1,14 @@
 import { useState } from "react";
-import { parseEuroToMinor } from "./eur";
+import { minorToInput, parseEuroToMinor } from "./eur";
 import { fmt } from "./i18n";
 import { Empty, Feedback, Pill, Select, Sub, Table, TextField, eur, useRun, type Ctx } from "./ui";
 
 export function ReportsScreen({ c }: { c: Ctx }) {
   const [tab, setTab] = useState(c.can("report:read") ? "budget" : "provider");
   const items = [
-    ...(c.can("report:read") ? [{ id: "budget", label: c.t.subBudget }, { id: "fin", label: c.t.subFinStatements }] : []),
+    ...(c.can("report:read") ? [{ id: "budget", label: c.t.subBudget }, { id: "alerts", label: c.t.rpAlerts }, { id: "compare", label: c.t.rpCompare }, { id: "fin", label: c.t.subFinStatements }] : []),
     ...(c.can("statement:read:any") ? [{ id: "aging", label: c.t.subAging }] : []),
+    ...(annualUnits(c).length > 0 ? [{ id: "annual", label: c.t.rpAnnual }] : []),
     ...(c.can("bank:reconcile") ? [{ id: "bank", label: c.t.subBank }] : []),
     ...(c.can("arrangement:manage") ? [{ id: "arr", label: c.t.subArrangements }] : []),
     ...(c.can("statement:read:any") || c.can("statement:read:own") ? [{ id: "provider", label: c.t.subProvider }] : []),
@@ -19,6 +20,9 @@ export function ReportsScreen({ c }: { c: Ctx }) {
       <h1 id="h-rep">{c.t.reportsTitle}</h1>
       <Sub items={items} value={cur ?? ""} onChange={setTab} label={c.t.reportsTitle} />
       {cur === "budget" && <Budget c={c} />}
+      {cur === "alerts" && <Alerts c={c} />}
+      {cur === "compare" && <Compare c={c} />}
+      {cur === "annual" && <Annual c={c} />}
       {cur === "fin" && <Fin c={c} />}
       {cur === "aging" && <Aging c={c} />}
       {cur === "bank" && <Bank c={c} />}
@@ -29,6 +33,92 @@ export function ReportsScreen({ c }: { c: Ctx }) {
   );
 }
 
+const annualUnits = (c: Ctx): string[] => (c.can("statement:read:any") ? c.book.unitBalances(c.userId).map((u) => u.unit) : c.ownUnit && c.can("statement:read:own") ? [c.ownUnit] : []);
+/** 1234 basis points as "12.3%", cut and not rounded up, so 99.99% never reads as 100%. */
+const pct = (c: Ctx, bp: number) => { const n = Math.abs(bp), rest = n % 100; return `${bp < 0 ? "-" : ""}${(n - rest) / 100}${c.locale === "el" ? "," : "."}${(rest - (rest % 10)) / 10}%`; };
+const serviceName = (c: Ctx, id: string) => { const s = c.mods.reports.serviceNames(c.userId)[id]; return s ? s[c.locale] : id; };
+
+function Annual({ c }: { c: Ctx }) {
+  const units = annualUnits(c), now = Number(c.book.currentDate.slice(0, 4));
+  const [unit, setUnit] = useState(units[0] ?? "");
+  const [year, setYear] = useState(String(now));
+  const s = c.mods.reports.annualStatement(c.userId, unit, Number(year));
+  return (
+    <section aria-labelledby="h-annual" className="printable">
+      <h2 id="h-annual">{c.t.rpAnnual}</h2>
+      <div className="noprint form">
+        <Select label={c.t.unit} value={unit} onChange={setUnit} options={units.map((u) => ({ value: u, label: u }))} />
+        <Select label={c.t.rpYear} value={year} onChange={setYear} options={[now, now - 1, now - 2].map((y) => ({ value: String(y), label: String(y) }))} />
+      </div>
+      <p><strong>{s.unit}</strong> · {s.year}</p>
+      <p className="note">{fmt(c.t.rpPosted, { date: s.through })} {c.t.rpOwes}</p>
+      <dl className="sums">
+        <dt>{c.t.rpOpening}</dt><dd>{eur(c, s.openingMinor)}</dd>
+        <dt>{c.t.rpCharged}</dt><dd>{eur(c, s.chargedMinor)}</dd>
+        <dt>{c.t.paid}</dt><dd>{eur(c, s.paidMinor)}</dd>
+        <dt>{c.t.rpCorrected}</dt><dd>{eur(c, s.correctedMinor)}</dd>
+        <dt>{c.t.rpClosing}</dt><dd><strong>{eur(c, s.closingMinor)}</strong></dd>
+      </dl>
+      {s.movements.length === 0 ? <p>{c.t.rpEmpty}</p> : <Table head={[c.t.date, c.t.status, c.t.reference, c.t.amount, c.t.rpBalance]} rows={s.movements.map((m) => [m.date, c.t[`rpKind_${m.kind}` as const], m.reference, eur(c, m.amountMinor), eur(c, m.balanceMinor)])} />}
+      <button type="button" className="noprint" onClick={() => window.print()}>{c.t.print}</button>
+    </section>
+  );
+}
+function Compare({ c }: { c: Ctx }) {
+  const y = Number(c.book.currentDate.slice(0, 4)), mm = c.book.currentDate.slice(5, 7);
+  const [f, setF] = useState({ a1: `${y - 1}-01`, a2: `${y - 1}-${mm}`, b1: `${y}-01`, b2: `${y}-${mm}` });
+  const okMonth = (m: string) => /^20\d{2}-(0[1-9]|1[0-2])$/.test(m);
+  const valid = Object.values(f).every(okMonth) && f.a1 <= f.a2 && f.b1 <= f.b2;
+  const r = valid ? c.mods.reports.comparePeriods(c.userId, { from: f.a1, to: f.a2 }, { from: f.b1, to: f.b2 }) : null;
+  const change = (x: { changeMinor: number; changeBp: number | null }) => `${eur(c, x.changeMinor)} (${x.changeBp === null ? c.t.rpNew : pct(c, x.changeBp)})`;
+  const month = (k: keyof typeof f, label: string) => <TextField label={label} value={f[k]} onChange={(v) => setF({ ...f, [k]: v })} />;
+  return (
+    <>
+      <div className="form">
+        {month("a1", `${c.t.rpFirst}, ${c.t.rpFrom}`)}{month("a2", `${c.t.rpFirst}, ${c.t.rpTo}`)}
+        {month("b1", `${c.t.rpSecond}, ${c.t.rpFrom}`)}{month("b2", `${c.t.rpSecond}, ${c.t.rpTo}`)}
+      </div>
+      <div aria-live="polite">
+        {!r && <p className="error">{c.t.rpBadRange}</p>}
+        {r && !r.sameLength && <p className="note">{c.t.rpLength}</p>}
+      </div>
+      {r && (r.rows.length === 0 ? <Empty c={c} /> : <Table head={[c.t.service, c.t.rpFirst, c.t.rpSecond, c.t.rpChange]} rows={[...r.rows.map((x) => [serviceName(c, x.serviceId), eur(c, x.aMinor), eur(c, x.bMinor), change(x)]), [<strong key="t">{c.t.rpTotal}</strong>, eur(c, r.total.aMinor), eur(c, r.total.bMinor), change(r.total)]]} />)}
+    </>
+  );
+}
+function Alerts({ c }: { c: Ctx }) {
+  const rep = c.mods.reports, { run, error, ok } = useRun();
+  const l = rep.limits(c.userId);
+  const [warn, setWarn] = useState(String((l.warnBp - (l.warnBp % 100)) / 100));
+  const [cash, setCash] = useState(minorToInput(l.minCashMinor));
+  const list = rep.alerts(c.userId, Number(c.book.currentDate.slice(0, 4)));
+  const say = (a: (typeof list)[number]): string => {
+    switch (a.kind) {
+      case "budget-near": case "budget-over": return fmt(a.kind === "budget-near" ? c.t.rpNear : c.t.rpOver, { service: serviceName(c, a.serviceId), used: pct(c, a.usedBp), actual: eur(c, a.actualMinor), budget: eur(c, a.budgetMinor) });
+      case "unbudgeted": return fmt(c.t.rpUnbudgeted, { service: serviceName(c, a.serviceId), actual: eur(c, a.actualMinor) });
+      case "cash-low": return fmt(c.t.rpCashLow, { cash: eur(c, a.cashMinor), limit: eur(c, a.limitMinor) });
+      case "cash-below-payables": return fmt(c.t.rpCashPay, { cash: eur(c, a.cashMinor), payable: eur(c, a.payableMinor) });
+    }
+  };
+  return (
+    <>
+      <Feedback t={c.t} error={error} ok={ok} />
+      {list.length === 0 ? <p>{c.t.rpNoAlerts}</p> : <ul className="cards">{list.map((a) => <li key={`${a.kind}-${"serviceId" in a ? a.serviceId : ""}`} className="card">{say(a)}</li>)}</ul>}
+      <p className="note">{c.t.rpCashNote}</p>
+      {c.can("budget:manage") && (
+        <form className="form" onSubmit={(e) => { e.preventDefault(); run(() => {
+          const m = /^0+([.,]0{1,2})?$/.test(cash.trim()) ? 0 : parseEuroToMinor(cash); // zero turns this alert off
+          if (!/^([1-9]\d?|100)$/.test(warn.trim()) || m === null) throw new Error(c.t.rpBadLimit);
+          rep.setLimits(c.userId, { warnBp: Number(warn) * 100, minCashMinor: m });
+        }, c.t.rpSaved); }}>
+          <TextField label={c.t.rpWarn} value={warn} onChange={setWarn} inputMode="numeric" />
+          <TextField label={c.t.rpMinCash} value={cash} onChange={setCash} inputMode="decimal" />
+          <button type="submit">{c.t.rpSave}</button>
+        </form>
+      )}
+    </>
+  );
+}
 function Budget({ c }: { c: Ctx }) {
   const [sc, setSc] = useState("0");
   const bp = Number.isSafeInteger(Number(sc)) ? Number(sc) * 100 : 0;

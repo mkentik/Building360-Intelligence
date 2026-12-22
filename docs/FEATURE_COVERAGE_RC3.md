@@ -7,12 +7,12 @@ Rule: "Implemented and tested" needs a test that exercises that behaviour. Mocks
 
 | Status | Count |
 |---|---:|
-| Implemented and tested | 224 |
+| Implemented and tested | 228 |
 | Implemented but not fully tested | 130 |
 | Integration-ready | 0 |
 | Simulated | 5 |
 | Blocked | 4 |
-| Not implemented | 69 |
+| Not implemented | 65 |
 
 ## Per module
 
@@ -28,7 +28,7 @@ Rule: "Implemented and tested" needs a test that exercises that behaviour. Mocks
 | M08 Billing | 5 | 2 | 0 | 0 | 1 |
 | M09 Ledger | 8 | 0 | 0 | 0 | 0 |
 | M10 Payments | 6 | 1 | 0 | 0 | 1 |
-| M11 Receipts | 4 | 2 | 0 | 0 | 2 |
+| M11 Receipts | 5 | 2 | 0 | 0 | 1 |
 | M12 Manager compensation | 6 | 1 | 0 | 0 | 1 |
 | M13 Reserve funds | 6 | 2 | 0 | 0 | 0 |
 | M14 Future works | 5 | 3 | 0 | 0 | 0 |
@@ -40,7 +40,7 @@ Rule: "Implemented and tested" needs a test that exercises that behaviour. Mocks
 | M20 Announcements | 3 | 3 | 0 | 0 | 2 |
 | M21 Document vault | 5 | 3 | 0 | 0 | 0 |
 | M22 Migration and exports | 5 | 2 | 0 | 0 | 1 |
-| M23 Dashboard and reports | 4 | 3 | 0 | 0 | 1 |
+| M23 Dashboard and reports | 5 | 3 | 0 | 0 | 0 |
 | M24 Security foundation | 7 | 1 | 0 | 0 | 0 |
 | M25 Platform and accessibility | 7 | 1 | 0 | 0 | 0 |
 | M26 Payment integrations | 5 | 0 | 1 | 0 | 2 |
@@ -56,7 +56,7 @@ Rule: "Implemented and tested" needs a test that exercises that behaviour. Mocks
 | M36 Projects | 2 | 2 | 0 | 0 | 4 |
 | M37 Bookings and parking | 3 | 3 | 0 | 0 | 2 |
 | M38 Insurance and compliance | 2 | 3 | 0 | 0 | 3 |
-| M39 Budget and treasury | 1 | 4 | 0 | 0 | 3 |
+| M39 Budget and treasury | 3 | 4 | 0 | 0 | 1 |
 | M40 Rules and automations | 1 | 2 | 0 | 0 | 5 |
 | M41 Tender creation | 7 | 1 | 0 | 0 | 0 |
 | M42 Procurement intelligence | 3 | 3 | 0 | 2 | 0 |
@@ -166,7 +166,7 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M11-05 | Email outbox | Not implemented | note: No email; in-app only |
 | M11-06 | Download by authorized payer | Implemented but not fully tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Receipts visible to own unit or staff; no file download |
 | M11-07 | Reversed receipt linked | Implemented and tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Reversed receipt linked; not-fiscal notice shown |
-| M11-08 | Annual account statement | Not implemented | note: Monthly statements only |
+| M11-08 | Annual account statement | Implemented and tested | code: packages/domain/src/reports.ts; apps/web/src/ReportsScreen.tsx; tests: packages/domain/src/reports.test.ts; apps/web/src/order5.test.tsx; note: Per unit and year from the ledger; refuses to show when it differs from the open charges; printable; not a fiscal document |
 | M12-01 | Monthly fixed compensation | Implemented and tested | code: supabase/migrations/20261222000007_b360_allocation.sql; supabase/migrations/20261222000008_b360_enterprise_admin.sql; apps/web/src/ProdAdminScreen.tsx; apps/web/src/productionStore.ts; tests: supabase/tests/60_allocation.sql (400 differential cases against the client core, tests/golden/server-allocation.json); supabase/tests/70_enterprise_admin.sql; packages/domain/src/serverParity.test.ts; apps/web/src/prodAdmin.test.tsx; apps/web/src/staging.live.test.ts (13 live tests on the staging project); note: EUR 60 manager fee; the database recomputes it and refuses a different split (400-case differential test) |
 | M12-02 | Exclude active manager unit | Implemented and tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Manager unit exempt |
 | M12-03 | Role recipient credit | Implemented and tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Fee credited to the manager role; the test checks payable:manager is exactly 6000 |
@@ -259,7 +259,7 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M23-02 | Receivables aging | Implemented and tested | code: packages/domain/src/treasury.ts; tests: packages/domain/src/treasury.test.ts; note: Aging |
 | M23-03 | Income expense totals | Implemented and tested | code: packages/domain/src/treasury.ts; tests: packages/domain/src/treasury.test.ts; note: Income and expense statements |
 | M23-04 | Budget actual variance | Implemented and tested | code: packages/domain/src/treasury.ts; tests: packages/domain/src/treasury.test.ts; note: Budget vs actual with scenario |
-| M23-05 | Period comparison | Not implemented | note: No period comparison |
+| M23-05 | Period comparison | Implemented and tested | code: packages/domain/src/reports.ts; apps/web/src/ReportsScreen.tsx; tests: packages/domain/src/reports.test.ts; apps/web/src/order5.test.tsx; note: Published expenses of two month ranges, per service and total |
 | M23-06 | Manager due dates | Implemented but not fully tested | code: packages/domain/src/rotation.ts; tests: packages/domain/src/rotation.test.ts; note: Reminders; no due-date calendar |
 | M23-07 | Owner-facing aggregate report | Implemented and tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Committee voter sees aggregates only |
 | M23-08 | Audit export | Implemented but not fully tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Audit log read; export via backup |
@@ -388,8 +388,8 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M39-03 | Five-year scenario | Implemented but not fully tested | code: packages/domain/src/funds.ts; tests: packages/domain/src/funds.test.ts; note: Capital plan by year; no 5-year cash model |
 | M39-04 | Ten-year scenario | Implemented but not fully tested | code: packages/domain/src/funds.ts; tests: packages/domain/src/funds.test.ts; note: Capital plan by year; no 10-year cash model |
 | M39-05 | Forecast cash flow | Implemented but not fully tested | code: packages/domain/src/intelligence.ts; tests: packages/domain/src/platform.test.ts; note: Expense forecast labelled estimate |
-| M39-06 | Expense variance thresholds | Not implemented |  |
-| M39-07 | Liquidity alerts | Not implemented |  |
+| M39-06 | Expense variance thresholds | Implemented and tested | code: packages/domain/src/reports.ts; apps/web/src/ReportsScreen.tsx; tests: packages/domain/src/reports.test.ts; apps/web/src/order5.test.tsx; note: Own warning level against the annual budget; shown on the Alerts screen, no push |
+| M39-07 | Liquidity alerts | Implemented and tested | code: packages/domain/src/reports.ts; apps/web/src/ReportsScreen.tsx; tests: packages/domain/src/reports.test.ts; apps/web/src/order5.test.tsx; note: Operating cash (without reserves) below the own limit or below unpaid invoices; shown on the Alerts screen, no push |
 | M39-08 | Financial close package | Not implemented |  |
 | M40-01 | Condition/action editor | Implemented but not fully tested | code: packages/domain/src/automation.ts; tests: packages/domain/src/platform.test.ts; note: Rules as data; no visual editor |
 | M40-02 | Role-based condition | Not implemented |  |

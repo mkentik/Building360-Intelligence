@@ -20,6 +20,7 @@ export * from "./strip";
 export * from "./maintenance";
 export * from "./procurement";
 export * from "./treasury";
+export * from "./reports";
 export * from "./intelligence";
 export * from "./energy";
 export * from "./automation";
