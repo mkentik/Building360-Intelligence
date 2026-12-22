@@ -109,17 +109,32 @@ const check = async (name, fn) => {
     shot('5-after-tap');
     if (shown().some((x) => x.tag === 'n3')) throw new Error('the tapped notification is still there');
   });
+  // Android 14 closes every open app that shows a web view when Google Play services restarts itself: also an app with only an empty web view,
+  // never one without (measured). No app can prevent that. Only this exact line of the system allows one more start, and the output says so.
+  const byPlay = () => quiet(`logcat -d | grep "Killing.*${PKG}" | grep "provider com.google.android.gms" | tail -1`);
+  const openLink = async () => {
+    const out = sh(`am start -W -n ${PKG}/demo.building360.intelligence.MainActivity --es b360.link ${q('./#go?kind=vote&org=00000000-0000-4000-8000-000000000001&building=b1&n=5')}`);
+    try { await until('the text about the waiting notification', () => /Sign in to open the notification/.test(screen()), 30000); return out; }
+    catch (e) { throw new Error(`${e.message}; am said: ${out.replace(/\s+/g, ' ')}; running: ${running()}`); }
+  };
   await check('a link reaches the app also when Android starts it from nothing, five times', async () => {
-    const took = [];
+    const took = []; let closed = 0;
     for (let i = 1; i <= 5; i++) {
       await close(); quiet('logcat -c');
       const t = Date.now();
-      const out = sh(`am start -W -n ${PKG}/demo.building360.intelligence.MainActivity --es b360.link ${q('./#go?kind=vote&org=00000000-0000-4000-8000-000000000001&building=b1&n=5')}`);
-      try { await until('the text about the waiting notification', () => /Sign in to open the notification/.test(screen()), 30000); }
-      catch (e) { throw new Error(`start ${i} of 5: ${e.message}; am said: ${out.replace(/\s+/g, ' ')}; running: ${running()}`); }
+      try { await openLink(); }
+      catch (e) { if (!byPlay() || closed++) throw new Error(`start ${i} of 5: ${e.message}`); console.log(`NOTE start ${i} of 5 repeated, the system closed the app: ${byPlay()}`); i--; continue; }
       took.push(Date.now() - t);
     }
-    return `${took.join(', ')} ms`;
+    return `${took.join(', ')} ms; closed by a restart of Play services: ${closed}`;
+  });
+  await check('Google Play services restarts while the app is open: a link opens the app again', async () => {
+    quiet('logcat -c'); const pid = quiet(`pidof ${PKG}`);
+    sh('am force-stop com.google.android.gms'); await wait(4000);
+    const ended = quiet(`pidof ${PKG}`) !== pid;
+    if (ended && !byPlay()) throw new Error('the app ended for another reason');
+    await openLink();
+    return ended ? 'the system had closed the app' : 'the app had stayed open';
   });
   await check('signed out: a late message shows nothing', async () => {
     await close(); wants(false); sh('cmd notification cancel_all 2>/dev/null; true');
