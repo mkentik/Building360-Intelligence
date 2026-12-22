@@ -45,7 +45,7 @@ const check = async (name, fn) => {
 };
 
 (async () => {
-  adb('root'); await wait(2000); adb('wait-for-device');
+  await until('adb root', () => { adb('root'); return true; }, 60000); await wait(3000); adb('wait-for-device'); await until('the phone answers', () => sh('getprop sys.boot_completed') === '1', 60000);
   const api = sh('getprop ro.build.version.sdk');
   await check('the app installs, starts and shows the sign-in screen', async () => {
     adb('install', '-r', '-g', APK); wants(true); launch();
@@ -81,9 +81,15 @@ const check = async (name, fn) => {
     quiet('dumpsys deviceidle unforce'); quiet('dumpsys battery reset');
     sh('input keyevent KEYCODE_WAKEUP'); await wait(2500);
     if (!/(isKeyguardShowing|mShowingLockscreen|mKeyguardShowing|showing)=true/.test(quiet('dumpsys window'))) throw new Error('the phone is not locked');
-    const s = await until('the lock screen shows a notification of the app', () => { const x = screen(); return /New notification/.test(x) && x; }, 20000);
+    const s = await until('the lock screen shows a notification of the app', () => { const x = screen(); return /text="Building360 Staging"/.test(x) && x; }, 20000);
     shot('3-lock-screen');
-    if (/4711/.test(s)) throw new Error('private text on the lock screen');
+    if (/4711|Closed test|Background test/.test(s)) throw new Error('private text on the lock screen');
+    // Somebody who holds the locked phone opens the notification wider: still nothing private.
+    const e = /content-desc="Expand"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(s);
+    if (e) { sh(`input tap ${Math.trunc((+e[1] + +e[3]) / 2)} ${Math.trunc((+e[2] + +e[4]) / 2)}`); await wait(2000); }
+    const wide = screen(); shot('3-lock-screen-wide');
+    console.log(`the locked phone shows: ${JSON.stringify([...wide.matchAll(/ text="([^"]+)"/g)].map((m) => m[1]))}`);
+    if (/4711|Closed test|Background test/.test(wide)) throw new Error('private text on the lock screen after opening it wider');
     return doze.split('\n')[0];
   });
   await check('tap: after unlocking, the app opens and says that the notification waits for the sign-in', async () => {
@@ -106,5 +112,5 @@ const check = async (name, fn) => {
   writeFileSync(join(OUT, 'evidence.json'), `${JSON.stringify({ at: new Date().toISOString(), device: `Android emulator, API ${api}, ${sh('getprop ro.product.model')}`, note: 'Google to phone transport is not part of this test: no Firebase project.', results }, null, 2)}\n`);
   const bad = results.filter((r) => !r.ok).length;
   console.log(`${results.length - bad}/${results.length} passed on API ${api}`);
-  process.exit(bad ? 1 : 0);
+  process.exitCode = bad ? 1 : 0; // no process.exit: the log must be written to its end
 })();
