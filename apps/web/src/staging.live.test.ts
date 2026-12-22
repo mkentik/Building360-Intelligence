@@ -342,7 +342,7 @@ describe.skipIf(!on)("staging: real server, eight sessions", () => {
     const mine = await rpc<{ id: string }[]>((s2["auditor"] as AuthResult).accessToken, "my_access", {});
     expect(mine.ok).toBe(true);
     const acc = await be.myAccess((s2["auditor"] as AuthResult).accessToken);
-    const mid = acc.memberships.find((m) => m.role === "auditor")?.id as string;
+    const mid = acc.memberships.find((m) => m.role === "auditor" && m.buildingId === BID)?.id as string;
     expect((await rpc(adm, "revoke_membership", { p_org: ORG, p_membership: mid })).ok).toBe(true);
     await expect(be.loadBook((s2["auditor"] as AuthResult).accessToken, ORG, BID)).rejects.toMatchObject({ code: "FORBIDDEN" });
     const last = await rpc(adm, "revoke_membership", { p_org: ORG, p_membership: (await be.myAccess(adm)).memberships[0]?.id });
