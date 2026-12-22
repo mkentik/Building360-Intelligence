@@ -20,6 +20,7 @@ import { DocumentsScreen } from "./DocumentsScreen";
 import { InsightsScreen } from "./InsightsScreen";
 import { AdminScreen } from "./AdminScreen";
 import { PlatformScreen } from "./PlatformScreen";
+import { AdminOnlyApp, ProdCompanyScreen, ProdPlatformScreen } from "./ProdAdminScreen";
 import { PortfolioScreen } from "./PortfolioScreen";
 import { StructureScreen } from "./StructureScreen";
 import { MessagesScreen, ResidentApp } from "./MessagesScreen";
@@ -107,6 +108,10 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
   if (store.books().length === 0 && inbox && inbox.mode === "resident") {
     return (<div className="shell" lang={locale} data-theme={theme}><div className="demo-banner" role="status">{banner}</div><ResidentApp inbox={inbox} t={t} locale={locale} il={intlLocale[locale]} onSignOut={() => store.signOut()} /></div>);
   }
+  const adm = store.adminApi?.() ?? null;
+  if (store.books().length === 0 && adm && (adm.isOperator || adm.orgs.length > 0)) {
+    return <AdminOnlyApp api={adm} store={store} t={t} il={intlLocale[locale]} userId={sess.userId} banner={banner} locale={locale} />;
+  }
   if (store.books().length === 0) {
     return (<div className="shell" lang={locale} data-theme={theme}><div className="demo-banner" role="status">{banner}</div><main id="main" className="main" tabIndex={-1}><p role="alert">{t.prodNoAccess}</p><button type="button" onClick={() => store.signOut()}>{t.signOut}</button></main></div>);
   }
@@ -135,8 +140,8 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
     { id: "documents", label: t.tabDocuments, show: on("documents") && (can("document:read") || can("document:read:own")) },
     { id: "insights", label: t.tabInsights, show: (can("ai:use") || (can("summary:read") && can("expense:draft"))) },
     { id: "portfolio", label: t.tabPortfolio, show: store.portfolio() !== null && can("summary:read") },
-    { id: "admin", label: t.tabAdmin, show: store.portfolio() !== null && (can("org:portfolio") || can("expense:draft")) },
-    { id: "platform", label: t.tabPlatform, show: store.platform?.()?.state.operators.includes(persona.id) === true },
+    { id: "admin", label: t.tabAdmin, show: store.kind === "production" ? (adm?.orgs.length ?? 0) > 0 : store.portfolio() !== null && (can("org:portfolio") || can("expense:draft")) },
+    { id: "platform", label: t.tabPlatform, show: store.kind === "production" ? adm?.isOperator === true : store.platform?.()?.state.operators.includes(persona.id) === true },
     { id: "messages", label: t.tabMessages, show: inbox !== null && inbox.mode === "management" },
     { id: "structure", label: t.tabStructure, show: can("structure:manage") || can("summary:read") },
     { id: "more", label: t.tabMore, show: true },
@@ -204,8 +209,8 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
             {current === "documents" && <DocumentsScreen c={c} />}
             {current === "insights" && <InsightsScreen c={c} />}
             {current === "portfolio" && <PortfolioScreen c={c} />}
-            {current === "admin" && <AdminScreen c={c} />}
-            {current === "platform" && <PlatformScreen c={c} />}
+            {current === "admin" && (store.kind === "production" && adm ? <ProdCompanyScreen api={adm} store={store} t={t} il={intlLocale[locale]} userId={persona.id} /> : <AdminScreen c={c} />)}
+            {current === "platform" && (store.kind === "production" && adm ? <ProdPlatformScreen api={adm} store={store} t={t} il={intlLocale[locale]} userId={persona.id} /> : <PlatformScreen c={c} />)}
             {current === "messages" && inbox && <MessagesScreen key={persona.id} c={c} inbox={inbox} />}
             {current === "structure" && <StructureScreen key={`${ws}-${persona.id}`} c={c} />}
             {current === "more" && <More key={`${ws}-${persona.id}`} c={c} onReset={store.kind === "demo" ? () => resetDemo(store) : undefined} />}

@@ -347,4 +347,26 @@ describe("helpers", () => {
     expect(fingerprint("abc")).not.toBe(fingerprint("abd"));
     expect(DomainError).toBeDefined();
   });
+  describe("shared expense reference (server-computed share posted once per building)", () => {
+    const share = (b: Book, id: string, amountMinor = 6667) => b.draftExpense("mgr", { serviceId: "cleaning", month: "2027-02", amountMinor, description: "Shared roof", evidence: `shared:${id}`, date: "2027-02-10", sharedRef: { sharedId: id } });
+    it("stores the reference and refuses a second post of the same share", () => {
+      const { book } = seeded();
+      const e = share(book, "sx-2027-02-cx1-10000");
+      expect(e.sharedRef).toEqual({ sharedId: "sx-2027-02-cx1-10000" });
+      expect(() => share(book, "sx-2027-02-cx1-10000")).toThrowError(expect.objectContaining({ code: "SHARED_ALREADY_POSTED" }));
+      expect(share(book, "sx-2027-02-cx1-20000", 100).sharedRef?.sharedId).toBe("sx-2027-02-cx1-20000");
+    });
+    it("refuses malformed ids and keeps plain expenses free of a reference", () => {
+      const { book } = seeded();
+      for (const bad of ["", "short", "has space in it", "x".repeat(81), "semi;colon;id"]) expect(() => share(book, bad)).toThrowError(expect.objectContaining({ code: "INVALID_SHARED_REF" }));
+      const plain = book.draftExpense("mgr", { serviceId: "cleaning", month: "2027-02", amountMinor: 100, description: "x", evidence: "inv", date: "2027-02-10" });
+      expect("sharedRef" in plain).toBe(false);
+    });
+    it("survives a snapshot round trip", () => {
+      const { book } = seeded();
+      share(book, "sx-2027-02-cx1-10000");
+      const again = Book.restore(JSON.parse(JSON.stringify(book.snapshot())), () => "2027-02-10T09:00:00Z");
+      expect(again.snapshot().expenses.some((x) => x.sharedRef?.sharedId === "sx-2027-02-cx1-10000")).toBe(true);
+    });
+  });
 });

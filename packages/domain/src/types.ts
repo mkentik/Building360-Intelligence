@@ -70,6 +70,8 @@ export interface Expense {
   /** Supplier invoice metadata (M07-03). */
   supplier?: string;
   invoiceRef?: string;
+  /** This expense is the building's share of a complex-level shared expense. The server fixes the amount and lets a share be posted once. */
+  sharedRef?: { sharedId: string };
 }
 export interface ExemptionRecord {
   expenseId: string;

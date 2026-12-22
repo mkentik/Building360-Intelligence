@@ -1,4 +1,4 @@
-import { BackendError, type AccessInfo, type AuthResult, type Backend, type Factor, type LoadedBook, type MembershipRow, type Message, type StatementRow } from "./backend";
+import { BackendError, type AdminBackend, type AccessInfo, type AuthResult, type Backend, type Factor, type LoadedBook, type MembershipRow, type Message, type StatementRow } from "./backend";
 import type { ProdConfig } from "./prodConfig";
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
@@ -40,7 +40,29 @@ export function createSupabaseBackend(cfg: ProdConfig, fetchFn: Fetch = (i, o) =
     const ms = Date.now(); const nowS = (ms - (ms % 1000)) / 1000;
     return { accessToken: o.access_token, refreshToken: o.refresh_token, userId: o.user.id, email: o.user.email ?? "", expiresAt: o.expires_at ?? nowS + (o.expires_in ?? 3600), aal: aalOf(o.access_token), factors };
   };
+  const arr = (j: unknown): unknown[] => { if (!Array.isArray(j)) throw new BackendError("UNAVAILABLE", "unexpected answer from the server"); return j; };
+  const admin: AdminBackend = {
+    async platformListOrgs(token) { return arr(await rpc("platform_list_orgs", token, {})) as never; },
+    async platformCreateOrg(token, name, email) { const j = await rpc("platform_create_org", token, { p_name: name, p_first_admin_email: email }); if (typeof j !== "string") throw new BackendError("UNAVAILABLE", "unexpected answer from the server"); return j; },
+    async platformSetOrgStatus(token, org, status, reason) { await rpc("platform_set_org_status", token, { p_org: org, p_status: status, p_reason: reason }); },
+    async platformLog(token) { return arr(await rpc("platform_log_list", token, {})) as never; },
+    async listCompany(token, org) {
+      const j = (await rpc("list_company", token, { p_org: org })) as { buildings?: unknown; complexes?: unknown } | null;
+      if (!j || !Array.isArray(j.buildings) || !Array.isArray(j.complexes)) throw new BackendError("UNAVAILABLE", "unexpected answer from the server");
+      return j as never;
+    },
+    async createBuilding(token, org, id, name, address, lat, lon) { await rpc("create_building", token, { p_org: org, p_id: id, p_name: name, p_address: address, p_lat: lat, p_lon: lon }); },
+    async createComplex(token, org, id, name, members) { await rpc("create_complex", token, { p_org: org, p_id: id, p_name: name, p_members: members }); },
+    async recordSharedExpense(token, org, complex, key, month, amount, description) {
+      const j = (await rpc("record_shared_expense", token, { p_org: org, p_complex: complex, p_key: key, p_month: month, p_amount: amount, p_description: description })) as { id?: unknown; shares?: unknown } | null;
+      if (!j || typeof j.id !== "string" || typeof j.shares !== "object") throw new BackendError("UNAVAILABLE", "unexpected answer from the server");
+      return j as never;
+    },
+    async openShares(token, org, building) { return arr(await rpc("my_open_shares", token, { p_org: org, p_building: building })) as never; },
+    async reconcileComplex(token, org, complex) { return arr(await rpc("reconcile_complex", token, { p_org: org, p_complex: complex })) as never; },
+  };
   return {
+    admin,
     async signInPassword(email, password) { return session(await call("/auth/v1/token?grant_type=password", { body: { email, password } })); },
     async refresh(refreshToken) { return session(await call("/auth/v1/token?grant_type=refresh_token", { body: { refresh_token: refreshToken } })); },
     async enrollTotp(token) {

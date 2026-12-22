@@ -30,6 +30,15 @@ export const enEnt = {
   onOwners: "Owners: name:numerator/denominator, separated by commas (for example Maria:1/2,Nikos:1/2)", onEvidence: "Evidence of ownership (deed, contract)",
   onTenant: "Tenant (optional)", onTenantPays: "Services the tenant pays (service ids, separated by commas)", onGapsTitle: "Units without recorded owners", onNoGaps: "Every unit has a recorded owner.",
   onSplitHelp: "For a split, write the owners of each part in the same order as the parts, separated by a semicolon (;).", onSeveral: "Owners can be recorded in the wizard only when one unit is created. For several units use the import file (owner column) or the merge and split forms.", onRequired: "Owners are required: the units you replace had recorded owners.", onUnitMsg: "{unit}: no owner on {date}",
+  paShowOpen: "Show open shares", paTitle: "Company administration (live server)", paNote: "Every action on this page is checked again by the database. Shares of a shared expense are calculated by the server.",
+  paBuildings: "Buildings of the company", paNoBuildings: "This company has no building yet. Create the first one below.", paColUnits: "People", paColVersion: "Ledger version",
+  paAddress: "Address", paMembersHelp: "Buildings and weights, for example B1:2,B2:1 (weights are whole numbers above zero)", paMembers: "Buildings and weights", paComplexId: "Complex id",
+  paComplexes: "Complexes", paNoComplexes: "No complex yet.", paSharedTitle: "Record a shared expense", paSharedHelp: "The server splits the amount between the buildings by their weights. Repeating the same key does not post it twice.",
+  paKey: "Idempotency key (leave empty to build one)", paRecorded: "Recorded {id}: {parts}", paRepeat: "Already recorded {id}: {parts}", paOpenTitle: "Shares waiting to be posted in this building",
+  paNoOpen: "No open share.", paPost: "Post into the ledger", paServiceId: "Service for the share (service id)", paPosted: "Share posted into the ledger of {name}.", paReconcile: "Reconcile", paReconTitle: "Reconciliation",
+  paColMonth: "Month", paColAmount: "Amount", paColShares: "Shares", paColPosted: "Posted", paColBalanced: "Balanced", paYes: "Yes", paNo: "No", paBuildingPick: "Building for the share",
+  paPlatformTitle: "Platform operator (live server)", paPlatformNote: "Counts only. The server gives the operator no ledger, balance, resident or bank data.", paAdminEmail: "Email of the first administrator (the account must already exist)",
+  paReasonShort: "Write a reason of at least 5 characters.", paCompanyPick: "Company", paNoAccess: "No company or platform access on this account.", paDone: "Done.", paOpsOnly: "This account has no building. Use the Company admin or Platform tab.",
 } as const;
 export type MessagesEnt = { [K in keyof typeof enEnt]: string };
 export const elEnt: MessagesEnt = {
@@ -63,4 +72,13 @@ export const elEnt: MessagesEnt = {
   onOwners: "Ιδιοκτήτες: όνομα:αριθμητής/παρονομαστής, χωρισμένοι με κόμμα (π.χ. Μαρία:1/2,Νίκος:1/2)", onEvidence: "Αποδεικτικό ιδιοκτησίας (συμβόλαιο, τίτλος)",
   onTenant: "Ένοικος (προαιρετικό)", onTenantPays: "Υπηρεσίες που πληρώνει ο ένοικος (αναγνωριστικά, χωρισμένα με κόμμα)", onGapsTitle: "Μονάδες χωρίς καταχωρημένους ιδιοκτήτες", onNoGaps: "Κάθε μονάδα έχει καταχωρημένο ιδιοκτήτη.",
   onSplitHelp: "Στη διάσπαση γράψτε τους ιδιοκτήτες κάθε τμήματος με την ίδια σειρά με τα τμήματα, χωρισμένους με ερωτηματικό (;).", onSeveral: "Οι ιδιοκτήτες καταχωρούνται στον οδηγό μόνο όταν δημιουργείται μία μονάδα. Για πολλές μονάδες χρησιμοποιήστε το αρχείο εισαγωγής (στήλη owner) ή τις φόρμες συγχώνευσης και διάσπασης.", onRequired: "Απαιτούνται ιδιοκτήτες: οι μονάδες που αντικαθιστάτε είχαν καταχωρημένους ιδιοκτήτες.", onUnitMsg: "{unit}: χωρίς ιδιοκτήτη στις {date}",
+  paShowOpen: "Εμφάνιση ανοιχτών μεριδίων", paTitle: "Διαχείριση εταιρείας (ζωντανός διακομιστής)", paNote: "Κάθε ενέργεια ελέγχεται ξανά από τη βάση δεδομένων. Τα μερίδια ενός κοινού εξόδου υπολογίζονται από τον διακομιστή.",
+  paBuildings: "Κτίρια της εταιρείας", paNoBuildings: "Η εταιρεία δεν έχει ακόμη κτίριο. Δημιουργήστε το πρώτο παρακάτω.", paColUnits: "Άτομα", paColVersion: "Έκδοση βιβλίου",
+  paAddress: "Διεύθυνση", paMembersHelp: "Κτίρια και βάρη, για παράδειγμα B1:2,B2:1 (τα βάρη είναι ακέραιοι αριθμοί πάνω από το μηδέν)", paMembers: "Κτίρια και βάρη", paComplexId: "Κωδικός συγκροτήματος",
+  paComplexes: "Συγκροτήματα", paNoComplexes: "Δεν υπάρχει ακόμη συγκρότημα.", paSharedTitle: "Καταχώριση κοινού εξόδου", paSharedHelp: "Ο διακομιστής μοιράζει το ποσό στα κτίρια ανάλογα με τα βάρη τους. Το ίδιο κλειδί δεν καταχωρίζεται δεύτερη φορά.",
+  paKey: "Κλειδί μοναδικότητας (αφήστε κενό για αυτόματο)", paRecorded: "Καταχωρίστηκε {id}: {parts}", paRepeat: "Είχε ήδη καταχωριστεί {id}: {parts}", paOpenTitle: "Μερίδια που περιμένουν καταχώριση σε αυτό το κτίριο",
+  paNoOpen: "Κανένα ανοιχτό μερίδιο.", paPost: "Καταχώριση στο βιβλίο", paServiceId: "Υπηρεσία για το μερίδιο (κωδικός υπηρεσίας)", paPosted: "Το μερίδιο καταχωρίστηκε στο βιβλίο του κτιρίου {name}.", paReconcile: "Συμφωνία", paReconTitle: "Συμφωνία",
+  paColMonth: "Μήνας", paColAmount: "Ποσό", paColShares: "Μερίδια", paColPosted: "Καταχωρισμένα", paColBalanced: "Συμφωνεί", paYes: "Ναι", paNo: "Όχι", paBuildingPick: "Κτίριο για το μερίδιο",
+  paPlatformTitle: "Διαχειριστής πλατφόρμας (ζωντανός διακομιστής)", paPlatformNote: "Μόνο αριθμοί. Ο διακομιστής δεν δίνει στον διαχειριστή βιβλίο, υπόλοιπα, στοιχεία κατοίκων ή τραπεζικά στοιχεία.", paAdminEmail: "Email του πρώτου διαχειριστή (ο λογαριασμός πρέπει να υπάρχει ήδη)",
+  paReasonShort: "Γράψτε λόγο τουλάχιστον 5 χαρακτήρων.", paCompanyPick: "Εταιρεία", paNoAccess: "Ο λογαριασμός δεν έχει πρόσβαση σε εταιρεία ή πλατφόρμα.", paDone: "Έγινε.", paOpsOnly: "Ο λογαριασμός δεν έχει κτίριο. Χρησιμοποιήστε την καρτέλα Διαχείριση εταιρείας ή Πλατφόρμα.",
 };

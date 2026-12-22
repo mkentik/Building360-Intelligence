@@ -1,6 +1,6 @@
 import { Book, Portfolio, Subscription, type BookState, type Role } from "@b360/domain";
-import type { AppStore, Inbox, StoreStatus } from "./appStore";
-import { BackendError, type AccessInfo, type AuthResult, type Backend, type MembershipRow, type Message, type StatementRow } from "./backend";
+import type { AppStore, Bound, Inbox, ProdAdmin, StoreStatus } from "./appStore";
+import { BackendError, type AdminBackend, type AccessInfo, type AuthResult, type Backend, type MembershipRow, type Message, type StatementRow } from "./backend";
 import { modsFor, randomInviteCode, type Mods } from "./mods";
 import type { Persona } from "./seed";
 
@@ -54,6 +54,7 @@ export function createProductionStore(opts: ProductionOptions): ProductionStore 
   let lastActive = 0;
   let timedOut = false;
   let access: AccessInfo | null = null;
+  let operator = false;
   let slots: Slot[] = [];
   let active = 0;
   let phase: StoreStatus = "ready";
@@ -86,7 +87,7 @@ export function createProductionStore(opts: ProductionOptions): ProductionStore 
   const clear = (): void => {
     if (timer) { clearInterval(timer); timer = null; }
     for (const o of offs) o();
-    offs = []; guarded = new WeakSet<Book>(); slots = []; resident = null; msgs = []; stmts = []; inboxError = null; inboxKey = ""; access = null; auth = null; enroll = null; mods = null; sub = null; active = 0; pending = 0; queue = Promise.resolve(); phase = "ready";
+    offs = []; guarded = new WeakSet<Book>(); slots = []; resident = null; msgs = []; stmts = []; inboxError = null; inboxKey = ""; access = null; operator = false; auth = null; enroll = null; mods = null; sub = null; active = 0; pending = 0; queue = Promise.resolve(); phase = "ready";
   };
   const bookFrom = (s: Slot, snapshot: unknown, members: MembershipRow[]): Book => {
     const state = snapshot as BookState;
@@ -213,6 +214,16 @@ export function createProductionStore(opts: ProductionOptions): ProductionStore 
         startPolling(); emit();
         return { userId: a.userId };
       }
+      operator = false;
+      if (backend.admin) { try { await backend.admin.platformListOrgs(a.accessToken); operator = true; } catch { operator = false; } } // the database decides; a refusal means "not an operator"
+      const adminOrgs = mine.filter((m) => m.role === "org_admin" && m.buildingId === null);
+      if (readable.length === 0 && backend.admin && (operator || adminOrgs.length > 0)) {
+        // A platform operator has no building. A new company administrator has no building yet. Both get the admin screens only.
+        sub = new Subscription({ ...Subscription.initial(clock()), tier: "enterprise" }, clock);
+        slots = []; mods = null; active = 0; phase = "ready";
+        emit();
+        return { userId: a.userId };
+      }
       if (readable.length === 0) throw new BackendError(mine.length > 0 ? "RESIDENT_BLOCKED" : "NO_ACCESS");
       sub = new Subscription({ ...Subscription.initial(clock()), tier: "enterprise" }, clock); // pilot: billing is off and the plan is not managed on the server
       slots = readable.map((b) => ({ orgId: b.orgId, buildingId: b.buildingId, name: b.name, book: null, version: 0, committed: null, members: [], dirty: false, gen: 0, writable: mine.some((m) => WRITE_ROLES.includes(m.role) && m.orgId === b.orgId && (m.buildingId === b.buildingId || m.buildingId === null)) }));
@@ -239,6 +250,40 @@ export function createProductionStore(opts: ProductionOptions): ProductionStore 
     buildingIndex: () => active,
     sub() { if (!sub) throw new BackendError("NO_BOOK"); return sub; },
     portfolio: () => (null as Portfolio | null),
+    adminApi(): ProdAdmin | null {
+      const ad = backend.admin;
+      if (!ad || !auth || !access) return null;
+      const orgMap = new Map<string, boolean>();
+      for (const m of access.memberships) {
+        if (!WRITE_ROLES.includes(m.role)) continue;
+        if (m.role === "org_admin" && m.buildingId === null) orgMap.set(m.orgId, true);
+        else if (!orgMap.has(m.orgId)) orgMap.set(m.orgId, false);
+      }
+      const bind = <A extends unknown[], R>(f: (t: string, ...a: A) => Promise<R>) => async (...a: A): Promise<R> => f(await token(), ...a);
+      const bound: Bound<AdminBackend> = {
+        platformListOrgs: bind(ad.platformListOrgs.bind(ad)), platformCreateOrg: bind(ad.platformCreateOrg.bind(ad)),
+        platformSetOrgStatus: bind(ad.platformSetOrgStatus.bind(ad)), platformLog: bind(ad.platformLog.bind(ad)),
+        listCompany: bind(ad.listCompany.bind(ad)), createBuilding: bind(ad.createBuilding.bind(ad)),
+        createComplex: bind(ad.createComplex.bind(ad)), recordSharedExpense: bind(ad.recordSharedExpense.bind(ad)),
+        openShares: bind(ad.openShares.bind(ad)), reconcileComplex: bind(ad.reconcileComplex.bind(ad)),
+      };
+      return {
+        ...bound,
+        isOperator: operator,
+        orgs: [...orgMap].map(([orgId, admin]) => ({ orgId, admin })),
+        buildings: slots.map((s) => ({ orgId: s.orgId, buildingId: s.buildingId, name: s.name, writable: s.writable })),
+        async postShare(orgId, buildingId, sh) {
+          const slot = slots.find((x) => x.orgId === orgId && x.buildingId === buildingId);
+          if (!slot || !slot.book || !slot.writable || !auth) throw new BackendError("NO_ACCESS");
+          const day = clock().slice(0, 10);
+          slot.book.draftExpense(auth.userId, {
+            serviceId: sh.serviceId, month: sh.month as never, amountMinor: sh.amountMinor, description: sh.description,
+            evidence: `shared:${sh.sharedId}`, date: day as never, kind: "exceptional", sharedRef: { sharedId: sh.sharedId },
+          });
+          await queue; // the book subscription has queued the save
+        },
+      };
+    },
     setBuilding(i) {
       if (i < 0 || i >= slots.length || i === active || !slots[i]?.book) return;
       active = i; mods = modsFor(slots[i]?.book as Book, inviteCode, (n) => { if (sub) sub.checkUnits(n, slots.length); }); emit();

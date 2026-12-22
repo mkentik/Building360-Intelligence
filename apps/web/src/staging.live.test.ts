@@ -228,6 +228,69 @@ describe.skipIf(!on)("staging: real server, eight sessions", () => {
     expect((await rpc((s2["contractor"] as AuthResult).accessToken, "my_statements", { p_org: ORG, p_building: BID })).ok).toBe(false);
   }, 60000);
 
+  it("enterprise: complex, server-computed shared expense, one-time posting, platform operator counts only, suspension", async () => {
+    const adm = (s2["admin"] as AuthResult).accessToken;
+    const mgrT = (s2["manager"] as AuthResult).accessToken;
+    const mgr = users["manager"] as U;
+    const ad = be.admin;
+    if (!ad) throw new Error("no admin backend");
+    const B2 = `${BID}-b`;
+    await ad.createBuilding(adm, ORG, B2, "Second block (synthetic)", ADDR, null, null);
+    await expect(ad.createBuilding(adm, ORG, `${BID}-c`, "No address", { street: "", number: "", postalCode: "", city: "", country: "GR" }, null, null)).rejects.toBeInstanceOf(BackendError);
+    expect((await rpc(adm, "grant_membership", { p_org: ORG, p_building: B2, p_user: mgr.id, p_role: "manager" })).ok).toBe(true);
+    const company = await ad.listCompany(adm, ORG);
+    expect(company.buildings.map((b) => b.id)).toEqual(expect.arrayContaining([BID, B2]));
+    expect(company.buildings.filter((b) => [BID, B2].includes(b.id)).every((b) => b.address !== null)).toBe(true);
+    await expect(ad.listCompany(mgrT, ORG)).rejects.toBeInstanceOf(BackendError); // a manager is not a company administrator
+    const cx = `cx-${BID}`.slice(0, 40);
+    await ad.createComplex(adm, ORG, cx, "Synthetic complex", [{ building: BID, weight: 2 }, { building: B2, weight: 1 }]);
+    const key = `sx-2027-03-${cx}-100001`;
+    const r1 = await ad.recordSharedExpense(mgrT, ORG, cx, key, "2027-03", 100001, "Shared roof repair (synthetic)");
+    expect(r1.repeat).toBe(false);
+    expect(r1.shares).toEqual({ [BID]: 66667, [B2]: 33334 });
+    expect(Object.values(r1.shares).reduce((a, b) => a + b, 0)).toBe(100001);
+    const r2 = await ad.recordSharedExpense(mgrT, ORG, cx, key, "2027-03", 100001, "Shared roof repair (synthetic)");
+    expect(r2.repeat).toBe(true);
+    await expect(ad.recordSharedExpense(mgrT, ORG, cx, key, "2027-03", 5, "x")).rejects.toMatchObject({ code: "IDEMPOTENCY_CONFLICT" });
+    await expect(ad.recordSharedExpense(adm, ORG, cx, `${key}-adm`, "2027-03", 100, "x")).rejects.toBeInstanceOf(BackendError); // separation of duties
+    await expect(ad.recordSharedExpense((s2["owner1"] as AuthResult).accessToken, ORG, cx, `${key}-own`, "2027-03", 100, "x")).rejects.toBeInstanceOf(BackendError);
+    const open = await ad.openShares(mgrT, ORG, BID);
+    expect(open.find((o) => o.sharedId === key)?.amountMinor).toBe(66667);
+    // post the building's share into its ledger; a wrong amount is refused by the server
+    const l = await be.loadBook(mgrT, ORG, BID);
+    const members = l.memberships.map((m) => ({ ...m, orgId: ORG, buildingId: BID }));
+    const book = Book.restore({ ...(l.snapshot as never as ReturnType<Book["snapshot"]>), memberships: members as never }, when);
+    const wrong = Book.restore(JSON.parse(JSON.stringify({ ...book.snapshot(), memberships: members })), when);
+    wrong.draftExpense(mgr.id, { serviceId: "lights", month: "2027-03", amountMinor: 66666, description: "Shared roof", evidence: `shared:${key}`, date: "2027-03-10", sharedRef: { sharedId: key } });
+    await expect(be.commitBook(mgrT, ORG, BID, l.version, { ...wrong.snapshot(), memberships: [] })).rejects.toBeInstanceOf(BackendError);
+    book.draftExpense(mgr.id, { serviceId: "lights", month: "2027-03", amountMinor: 66667, description: "Shared roof", evidence: `shared:${key}`, date: "2027-03-10", sharedRef: { sharedId: key } });
+    const c = await be.commitBook(mgrT, ORG, BID, l.version, { ...book.snapshot(), memberships: [] });
+    expect(c.version).toBe(l.version + 1);
+    expect((await ad.openShares(mgrT, ORG, BID)).some((o) => o.sharedId === key)).toBe(false);
+    expect((await ad.openShares(mgrT, ORG, B2)).find((o) => o.sharedId === key)?.amountMinor).toBe(33334); // the other building is independent
+    const rec = await ad.reconcileComplex(mgrT, ORG, cx);
+    expect(rec.find((x) => x.id === key)).toMatchObject({ amountMinor: 100001, sharesMinor: 100001, posted: 1 });
+    // platform operator (a synthetic account with a platform_operators row): counts only
+    const op = (s2["contractor"] as AuthResult).accessToken;
+    const orgs = await ad.platformListOrgs(op);
+    expect(orgs.find((o) => o.orgId === ORG)?.buildings).toBeGreaterThanOrEqual(2);
+    expect(JSON.stringify(orgs)).not.toMatch(/amountMinor|iban|balance/i);
+    await expect(be.loadBook(op, ORG, BID)).rejects.toBeInstanceOf(BackendError);
+    await expect(ad.listCompany(op, ORG)).rejects.toBeInstanceOf(BackendError);
+    await expect(ad.platformListOrgs(mgrT)).rejects.toBeInstanceOf(BackendError);
+    await expect(ad.platformListOrgs((s1["contractor"] as AuthResult).accessToken)).rejects.toBeInstanceOf(BackendError); // aal1
+    await expect(ad.platformSetOrgStatus(op, ORG, "suspended", "no")).rejects.toMatchObject({ code: "REASON_REQUIRED" });
+    await ad.platformSetOrgStatus(op, ORG, "suspended", "Synthetic suspension test");
+    await expect(ad.createBuilding(adm, ORG, `${BID}-d`, "Blocked", ADDR, null, null)).rejects.toMatchObject({ code: "ORG_SUSPENDED" });
+    const l2 = await be.loadBook(mgrT, ORG, BID);
+    const b3 = Book.restore({ ...(l2.snapshot as never as ReturnType<Book["snapshot"]>), memberships: l2.memberships.map((m) => ({ ...m, orgId: ORG, buildingId: BID })) as never }, when);
+    b3.draftExpense(mgr.id, { serviceId: "lights", month: "2027-03", amountMinor: 100, description: "While suspended", evidence: "SYN", date: "2027-03-11" });
+    await expect(be.commitBook(mgrT, ORG, BID, l2.version, { ...b3.snapshot(), memberships: [] })).rejects.toMatchObject({ code: "ORG_SUSPENDED" });
+    await ad.platformSetOrgStatus(op, ORG, "active", "Synthetic reactivation");
+    expect((await ad.platformLog(op)).some((x) => x.action.includes("suspend"))).toBe(true);
+    expect((await be.commitBook(mgrT, ORG, BID, l2.version, { ...b3.snapshot(), memberships: [] })).version).toBe(l2.version + 1);
+  }, 120000);
+
   it("revoking a membership ends access on the server at once", async () => {
     const adm = (s2["admin"] as AuthResult).accessToken;
     const mine = await rpc<{ id: string }[]>((s2["auditor"] as AuthResult).accessToken, "my_access", {});

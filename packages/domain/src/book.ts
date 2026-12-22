@@ -746,8 +746,12 @@ export class Book {
     this.changed();
     return clone(made);
   }
-  draftExpense(userId: string, input: { serviceId: string; month: Month; amountMinor: number; description: string; evidence: string; date: IsoDate; kind?: "exceptional" | "seasonal"; measured?: Record<string, Record<string, number>>; explicitAmounts?: Record<string, number>; supplier?: string; invoiceRef?: string }): Expense {
+  draftExpense(userId: string, input: { serviceId: string; month: Month; amountMinor: number; description: string; evidence: string; date: IsoDate; kind?: "exceptional" | "seasonal"; measured?: Record<string, Record<string, number>>; explicitAmounts?: Record<string, number>; supplier?: string; invoiceRef?: string; sharedRef?: { sharedId: string } }): Expense {
     this.need(userId, "expense:draft", input.serviceId);
+    if (input.sharedRef) {
+      if (!/^[A-Za-z0-9:_-]{6,80}$/.test(input.sharedRef.sharedId)) throw new DomainError("INVALID_SHARED_REF", "the shared expense id is not valid");
+      if (this.s.expenses.some((x) => x.sharedRef?.sharedId === input.sharedRef?.sharedId)) throw new DomainError("SHARED_ALREADY_POSTED", "this share is already in the ledger");
+    }
     this.requireOpenMonth(input.month);
     assertMinor(input.amountMinor, "amount", 1);
     assertIsoDate(input.date, "expense date");
@@ -761,6 +765,7 @@ export class Book {
       id: this.nextId("E"), serviceId: input.serviceId, period: input.month, kind: input.kind ?? "exceptional", amountMinor: input.amountMinor, description: input.description, evidence: input.evidence, date: input.date, status: "draft", key: `exc:${this.s.counters["E"] ?? 0}`,
       ...(input.measured ? { measured: clone(input.measured) } : {}), ...(input.explicitAmounts ? { explicitAmounts: { ...input.explicitAmounts } } : {}),
       ...(input.supplier ? { supplier: input.supplier } : {}), ...(input.invoiceRef ? { invoiceRef: input.invoiceRef } : {}),
+      ...(input.sharedRef ? { sharedRef: { sharedId: input.sharedRef.sharedId } } : {}),
     };
     this.s.expenses.push(e);
     this.log(userId, "expense.draft", "ok", e.id, { amountMinor: e.amountMinor });

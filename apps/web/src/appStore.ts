@@ -1,6 +1,6 @@
 import type { Book, PlatformAdmin, Portfolio, Subscription } from "@b360/domain";
 import type { Mods } from "./mods";
-import type { Message, StatementRow } from "./backend";
+import type { AdminBackend, Message, StatementRow } from "./backend";
 import type { Persona } from "./seed";
 
 export type StoreKind = "demo" | "production";
@@ -21,6 +21,19 @@ export interface Inbox {
   /** Management only: store the statement of one unit. The numbers come from the management client; the server stores them as sent. */
   publish(unit: string, period: string, payload: Record<string, unknown>): Promise<void>;
 }
+/** The admin calls without the token: the store adds a fresh token to each call. */
+export type Bound<T> = { [K in keyof T]: T[K] extends (token: string, ...a: infer A) => infer R ? (...a: A) => R : never };
+/** Production only: platform operator and company administration. The database checks every call again. */
+export interface ProdAdmin extends Bound<AdminBackend> {
+  /** True when the account has a platform operator row (probed once after sign-in). */
+  isOperator: boolean;
+  /** Companies where the user is org admin (admin true) or a manager, treasurer or deputy (admin false). */
+  orgs: { orgId: string; admin: boolean }[];
+  /** Buildings the user can read, with their company. */
+  buildings: { orgId: string; buildingId: string; name: string; writable: boolean }[];
+  /** Book.draftExpense on a building of the user, then the normal save path. Used to post one share of a shared expense. */
+  postShare(orgId: string, buildingId: string, share: { sharedId: string; amountMinor: number; month: string; description: string; serviceId: string }): Promise<void>;
+}
 /** What the screens need from a store. The demo store and the production store both implement it. */
 export interface AppStore {
   readonly kind: StoreKind;
@@ -36,6 +49,8 @@ export interface AppStore {
   createCompany?(userId: string, input: { orgId: string; name: string; firstAdmin: string }): void;
   /** Demo only (optional): add a newly created building to the active company, bound to sign-in and the plan. */
   addBuilding?(book: Book): void;
+  /** Production only (optional): platform and company administration backed by the server. */
+  adminApi?(): ProdAdmin | null;
   setBuilding(i: number): void;
   /** Replaces the active building with a verified restored book. The caller must have checked the backup first. */
   replaceBook(book: Book): void;

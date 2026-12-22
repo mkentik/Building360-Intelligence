@@ -20,7 +20,29 @@ export interface LoadedBook { version: number; sha256: string | null; snapshot: 
 export interface CommitResult { version: number; sha256: string }
 export interface Message { id: number; unit: string | null; author: string; authorRole: string; body: string; at: string }
 export interface StatementRow { unit: string; period: string; payload: Record<string, unknown>; publishedAt: string }
+export interface OrgRow { orgId: string; name: string; status: "active" | "suspended"; reason: string | null; buildings: number; members: number }
+export interface PlatformLogRow { at: string; actor: string; action: string; orgId: string | null; reason: string | null }
+export interface CompanyBuilding { id: string; name: string; address: { street: string; number: string; postalCode: string; city: string; country: string } | null; latMicro: number | null; lonMicro: number | null; version: number; members: number }
+export interface Company { status: "active" | "suspended"; buildings: CompanyBuilding[]; complexes: { id: string; name: string; members: { building: string; weight: number }[] }[] }
+export interface SharedResult { id: string; repeat: boolean; shares: Record<string, number> }
+export interface OpenShare { sharedId: string; complex: string; month: string; description: string; amountMinor: number }
+export interface ReconRow { id: string; month: string; amountMinor: number; sharesMinor: number; buildings: number; posted: number; balanced: boolean }
+/** Platform operator, company administration, complexes and shared expenses. Every call is checked again by the database. */
+export interface AdminBackend {
+  platformListOrgs(token: string): Promise<OrgRow[]>;
+  platformCreateOrg(token: string, name: string, firstAdminEmail: string): Promise<string>;
+  platformSetOrgStatus(token: string, org: string, status: "active" | "suspended", reason: string): Promise<void>;
+  platformLog(token: string): Promise<PlatformLogRow[]>;
+  listCompany(token: string, org: string): Promise<Company>;
+  createBuilding(token: string, org: string, id: string, name: string, address: Record<string, string>, latMicro: number | null, lonMicro: number | null): Promise<void>;
+  createComplex(token: string, org: string, id: string, name: string, members: { building: string; weight: number }[]): Promise<void>;
+  recordSharedExpense(token: string, org: string, complex: string, key: string, month: string, amountMinor: number, description: string): Promise<SharedResult>;
+  openShares(token: string, org: string, building: string): Promise<OpenShare[]>;
+  reconcileComplex(token: string, org: string, complex: string): Promise<ReconRow[]>;
+}
 export interface Backend {
+  /** Optional so that small fakes need not implement it. The Supabase backend always has it. */
+  admin?: AdminBackend;
   listMessages(token: string, org: string, building: string, after: number): Promise<Message[]>;
   postMessage(token: string, org: string, building: string, unit: string | null, body: string): Promise<void>;
   myStatements(token: string, org: string, building: string): Promise<StatementRow[]>;
