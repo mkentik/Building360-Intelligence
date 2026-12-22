@@ -36,7 +36,11 @@ let stop = false;
 const check = async (name, fn) => {
   if (stop) { results.push({ ok: false, name, error: 'not run' }); return; }
   try { const x = await fn(); results.push({ ok: true, name }); console.log(`PASS ${name}${x ? ` (${x})` : ''}`); }
-  catch (e) { stop = true; results.push({ ok: false, name, error: String(e.message).slice(0, 500) }); console.log(`FAIL ${name}: ${e.message}`); shot('failure'); writeFileSync(join(OUT, 'failure.txt'), [quiet('logcat -d -t 400'), quiet('dumpsys notification --noredact | head -200'), quiet('cat /sdcard/ui.xml')].join('\n\n=====\n\n')); }
+  catch (e) { stop = true; results.push({ ok: false, name, error: String(e.message).slice(0, 500) }); console.log(`FAIL ${name}: ${e.message}`); shot('failure');
+    const texts = [...quiet('cat /sdcard/ui.xml').matchAll(/(?:text|content-desc)="([^"]+)"/g)].map((m) => m[1]);
+    console.log(`on the screen: ${JSON.stringify(texts)}`); console.log(quiet('dumpsys window | grep -iE "mCurrentFocus|keyguard|lockscreen" | head -30'));
+    if (process.env.CI) { try { console.log(`SHOT ${execFileSync('convert', [join(OUT, 'failure.png'), '-resize', '360x', '-quality', '50', 'jpg:-'], { maxBuffer: 9e6 }).toString('base64')}`); } catch { console.log('no small picture'); } }
+    writeFileSync(join(OUT, 'failure.txt'), [quiet('logcat -d -t 400'), quiet('dumpsys notification --noredact | head -200'), quiet('cat /sdcard/ui.xml')].join('\n\n=====\n\n')); }
 };
 
 (async () => {
