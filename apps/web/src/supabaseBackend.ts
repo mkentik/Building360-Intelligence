@@ -40,6 +40,13 @@ export function createSupabaseBackend(cfg: ProdConfig, fetchFn: Fetch = (i, o) =
     if (!res.ok) throw new BackendError(res.status >= 500 ? "UNAVAILABLE" : "FILE_REFUSED");
     return res;
   };
+  /** Edge Functions. No sign-in token is sent: these two answer to a random id or to an invitation code only. */
+  const edge = async (path: string, body?: unknown): Promise<{ status: number; json: Record<string, unknown> }> => {
+    try {
+      const res = await fetchFn(`${cfg.url}/functions/v1/${path}`, { method: "POST", cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(30000), ...(body === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }) });
+      return { status: res.status, json: ((await res.json().catch(() => null)) ?? {}) as Record<string, unknown> };
+    } catch { throw new BackendError("UNAVAILABLE", "the server cannot be reached"); }
+  };
   const rpc = (fn: string, token: string, body: unknown) => call(`/rest/v1/rpc/${fn}`, { token, body, schema: true });
   const session = (j: unknown): AuthResult => {
     const o = j as { access_token?: string; refresh_token?: string; expires_at?: number; expires_in?: number; user?: { id?: string; email?: string; factors?: { id: string; factor_type: string; status: string }[] } } | null;
@@ -116,7 +123,17 @@ export function createSupabaseBackend(cfg: ProdConfig, fetchFn: Fetch = (i, o) =
       rpc: (token, fn, args) => rpc(`connect_${fn}`, token, args),
       async upload(token, path, file, mime) { await raw("POST", `/storage/v1/object/b360-connect/${path}`, token, file, mime); },
       async download(token, path) { return (await raw("GET", `/storage/v1/object/authenticated/b360-connect/${path}`, token)).blob(); },
+      async scan(id) { const r = await edge(`connect-push?scan=${encodeURIComponent(id)}`); return typeof r.json["state"] === "string" ? r.json["state"] : null; },
       socketUrl: `${cfg.url.replace(/^http/, "ws")}/realtime/v1/websocket?apikey=${encodeURIComponent(cfg.anonKey)}&vsn=1.0.0`,
+    },
+    residents: {
+      rpc: (token, fn, args) => rpc(fn, token, args),
+      async onboard(code, email, password) {
+        const r = await edge("onboard", { code, email, password });
+        const c = r.json["code"];
+        if (c === "CREATED" || c === "ACCOUNT_EXISTS") return c;
+        throw new BackendError(c === "INVITE_INVALID" || c === "WEAK_PASSWORD" || c === "BAD_INPUT" ? c : "UNAVAILABLE");
+      },
     },
     async myStatements(token, org, building) {
       const j = await rpc("my_statements", token, { p_org: org, p_building: building });

@@ -116,6 +116,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Build the web app and the APK (debug-signed, unsigned for any store)
         shell: bash
+        env:
+          # Optional: the owner's Firebase settings (free). Empty: the package says that notifications are not set up.
+          GOOGLE_SERVICES_JSON: ${{ secrets.B360_GOOGLE_SERVICES_JSON }}
         run: |
           . scripts/flavor-env.sh "${{ matrix.flavor }}"
           pnpm --filter @b360/web exec vite build

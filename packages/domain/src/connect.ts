@@ -3,7 +3,7 @@
  * No network and no storage here. The server (supabase/migrations/20261222000010) decides about access, limits and duplicates.
  */
 export type ConnectKind = "direct" | "group" | "building" | "service";
-export interface ConnectFile { id: string; name: string; mime: string; bytes: number; sha256: string; path: string }
+export interface ConnectFile { id: string; name: string; mime: string; bytes: number; sha256: string; path: string; /** The retention period ended and the server deleted the content. */ gone?: boolean }
 export interface ConnectMessage { id: number; channel: string; author: string; authorRole: string; authorName: string | null; at: string; key: string | null; hidden: boolean; body: string; attachments: ConnectFile[] }
 export interface ConnectMember { userId: string; read: number; delivered: number }
 export interface ConnectChannel { id: string; kind: ConnectKind; name: string | null; readOnly: boolean; mine: boolean; mutedUntil: string | null; unread: number; last: ConnectMessage | null; members: ConnectMember[]; readers: number[] | null }
@@ -12,7 +12,7 @@ export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
 export interface Queued { key: string; channel: string; body: string; files: ConnectFile[]; at: string; state: "waiting" | "refused"; code?: string }
 /** Codes that a later try can pass. Everything else needs a decision by the writer. */
-const RETRY = new Set(["UNAVAILABLE", "SESSION_INVALID", "MFA_REQUIRED", "RATE_LIMIT", "QUOTA_MESSAGES"]);
+const RETRY = new Set(["UNAVAILABLE", "SESSION_INVALID", "MFA_REQUIRED", "RATE_LIMIT", "QUOTA_MESSAGES", "ATTACHMENT_PENDING"]);
 export const canRetryLater = (code: string): boolean => RETRY.has(code);
 /** Wait before the next automatic try, in milliseconds: 2 s, 4 s, 8 s ... at most 60 s. */
 export const backoffMs = (failures: number): number => Math.min(60000, 1000 * 2 ** Math.min(Math.max(failures, 1), 6));

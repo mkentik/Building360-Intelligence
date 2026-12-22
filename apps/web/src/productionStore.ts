@@ -1,7 +1,7 @@
-import { Book, Portfolio, Subscription, type BookState, type Role } from "@b360/domain";
-import type { AppStore, Bound, Inbox, ProdAdmin, StoreStatus } from "./appStore";
+import { Subscription, type Book, type BookState, type Portfolio, type Role } from "@b360/domain";
+import type { AppStore, Bound, Declaration, Inbox, Invitation, ProdAdmin, Residents, StoreStatus } from "./appStore";
 import { BackendError, type AdminBackend, type AccessInfo, type AuthResult, type Backend, type MembershipRow, type Message, type StatementRow } from "./backend";
-import { modsFor, randomInviteCode, type Mods } from "./mods";
+import type { Mods } from "./mods";
 import { ConnectClient } from "./connectClient";
 import type { SocketLike } from "./realtime";
 import type { Persona } from "./seed";
@@ -23,6 +23,8 @@ export interface ProductionOptions {
   inviteCode?: () => string;
   /** Encrypted storage for unsent Connect messages. */
   storage?: Pick<Storage, "getItem" | "setItem" | "removeItem"> | null;
+  /** Stops push on this device at sign-out. Not called when the idle limit ends the session: a phone in a pocket keeps its notifications. */
+  leaveDevice?: (remove: (endpoint: string) => Promise<void>) => Promise<void>;
   /** Opens the Realtime socket. Tests inject a fake; null turns Realtime off (polling stays). */
   socket?: ((url: string) => SocketLike) | null;
 }
@@ -49,7 +51,10 @@ const isoNow = () => new Date().toISOString();
 export function createProductionStore(opts: ProductionOptions): ProductionStore {
   const { backend } = opts;
   const nowMs = opts.now ?? (() => Date.now());
-  const inviteCode = opts.inviteCode ?? randomInviteCode;
+  const inviteCode = opts.inviteCode;
+  /** Loaded at the first sign-in of a person with a ledger. */
+  let ledger: typeof import("./ledger") | null = null;
+  const L = () => { if (!ledger) throw new BackendError("NO_BOOK"); return ledger; };
   const pollMs = opts.pollMs ?? 15000;
   const clock = () => (opts.now ? new Date(nowMs()).toISOString() : isoNow());
   let version = 0;
@@ -87,6 +92,8 @@ export function createProductionStore(opts: ProductionOptions): ProductionStore 
   let inboxKey = "";
   let conn: ConnectClient | null = null;
   let connKey = "";
+  /** An invitation code that waits for the end of the sign-in. In memory only. */
+  let invited: string | null = null;
 
   const live = (): boolean => auth !== null && nowMs() - lastActive <= IDLE_MS && nowMs() - signedAt <= MAX_MS;
   const token = async (): Promise<string> => {
@@ -110,7 +117,7 @@ export function createProductionStore(opts: ProductionOptions): ProductionStore 
       id: m.id, userId: m.userId ?? "", orgId: s.orgId, buildingId: s.buildingId, role: m.role as Role, validFrom: m.validFrom,
       ...(m.validTo ? { validTo: m.validTo } : {}), ...(m.unit ? { unit: m.unit } : {}),
     }));
-    return Book.restore({ ...state, memberships }, clock);
+    return L().Book.restore({ ...state, memberships }, clock);
   };
   const stripped = (b: Book): string => JSON.stringify({ ...b.snapshot(), memberships: [] });
 
@@ -143,7 +150,7 @@ export function createProductionStore(opts: ProductionOptions): ProductionStore 
       offs.push(b.subscribe(() => { if (s.writable) { s.dirty = true; s.gen += 1; enqueue(s); } emit(); }));
     }
     const cur = slots[active]?.book ?? first;
-    mods = cur ? modsFor(cur, inviteCode, (n) => { if (sub) sub.checkUnits(n, slots.length); }) : null;
+    mods = cur ? L().modsFor(cur, inviteCode, (n) => { if (sub) sub.checkUnits(n, slots.length); }) : null;
   };
 
   const scope = (): { orgId: string; buildingId: string } | null => {
@@ -234,6 +241,11 @@ export function createProductionStore(opts: ProductionOptions): ProductionStore 
     auth = a; signedAt = nowMs(); lastActive = signedAt; timedOut = false;
     entering = true;
     try {
+      if (invited !== null && backend.residents) {
+        // Used or wrong codes are forgotten, so the next sign-in works without them. Without a connection the code stays for the next try.
+        try { await backend.residents.rpc(a.accessToken, "invitation_accept", { p_code: invited }); invited = null; }
+        catch (e) { if (!(e instanceof BackendError) || e.code !== "UNAVAILABLE") invited = null; throw e; }
+      }
       access = await backend.myAccess(a.accessToken);
       if (access.userId !== a.userId) throw new BackendError("SESSION_INVALID");
       const mine = access.memberships.filter((m) => ROLES.includes(m.role));
@@ -281,6 +293,7 @@ export function createProductionStore(opts: ProductionOptions): ProductionStore 
       if (readable.length === 0) throw new BackendError(mine.length > 0 ? "RESIDENT_BLOCKED" : "NO_ACCESS");
       sub = new Subscription({ ...Subscription.initial(clock()), tier: "enterprise" }, clock); // pilot: billing is off and the plan is not managed on the server
       slots = readable.map((b) => ({ orgId: b.orgId, buildingId: b.buildingId, name: b.name, book: null, version: 0, committed: null, members: [], dirty: false, gen: 0, writable: mine.some((m) => WRITE_ROLES.includes(m.role) && m.orgId === b.orgId && (m.buildingId === b.buildingId || m.buildingId === null)) }));
+      ledger ??= await import("./ledger");
       await Promise.all(slots.map(loadSlot));
       active = 0;
       wireAll();
@@ -341,7 +354,7 @@ export function createProductionStore(opts: ProductionOptions): ProductionStore 
     },
     setBuilding(i) {
       if (i < 0 || i >= slots.length || i === active || !slots[i]?.book) return;
-      active = i; mods = modsFor(slots[i]?.book as Book, inviteCode, (n) => { if (sub) sub.checkUnits(n, slots.length); }); wireConnect(); emit();
+      active = i; mods = L().modsFor(slots[i]?.book as Book, inviteCode, (n) => { if (sub) sub.checkUnits(n, slots.length); }); wireConnect(); emit();
     },
     replaceBook(book) {
       const s = slots[active]; if (!s) return;
@@ -359,7 +372,13 @@ export function createProductionStore(opts: ProductionOptions): ProductionStore 
     displayName(userId) { return auth && userId === auth.userId ? (auth.email || userId.slice(0, 8)) : userId.slice(0, 8); },
     session() {
       if (!auth || entering) return null;
-      if (!live()) { timedOut = true; const t = auth.accessToken; clear(); void backend.signOut(t).catch(() => undefined); emit(); return null; }
+      if (!live()) {
+        // Screens call this while they draw. They get "no session" now; the state is cleared right after the draw.
+        timedOut = true;
+        const a = auth;
+        queueMicrotask(() => { if (auth !== a) return; clear(); void backend.signOut(a.accessToken).catch(() => undefined); emit(); });
+        return null;
+      }
       return { userId: auth.userId };
     },
     endedByTimeout: () => timedOut,
@@ -374,8 +393,11 @@ export function createProductionStore(opts: ProductionOptions): ProductionStore 
     signOut() {
       const t = auth?.accessToken;
       timedOut = false;
-      clear();
-      if (t) void backend.signOut(t).catch(() => undefined);
+      clear(); // the screen is empty at once; the calls below run with the old token, then the server ends it
+      if (t) void (async () => {
+        await opts.leaveDevice?.(async (endpoint) => { await backend.connect?.rpc(t, "device_remove", { p_endpoint: endpoint }); }).catch(() => undefined);
+        await backend.signOut(t).catch(() => undefined);
+      })();
       emit();
     },
     activity() { if (auth && live()) lastActive = nowMs(); },
@@ -415,7 +437,7 @@ export function createProductionStore(opts: ProductionOptions): ProductionStore 
       const s = slots.find((x) => !x.book && x.writable);
       if (!s || !auth) throw new BackendError("FORBIDDEN");
       if (units.length === 0) throw new BackendError("BAD_INPUT");
-      const book = Book.create({
+      const book = L().Book.create({
         orgId: s.orgId, buildingId: s.buildingId, name: s.name, units: units.map((u) => ({ code: u.code, ownerLabel: u.ownerLabel, weights: { mil: u.mil } })), memberships: [],
       }, clock);
       const snap = JSON.stringify({ ...book.snapshot(), memberships: [] });
@@ -433,7 +455,7 @@ export function createProductionStore(opts: ProductionOptions): ProductionStore 
         return;
       }
       if (!live() || phase !== "ready" || pending > 0) return;
-      if (conn && !conn.live()) void conn.sync().catch(() => undefined); // the live connection is down: ask instead
+      conn?.poll();
       try {
         let changed = false;
         for (const s of slots) {
@@ -464,6 +486,32 @@ export function createProductionStore(opts: ProductionOptions): ProductionStore 
         publish: async (unit, period, payload) => { await guardInbox(async () => { await backend.publishStatement(await token(), sc.orgId, sc.buildingId, unit, period, payload); }); emit(); },
       };
     },
+    residents(): Residents | null {
+      const rb = backend.residents, sc = scope();
+      if (!rb || !auth || !sc) return null;
+      const place = { p_org: sc.orgId, p_building: sc.buildingId }, own = resident !== null;
+      const call = async (fn: Parameters<typeof rb.rpc>[1], args: Record<string, unknown>) => rb.rpc(await token(), fn, args);
+      return {
+        declarations: async () => (await call(own ? "declaration_mine" : "declaration_list", place)) as Declaration[],
+        declare: async (d) => { await call("declaration_add", { ...place, p_unit: d.unit, p_amount: d.amountMinor, p_paid_on: d.paidOn, p_method: d.method, p_reference: d.reference.trim() || null, p_key: d.key }); },
+        withdraw: async (id) => { await call("declaration_withdraw", { p_id: id }); },
+        confirm: async (id, paymentId) => {
+          await queue; // the recorded payment is saved first; a refused save took it out of the book again
+          const b = slots.find((x) => x.orgId === sc.orgId && x.buildingId === sc.buildingId);
+          if (!b || b.dirty || !b.book?.snapshot().payments.some((p) => p.id === paymentId)) throw new BackendError("NOT_SAVED");
+          await call("declaration_decide", { p_id: id, p_confirm: true, p_payment: paymentId, p_note: null });
+        },
+        reject: async (id, note) => { await call("declaration_decide", { p_id: id, p_confirm: false, p_payment: null, p_note: note }); },
+        invitations: async () => (await call("invitation_list", place)) as Invitation[],
+        invite: async (i) => (await call("invitation_create", { ...place, p_role: i.role, p_unit: i.unit, p_email: i.email, p_days: i.days })) as { id: string; code: string },
+        revoke: async (id) => { await call("invitation_revoke", { p_id: id }); },
+      };
+    },
+    ...(backend.residents ? { async join(code: string, email: string, password: string) {
+      const r = await (backend.residents as NonNullable<typeof backend.residents>).onboard(code.trim(), email.trim().toLowerCase(), password);
+      invited = code.trim();
+      return r === "CREATED" ? "CREATED" as const : "EXISTS" as const;
+    } } : {}),
     connect: () => (conn && conn.state !== "off" ? conn : null),
     openBuilding(orgId, buildingId) {
       if (resident) {

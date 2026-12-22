@@ -4,6 +4,7 @@ import { DEMO_BUILD, defaultStore } from "@demo-ui";
 import { App } from "./App";
 import { listenForLinks } from "./deeplink";
 import { resolveMode } from "./mode";
+import { leaveDevice } from "./push";
 import { readProdConfig } from "./prodConfig";
 import { createProductionStore } from "./productionStore";
 import { openSecureStorage, setSecureStorage } from "./secureStorage";
@@ -26,7 +27,7 @@ async function start(el: HTMLElement) {
     listenForLinks();
     // The only data on this device: messages that wait for the network, encrypted with a key that the page cannot read out.
     const storage = await openSecureStorage(localStorage).catch(() => null);
-    const store = createProductionStore({ backend: createSupabaseBackend(cfg.config), storage });
+    const store = createProductionStore({ backend: createSupabaseBackend(cfg.config), storage, leaveDevice });
     window.addEventListener("online", () => { void store.sync(); store.connect?.()?.wake(); });
     createRoot(el).render(<StrictMode><App store={store} /></StrictMode>);
     return;

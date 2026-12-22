@@ -17,6 +17,7 @@ const hits = (dir) => {
   return MARKERS.filter((m) => text.includes(m));
 };
 const errors = [];
+let start = 0;
 const demo = build({ VITE_APP_MODE: "demo" });
 const prod = build({ VITE_APP_MODE: "production", VITE_SUPABASE_URL: "https://example.invalid", VITE_SUPABASE_ANON_KEY: "sb_publishable_placeholder" });
 try {
@@ -26,7 +27,11 @@ try {
   for (const m of inProd) errors.push(`production build contains demo marker "${m}"`);
   const html = readFileSync(join(prod, "index.html"), "utf8");
   if (!/connect-src 'self' https:\/\/example\.invalid/.test(html)) errors.push("production CSP does not name exactly the backend origin");
+  // What a phone must load before the sign-in screen. Screens and the ledger are separate files, loaded when they are needed.
+  const first = [...html.matchAll(/(?:src|href)="\.?\/?(assets\/[^"]+\.js)"/g)].map((m) => m[1]);
+  start = first.reduce((n, f) => n + statSync(join(prod, f)).size, 0);
+  if (first.length === 0 || start > 500_000) errors.push(`start code is ${start} bytes in ${first.length} files; the limit is 500000`);
   if (/DEMO/.test(html) || /DEMO/.test(readFileSync(join(prod, "manifest.webmanifest"), "utf8"))) errors.push("production title or manifest still says DEMO");
 } finally { rmSync(demo, { recursive: true, force: true }); rmSync(prod, { recursive: true, force: true }); }
 if (errors.length) { console.error("check-production-bundle FAILED:\n- " + errors.join("\n- ")); process.exit(1); }
-console.log("check-production-bundle OK: demo build has the markers, production build has none, CSP names only the backend.");
+console.log("check-production-bundle OK: demo build has the markers, production build has none, CSP names only the backend, start code " + start + " bytes.");

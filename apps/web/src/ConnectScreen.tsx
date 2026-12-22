@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NOTICE_KINDS, receiptOf, type ConnectChannel, type ConnectFile, type ConnectMessage, type DeepLink, type NoticeKind } from "@b360/domain";
-import type { ConnectClient, ConnectStats, Notice, Prefs, ReportRow } from "./connectClient";
+import type { ConnectClient, ConnectStats, Notice, Prefs, ReportRow, Retention } from "./connectClient";
 import { fmt, type Messages } from "./i18n";
-import { claimDevice, pushState, tidy, turnOff, turnOn, type PushState } from "./push";
+import { claimDevice, keepsPush, pushState, setKeepsPush, tidy, turnOff, turnOn, type PushState } from "./push";
 import { Pill, Sub, useDraft } from "./ui";
 
 interface P { cn: ConnectClient; t: Messages; locale: string }
@@ -255,7 +255,7 @@ function Attachment({ cn, t, f }: Omit<P, "locale"> & { f: ConnectFile }) {
   });
   return (
     <div>
-      {url ? <img className="cn-img" src={url} alt={f.name} /> : <button type="button" className="link" disabled={busy} onClick={() => void open()}>{fmt(image ? t.cnImage : t.cnDownload, { name: f.name })} ({size(f.bytes)})</button>}
+      {f.gone ? <span className="note">{fmt(t.cnGone, { name: f.name })}</span> : url ? <img className="cn-img" src={url} alt={f.name} /> : <button type="button" className="link" disabled={busy} onClick={() => void open()}>{fmt(image ? t.cnImage : t.cnDownload, { name: f.name })} ({size(f.bytes)})</button>}
       {alert}
     </div>
   );
@@ -310,6 +310,7 @@ function PrefForm({ cn, t, start }: Omit<P, "locale"> & { start: Prefs }) {
 }
 function PushCard({ cn, t }: Omit<P, "locale">) {
   const [st, setSt] = useState<PushState | null>(null);
+  const [keep, setKeep] = useState(keepsPush);
   const { busy, act, alert } = useAct(t);
   useEffect(() => { void pushState().then(setSt, () => setSt("unsupported")); }, []);
   const text = { unsupported: t.cnPushUnsupported, native: t.cnPushNative, install: t.cnPushInstall, denied: t.cnPushDenied, off: t.cnPushOff, on: t.cnPushOn };
@@ -318,7 +319,7 @@ function PushCard({ cn, t }: Omit<P, "locale">) {
       <h2 id="h-push">{t.cnPush}</h2>
       {st && <p role="status">{text[st]}</p>}
       {st === "off" && <button type="button" disabled={busy} onClick={() => void act(async () => setSt(await turnOn(cn)))}>{t.cnTurnOn}</button>}
-      {st === "on" && <><p className="note">{t.cnPushShared}</p><button type="button" disabled={busy} onClick={() => void act(async () => setSt(await turnOff(cn)))}>{t.cnTurnOff}</button></>}
+      {st === "on" && <><label className="check"><input type="checkbox" checked={keep} onChange={(e) => { setKeep(e.target.checked); setKeepsPush(e.target.checked); }} /> {t.cnPushKeep}</label><p className="note">{keep ? t.cnPushKeepOn : t.cnPushShared}</p><button type="button" disabled={busy} onClick={() => void act(async () => setSt(await turnOff(cn)))}>{t.cnTurnOff}</button></>}
       {alert}
     </section>
   );
@@ -353,6 +354,39 @@ function Manage({ cn, t, locale }: P) {
           <dl className="sums">{Object.entries(stats.push).map(([k, v]) => [<dt key={k}>{(t as unknown as Record<string, string>)[`cnP_${k}`] ?? k}</dt>, <dd key={`${k}-v`}>{v}</dd>])}</dl>
         </section>
       )}
+      <Keep cn={cn} t={t} />
     </>
+  );
+}
+/** How long messages and files stay. Only a company administrator changes it. Nothing is deleted until a period is set. */
+function Keep({ cn, t }: Omit<P, "locale">) {
+  const [r, setR] = useState<Retention | null>(null);
+  const [form, setForm] = useState({ m: "", f: "", hold: false, sure: false });
+  const [ok, setOk] = useState(false);
+  const { busy, act, alert } = useAct(t);
+  const show = (x: Retention) => { setR(x); setForm({ m: x.messageDays === null ? "" : String(x.messageDays), f: x.fileDays === null ? "" : String(x.fileDays), hold: x.hold, sure: false }); };
+  const first = useRef(async () => { show(await cn.retention()); });
+  useEffect(() => { void first.current().catch(() => undefined); }, []);
+  if (!r) return null;
+  const num = (s: string) => (s.trim() === "" ? null : Number(s));
+  const valid = [form.m, form.f].every((s) => { const n = num(s); return n === null || (Number.isInteger(n) && n >= 30 && n <= 3650); });
+  const deletes = !form.hold && (form.m.trim() !== "" || form.f.trim() !== "");
+  const days = (n: number | null) => (n === null ? t.cnRetKeep : fmt(t.cnRetDays, { n: String(n) }));
+  const set = (p: Partial<typeof form>) => { setOk(false); setForm({ ...form, ...p }); };
+  return (
+    <section aria-labelledby="h-keep">
+      <h2 id="h-keep">{t.cnRetention}</h2>
+      <p>{r.hold ? t.cnRetHeld : r.messageDays === null && r.fileDays === null ? t.cnRetNone : fmt(t.cnRetNow, { m: days(r.messageDays), f: days(r.fileDays) })}</p>
+      {r.canChange && <form onSubmit={(e) => { e.preventDefault(); void act(async () => { await cn.saveRetention({ messageDays: num(form.m), fileDays: num(form.f), hold: form.hold }); show(await cn.retention()); setOk(true); }); }} noValidate>
+        <p className="note">{t.cnRetHelp}</p>
+        <label>{t.cnRetMsg}<input inputMode="numeric" value={form.m} onChange={(e) => set({ m: e.target.value })} /></label>
+        <label>{t.cnRetFile}<input inputMode="numeric" value={form.f} onChange={(e) => set({ f: e.target.value })} /></label>
+        <label className="check"><input type="checkbox" checked={form.hold} onChange={(e) => set({ hold: e.target.checked })} /> {t.cnRetHold}</label>
+        {deletes && <label className="check"><input type="checkbox" checked={form.sure} onChange={(e) => set({ sure: e.target.checked })} /> {t.cnRetSure}</label>}
+        <button type="submit" disabled={busy || !valid || (deletes && !form.sure)}>{t.cnRetSave}</button>
+        {ok && <p role="status">{t.cnRetSaved}</p>}
+      </form>}
+      {alert}
+    </section>
   );
 }

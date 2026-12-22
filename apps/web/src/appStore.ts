@@ -38,6 +38,23 @@ export interface ProdAdmin extends Bound<AdminBackend> {
   /** Book.draftExpense on a building of the user, then the normal save path. Used to post one share of a shared expense. */
   postShare(orgId: string, buildingId: string, share: { sharedId: string; amountMinor: number; month: string; description: string; serviceId: string }): Promise<void>;
 }
+export interface Declaration { id: string; unit: string; amountMinor: number; paidOn: string; method: "bank" | "cash" | "other"; reference: string | null; status: "pending" | "confirmed" | "rejected" | "withdrawn"; paymentId: string | null; note: string | null; at: string }
+export interface Invitation { id: string; role: string; unit: string | null; email: string; at: string; expiresAt: string; status: "open" | "used" | "revoked" | "expired" }
+/** Payment declarations and invitations of the open building. A declaration never changes the ledger. */
+export interface Residents {
+  /** Resident: own declarations. Management: those of the building. */
+  declarations(): Promise<Declaration[]>;
+  /** The key makes a repeated call harmless. */
+  declare(d: { unit: string; amountMinor: number; paidOn: string; method: Declaration["method"]; reference: string; key: string }): Promise<void>;
+  withdraw(id: string): Promise<void>;
+  /** Waits until the book is saved, then links the recorded payment. The server checks unit and amount again. */
+  confirm(id: string, paymentId: string): Promise<void>;
+  reject(id: string, note: string): Promise<void>;
+  invitations(): Promise<Invitation[]>;
+  /** The code is shown once. The server stores only its checksum and sends no email. */
+  invite(i: { role: string; unit: string | null; email: string; days: number }): Promise<{ id: string; code: string }>;
+  revoke(id: string): Promise<void>;
+}
 /** What the screens need from a store. The demo store and the production store both implement it. */
 export interface AppStore {
   readonly kind: StoreKind;
@@ -87,6 +104,13 @@ export interface AppStore {
   inbox(): Inbox | null;
   /** Production only: Building360 Connect for the active building. Null in the demo and on a server without it. */
   connect?(): ConnectClient | null;
+  /** Production only: payment declarations and invitations. Null in the demo and on a server without them. */
+  residents?(): Residents | null;
+  /**
+   * Production only: an invited person makes an account. The access itself is given at the end of the next sign-in with the second step.
+   * EXISTS: the email has an account already; the person signs in with it and gets the access then.
+   */
+  join?(code: string, email: string, password: string): Promise<"CREATED" | "EXISTS">;
   /** Production only: opens the building of a deep link. False when this person has no such building. */
   openBuilding?(orgId: string, buildingId: string): boolean;
   subscribe(fn: () => void): () => void;

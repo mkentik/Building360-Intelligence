@@ -7,7 +7,17 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// Set by packaging/set-flavor.cjs for the packages with a server. The demo has no notifications and no network permission.
+def withPush = project.findProperty('b360Push') == 'true'
+
 android {
+    sourceSets {
+        main.java.srcDirs += withPush ? 'src/push/java' : 'src/nopush/java'
+        if (withPush) {
+            main.res.srcDirs += 'src/push/res'
+            test.java.srcDirs += 'src/pushTest/java'
+        }
+    }
     namespace = "demo.building360.intelligence"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
@@ -36,6 +46,7 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
+    if (withPush) implementation 'com.google.firebase:firebase-messaging:26.0.3'
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

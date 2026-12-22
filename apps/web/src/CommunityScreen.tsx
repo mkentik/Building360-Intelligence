@@ -1,5 +1,5 @@
-import { useState } from "react";
-import type { Incident, Message } from "@b360/domain";
+import { useEffect, useState } from "react";
+import type { Incident } from "@b360/domain";
 import { fmt } from "./i18n";
 import { Empty, Feedback, Pill, Select, Sub, TextField, useDraft, useOnline, useRun, type Ctx } from "./ui";
 
@@ -33,9 +33,10 @@ function Messages({ c }: { c: Ctx }) {
   const m = c.mods.community;
   const chans = m.myChannels(c.userId);
   const [sel, setSel] = useState(chans[0]?.id ?? "");
-  // Reading marks messages as read (a write), so it runs when a channel is opened, never during a re-render.
-  const [msgs, setMsgs] = useState<Message[]>(() => (sel ? m.read(c.userId, sel) : []));
-  const openChannel = (id: string) => { setSel(id); setMsgs(m.read(c.userId, id)); };
+  const msgs = sel ? m.view(c.userId, sel) : [];
+  // Marking as read is a write. It runs after the messages are on the screen, never while React draws.
+  const count = msgs.length;
+  useEffect(() => { if (sel && count > 0) m.read(c.userId, sel); }, [m, c.userId, sel, count]);
   const [draft, setDraft] = useDraft(`${c.book.info().buildingId}-${sel}-${c.userId}`);
   const online = useOnline();
   const { run, error, ok } = useRun();
@@ -45,7 +46,7 @@ function Messages({ c }: { c: Ctx }) {
       <nav aria-label={c.t.channels} className="split-list">
         <ul className="plain">
           {chans.map((ch) => (
-            <li key={ch.id}><button type="button" aria-pressed={sel === ch.id} onClick={() => openChannel(ch.id)}>{ch.name}{ch.unread > 0 ? ` (${ch.unread})` : ""}</button></li>
+            <li key={ch.id}><button type="button" aria-pressed={sel === ch.id} onClick={() => setSel(ch.id)}>{ch.name}{ch.unread > 0 ? ` (${ch.unread})` : ""}</button></li>
           ))}
         </ul>
       </nav>
@@ -62,7 +63,7 @@ function Messages({ c }: { c: Ctx }) {
           ))}
         </ul>
         {c.can("message:send") && (
-          <form onSubmit={(e) => { e.preventDefault(); run(() => { m.send(c.userId, sel, draft); setDraft(""); setMsgs(m.read(c.userId, sel)); }); }}>
+          <form onSubmit={(e) => { e.preventDefault(); run(() => { m.send(c.userId, sel, draft); setDraft(""); }); }}>
             <label htmlFor="composer" className="label">{c.t.writeMessage}</label>
             <textarea id="composer" value={draft} onChange={(e) => setDraft(e.target.value)} rows={3} />
             {draft && <p className="note">{c.t.draftKept}</p>}

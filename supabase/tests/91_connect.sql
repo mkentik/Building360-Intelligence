@@ -131,6 +131,9 @@ do $$ declare o uuid := current_setting('t.c')::uuid; d uuid := current_setting(
   perform t.login(t.u(2));
   perform t.eq((select count(*)::int from storage.objects), 0, 'the file is invisible until the message is sent');
   perform t.login(t.u(3));
+  perform t.throws(format('select b360.connect_send(%L, gen_random_uuid(), ''x'', array[%L]::uuid[])', dm, a ->> 'id'), 'ATTACHMENT_PENDING', 'an unchecked file cannot be sent');
+  perform t.worker(); perform b360.connect_scan_result((a ->> 'id')::uuid, repeat('a', 64), null);
+  perform t.login(t.u(3));
   perform b360.connect_send(dm, gen_random_uuid(), 'File', array[(a ->> 'id')::uuid]);
   perform t.login(t.u(2));
   perform t.eq((select count(*)::int from storage.objects), 1, 'the receiver can read the file');

@@ -18,12 +18,21 @@ export interface AccessInfo {
 }
 export interface LoadedBook { version: number; sha256: string | null; snapshot: unknown; memberships: MembershipRow[] }
 export type ConnectFn = "people" | "open_direct" | "create" | "add" | "remove" | "list" | "history" | "sync" | "send" | "read" | "mute" | "block" | "report" | "reports_list" | "decide" | "search" | "attach"
-  | "notifications" | "notifications_read" | "prefs_get" | "prefs_set" | "device_add" | "device_remove" | "push_key" | "stats";
+  | "notifications" | "notifications_read" | "prefs_get" | "prefs_set" | "device_add" | "device_remove" | "push_key" | "stats" | "retention_get" | "retention_set";
+/** Payment declarations of residents and invitations. Calls b360.<fn>; the database checks every call. */
+export type ResidentFn = "declaration_add" | "declaration_mine" | "declaration_list" | "declaration_withdraw" | "declaration_decide" | "invitation_create" | "invitation_list" | "invitation_revoke" | "invitation_accept";
+export interface ResidentBackend {
+  rpc(token: string, fn: ResidentFn, args: Record<string, unknown>): Promise<unknown>;
+  /** Makes an account for an invited person. Answers CREATED or ACCOUNT_EXISTS; everything else is a BackendError. */
+  onboard(code: string, email: string, password: string): Promise<"CREATED" | "ACCOUNT_EXISTS">;
+}
 export interface ConnectBackend {
   /** Calls b360.connect_<fn>. The database checks the person, the second step and the membership in every call. */
   rpc(token: string, fn: ConnectFn, args: Record<string, unknown>): Promise<unknown>;
   upload(token: string, path: string, file: Blob, mime: string): Promise<void>;
   download(token: string, path: string): Promise<Blob>;
+  /** Asks the server to check a stored file now. Answers "clean", "rejected" or "pending". */
+  scan(id: string): Promise<string | null>;
   /** Address of the Realtime socket. It carries only "look again" hints, never text. */
   socketUrl: string;
 }
@@ -60,6 +69,8 @@ export interface Backend {
   postMessage(token: string, org: string, building: string, unit: string | null, body: string, emergency?: boolean): Promise<void>;
   /** Building360 Connect. Absent on a server without migration 10. */
   connect?: ConnectBackend;
+  /** Absent on a server without migration 12. */
+  residents?: ResidentBackend;
   myStatements(token: string, org: string, building: string): Promise<StatementRow[]>;
   publishStatement(token: string, org: string, building: string, unit: string, period: string, payload: Record<string, unknown>): Promise<void>;
   signInPassword(email: string, password: string): Promise<AuthResult>;

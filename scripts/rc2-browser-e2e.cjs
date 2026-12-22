@@ -143,6 +143,7 @@ async function layoutProbe(page) {
   check('scenario-preview-exemption-shown', /Exemptions/.test(pv) && /U3/.test(pv), '');
   // Rotation: refusal, approved skip, next candidate appointed.
   await nav().getByRole('button', { name: 'Manager rotation' }).click();
+  await page.getByText(/Skipped \(approved\)/).first().waitFor({ timeout: 5000 }).catch(() => undefined); // a screen file loads when it is first opened
   const rot = await page.locator('main').innerText();
   check('rotation-skip-and-next', /Skipped \(approved\)/.test(rot) && /Appointed, handover open/.test(rot), '');
   const signBefore = await page.getByRole('button', { name: 'Sign', exact: true }).count();

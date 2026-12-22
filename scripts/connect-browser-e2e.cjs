@@ -70,7 +70,7 @@ const bubble = (p, text) => p.locator('.cn-thread .msg', { hasText: text });
     });
     await check('the unread counter shows, and the sender sees Delivered, then Read', async () => {
       await b.page.locator('.split-list button', { hasText: `Hello ${run}` }).locator('.cn-count').waitFor(T);
-      await bubble(a.page, `Hello ${run}`).getByText('Delivered').waitFor(T);
+      await bubble(a.page, `Hello ${run}`).getByText('Delivered').waitFor({ timeout: 25000 }); // at once, or after the 15 s check when the live hint got lost
       await b.page.locator('.split-list button', { hasText: `Hello ${run}` }).click();
       await bubble(a.page, `Hello ${run}`).getByText('Read', { exact: true }).waitFor(T);
       await b.page.locator('.split-list button', { hasText: `Hello ${run}` }).locator('.cn-count').waitFor({ state: 'detached', timeout: 15000 });
@@ -100,7 +100,7 @@ const bubble = (p, text) => p.locator('.cn-thread .msg', { hasText: text });
       await bubble(a.page, `Closed app ${run}`).waitFor(T);
     });
     await check('a PDF goes to the other account and opens with the same content', async () => {
-      const body = Buffer.from(`%PDF-1.4 synthetic ${run}`);
+      const body = Buffer.from(['%PDF-1.4', `% ${run}`, '1 0 obj', '<< /Type /Catalog /Pages 2 0 R >>', 'endobj', '2 0 obj', '<< /Type /Pages /Kids [] /Count 0 >>', 'endobj', 'trailer << /Root 1 0 R >>', 'startxref', '0', '%%EOF', ''].join('\n'));
       await a.page.locator('input[type=file]').setInputFiles({ name: `plan-${run}.pdf`, mimeType: 'application/pdf', buffer: body });
       await a.page.getByText(`plan-${run}.pdf (`).waitFor(T);
       await send(a.page, `With a file ${run}`);
@@ -109,7 +109,51 @@ const bubble = (p, text) => p.locator('.cn-thread .msg', { hasText: text });
       const [d] = await Promise.all([b.page.waitForEvent('download', T), b.page.getByRole('button', { name: new RegExp(`Open plan-${run}.pdf`) }).click()]);
       if (!readFileSync(await d.path()).equals(body)) throw new Error('other content');
     });
+    await check('a photo loses its hidden data (place, camera) before it leaves the device; a harmful PDF does not leave it', async () => {
+      const seg = (m, b) => Buffer.concat([Buffer.from([0xff, m, (b.length + 2) >> 8, (b.length + 2) & 255]), b]);
+      const pic = Buffer.from(await a.page.evaluate(async () => { const c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d'); g.fillStyle = '#28a'; g.fillRect(0, 0, 8, 8); const x = await new Promise((r) => c.toBlob(r, 'image/jpeg')); return [...new Uint8Array(await x.arrayBuffer())]; }));
+      const photo = Buffer.concat([pic.subarray(0, 2), seg(0xe1, Buffer.from('Exif\0\0MM\0*synthetic GPS 37.97 23.72', 'latin1')), pic.subarray(2), Buffer.from('ftypmp42 video of a motion photo')]);
+      // The browser does not show the body of a file upload to the test, so the page itself keeps a copy of what it sends.
+      await a.page.evaluate(() => { const real = window.fetch; window.b360sent = []; window.fetch = async (u, o) => { if (String(u).includes('/storage/v1/object/') && o && o.method === 'POST') window.b360sent.push([...new Uint8Array(await new Response(o.body).arrayBuffer())]); return real(u, o); }; });
+      const sent = async () => (await a.page.evaluate(() => window.b360sent.splice(0))).map((x) => Buffer.from(x));
+      await a.page.locator('input[type=file]').setInputFiles({ name: `photo-${run}.jpg`, mimeType: 'image/jpeg', buffer: photo });
+      await a.page.getByText(`photo-${run}.jpg (`).waitFor(T);
+      const up = await sent();
+      if (up.length !== 1 || up[0][0] !== 0xff || up[0][1] !== 0xd8) throw new Error(`the test saw ${up.length} uploads, or not a JPEG`);
+      if (/GPS|ftypmp42/.test(up[0].toString('latin1'))) throw new Error('hidden data was uploaded');
+      await a.page.locator('input[type=file]').setInputFiles({ name: 'harmful.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog /OpenAction << /S /JavaScript /JS (x) >> >>\nendobj\nstartxref\n0\n%%EOF\n') });
+      await a.page.getByText(/The safety check refused this file/).waitFor(T);
+      if ((await sent()).length) throw new Error('the harmful file was uploaded');
+      await send(a.page, `With a photo ${run}`);
+      await b.page.getByRole('button', { name: new RegExp(`photo-${run}.jpg`) }).click();
+      await b.page.locator('.cn-img').first().waitFor(T);
+      if (!(await b.page.locator('.cn-img').first().evaluate((i) => i.decode().then(() => i.naturalWidth === 8)))) throw new Error('the picture does not open');
+    });
+    await check('a resident declares a payment; the management gets a notification and refuses it with a reason; the resident reads the reason', async () => {
+      const cents = String(Date.now() % 90 + 10), amount = `${Date.now() % 700 + 100},${cents}`;
+      await b.page.locator('.subnav').first().getByRole('button', { name: /^Units/ }).click();
+      const f = b.page.getByRole('region', { name: 'Declare a payment' });
+      await f.getByLabel('Amount (EUR)').fill(amount); await f.getByLabel(/^Transfer reference/).fill(`synthetic ${run}`);
+      await f.getByRole('button', { name: 'Send declaration' }).click();
+      await f.getByText('The declaration was sent.').waitFor(T);
+      await b.page.screenshot({ path: join(SHOTS, 'declare-payment-phone-390.png'), fullPage: true });
+      const row = a.page.locator('li.msg', { hasText: `synthetic ${run}` });
+      for (let i = 0; i < 5 && !(await row.count()); i += 1) { // the newest approval is on top; until it arrives an older one can be there
+        await a.page.locator('.nav button', { hasText: 'Messages' }).click();
+        await a.page.locator('.subnav').first().getByRole('button', { name: /^Notifications/ }).click();
+        await a.page.getByRole('button', { name: /^Open: Something waits for your approval/ }).first().click();
+        await row.waitFor({ timeout: 4000 }).catch(() => undefined);
+      }
+      await row.getByLabel('Reason for the refusal').fill(`Not found ${run}`);
+      await a.page.screenshot({ path: join(SHOTS, 'residents-desktop.png'), mask: [a.page.locator('.account'), a.page.getByRole('region', { name: 'Invitations' }).locator('ul')], maskColor: '#ffffff' });
+      await row.getByRole('button', { name: 'Refuse' }).click();
+      await f.getByText(`Not found ${run}`).waitFor(T); // no reload on the other device
+      await a.page.locator('.nav button', { hasText: 'Messages' }).click();
+      await a.page.locator('.subnav').first().getByRole('button', { name: /^Conversations/ }).click();
+      await a.page.locator('.split-list button', { hasText: `With a photo ${run}` }).click();
+    });
     await check('search finds the message; mute and unmute work', async () => {
+      await b.page.locator('.subnav').first().getByRole('button', { name: /^Conversations/ }).click();
       await b.page.getByRole('searchbox').fill(`file ${run}`); await b.page.getByRole('button', { name: 'Search', exact: true }).click();
       await b.page.getByText('1 results').waitFor(T);
       await b.page.getByRole('button', { name: 'Close', exact: true }).click();
@@ -180,5 +224,18 @@ async function pushTests(a, b, run) {
     await new Promise((x) => setTimeout(x, 4000));
     Object.assign(b, await device({ width: 390, height: 844 }, b.dir));
     await until(async () => (await shown(b.ctx)).length > 0, 90000);
+  });
+  await check('push: signing out turns it off on this device; a later message shows nothing', async () => {
+    b.page = b.ctx.pages()[0] || await b.ctx.newPage(); b.page.setDefaultTimeout(15000); b.page.problems = [];
+    await signIn(b.page, 'owner1', link({ kind: 'message', thread: '' }));
+    const sub = () => b.page.evaluate(async () => Boolean(await (await navigator.serviceWorker.ready).pushManager.getSubscription()));
+    if (!(await sub())) throw new Error('no subscription before the sign-out');
+    await b.page.getByRole('button', { name: 'Sign out' }).click();
+    await until(async () => !(await sub()), 15000);
+    await until(async () => (await shown(b.ctx)).length === 0, 15000);
+    await send(a.page, `After the sign-out ${run}`);
+    await new Promise((x) => setTimeout(x, 12000));
+    const n = await shown(b.ctx);
+    if (n.length) throw new Error(`${n.length} notifications after the sign-out`);
   });
 }

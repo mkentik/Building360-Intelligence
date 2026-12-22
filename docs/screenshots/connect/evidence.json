@@ -1,0 +1,55 @@
+{
+ "at": "2026-12-22T11:03:23.272Z",
+ "browser": "Chromium (Playwright), two profiles, no physical phones",
+ "server": "staging",
+ "results": [
+  {
+   "ok": true,
+   "name": "two accounts sign in on two devices; a link from a notification opens the right building"
+  },
+  {
+   "ok": true,
+   "name": "the manager opens a private conversation from the list of people"
+  },
+  {
+   "ok": true,
+   "name": "a message arrives on the other device without a reload"
+  },
+  {
+   "ok": true,
+   "name": "the unread counter shows, and the sender sees Delivered, then Read"
+  },
+  {
+   "ok": true,
+   "name": "offline: two messages wait on the device and arrive once, in order, when the network is back"
+  },
+  {
+   "ok": true,
+   "name": "offline, app closed, app opened again: the message is still sent"
+  },
+  {
+   "ok": true,
+   "name": "a PDF goes to the other account and opens with the same content"
+  },
+  {
+   "ok": true,
+   "name": "a photo loses its hidden data (place, camera) before it leaves the device; a harmful PDF does not leave it"
+  },
+  {
+   "ok": true,
+   "name": "a resident declares a payment; the management gets a notification and refuses it with a reason; the resident reads the reason"
+  },
+  {
+   "ok": true,
+   "name": "search finds the message; mute and unmute work"
+  },
+  {
+   "ok": true,
+   "name": "phone 320: no sideways scrolling in all four screens; Greek and the dark theme work"
+  },
+  {
+   "ok": true,
+   "name": "no console errors and no CSP violations"
+  }
+ ]
+}

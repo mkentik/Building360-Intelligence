@@ -4,33 +4,12 @@ import { LOCALES, detectLocale, fmt, intlLocale, messages, type Locale } from ".
 import type { AppStore } from "./appStore";
 import { WorkspacePicker, defaultStore, resetDemo, workspaceKey } from "@demo-ui";
 import { SignIn } from "./SignIn";
-import { SetupGuide } from "./SetupGuide";
-import { SetupScreen } from "./SetupScreen";
-import { Bills } from "./BillsScreens";
+import { SetupGuide, SetupScreen, Bills, More, FundsScreen, TreasuryScreen, RotationScreen, CommunityScreen, GovernanceScreen, MaintenanceScreen, ProcurementScreen, ReportsScreen, EnergyScreen, DocumentsScreen, InsightsScreen, AdminScreen, PlatformScreen, AdminOnlyApp, ProdCompanyScreen, ProdPlatformScreen, PortfolioScreen, StructureScreen, Connect, MessagesScreen, ResidentApp, ResidentsScreen, Wait } from "./screens";
 import { Home } from "./HomeScreen";
-import { More } from "./MoreScreens";
-import { FundsScreen } from "./FundsScreen";
-import { TreasuryScreen } from "./TreasuryScreen";
-import { RotationScreen } from "./RotationScreen";
-import { CommunityScreen } from "./CommunityScreen";
-import { GovernanceScreen } from "./GovernanceScreen";
-import { MaintenanceScreen } from "./MaintenanceScreen";
-import { ProcurementScreen } from "./ProcurementScreen";
-import { ReportsScreen } from "./ReportsScreen";
-import { EnergyScreen } from "./EnergyScreen";
-import { DocumentsScreen } from "./DocumentsScreen";
-import { InsightsScreen } from "./InsightsScreen";
-import { AdminScreen } from "./AdminScreen";
-import { PlatformScreen } from "./PlatformScreen";
-import { AdminOnlyApp, ProdCompanyScreen, ProdPlatformScreen } from "./ProdAdminScreen";
-import { PortfolioScreen } from "./PortfolioScreen";
-import { StructureScreen } from "./StructureScreen";
-import { Connect } from "./ConnectScreen";
-import { MessagesScreen, ResidentApp } from "./MessagesScreen";
 import { clearLink, openLink, useLink } from "./deeplink";
 import { ScreenBoundary, useNarrow, useOnline, type Ctx } from "./ui";
 
-type Tab = "home" | "bills" | "treasury" | "setup" | "funds" | "community" | "governance" | "rotation" | "maintenance" | "procurement" | "reports" | "energy" | "documents" | "insights" | "portfolio" | "admin" | "platform" | "messages" | "structure" | "more";
+type Tab = "home" | "bills" | "treasury" | "setup" | "funds" | "community" | "governance" | "rotation" | "maintenance" | "procurement" | "reports" | "energy" | "documents" | "insights" | "portfolio" | "admin" | "platform" | "messages" | "residents" | "structure" | "more";
 type Theme = "system" | "light" | "dark";
 type Mode = "simple" | "pro";
 /** Five groups: the bottom bar of a phone, and the headings of the side menu on wider screens. */
@@ -38,7 +17,7 @@ const GROUPS = [
   { id: "home", label: "tabHome", tabs: ["home"] },
   { id: "finance", label: "navFinance", tabs: ["bills", "treasury", "funds", "reports"] },
   { id: "property", label: "navProperty", tabs: ["structure", "setup", "maintenance", "procurement", "energy", "documents"] },
-  { id: "tasks", label: "navTasks", tabs: ["community", "governance", "rotation", "messages"] },
+  { id: "tasks", label: "navTasks", tabs: ["community", "governance", "rotation", "messages", "residents"] },
   { id: "more", label: "navMore", tabs: ["portfolio", "admin", "platform", "insights", "more"] },
 ] as const satisfies readonly { id: string; label: string; tabs: readonly Tab[] }[];
 const SIMPLE: Tab[] = ["home", "bills", "community", "messages", "documents", "maintenance", "more"];
@@ -49,6 +28,12 @@ const pref = <T extends string>(k: string, allowed: readonly T[], d: T): T => {
 };
 const keep = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* blocked */ } };
 const FACILITY_MODULES: ModuleKey[] = ["elevator", "heating", "pool", "garden", "parking", "energy", "ev"];
+
+/** A signed-in person without a role in the open building is signed out, after the draw. */
+function Leave({ store }: { store: AppStore }) {
+  useEffect(() => { store.signOut(); }, [store]);
+  return null;
+}
 
 export function App({ initialLocale, store: given }: { initialLocale?: Locale; store?: AppStore }) {
   const store = useMemo(() => given ?? defaultStore(), [given]);
@@ -90,6 +75,10 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
   const cready = cnow?.state === "ready";
   useEffect(() => { if (target) { store.openBuilding?.(target.org, target.building); clearLink(); } }, [store, target]);
   useEffect(() => { if (cready && n !== undefined && cnow?.notices.some((x) => x.id === n && !x.read)) void cnow.readNotice(n).catch(() => undefined); }, [cready, cnow, n]);
+  // "Approval needed" also comes for a declared payment. Its details are in the list of notifications, which loads after the sign-in.
+  const about = n === undefined ? undefined : cnow?.notices.find((x) => x.id === n);
+  const [routed, setRouted] = useState<number | null>(null);
+  if (about && about.id !== routed) { setRouted(about.id); if (about.kind === "approval" && typeof about.ref["declaration"] === "string") setTab("residents"); }
   if (store.status() !== "ready") {
     return (
       <div className="shell" lang={locale} data-theme={theme}>
@@ -103,7 +92,7 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
               <button type="button" onClick={() => void store.retry()}>{t.prodRetry}</button>
             </section>
           )}
-          {cnow && <Connect cn={cnow} t={t} locale={locale} manage={false} link={null} extra={null} onGo={() => undefined} />}
+          {cnow && <ScreenBoundary t={t} resetKey="offline"><Wait text={t.loading}><Connect cn={cnow} t={t} locale={locale} manage={false} link={null} extra={null} onGo={() => undefined} /></Wait></ScreenBoundary>}
         </main>
       </div>
     );
@@ -128,21 +117,23 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
   }
   const setup = store.needsSetup();
   if (setup && store.books().length === 0) {
-    return (<div className="shell" lang={locale} data-theme={theme}><div className="demo-banner" role="status">{banner}</div><SetupScreen store={store} t={t} name={setup.name} {...(setup.key ? { draftKey: setup.key } : {})} /></div>);
+    return (<div className="shell" lang={locale} data-theme={theme}><div className="demo-banner" role="status">{banner}</div><ScreenBoundary t={t} resetKey="setup"><Wait text={t.loading}><SetupScreen store={store} t={t} name={setup.name} {...(setup.key ? { draftKey: setup.key } : {})} /></Wait></ScreenBoundary></div>);
   }
   const inbox = store.inbox();
+  const rs = store.residents?.() ?? null;
+  const stamp = cnow?.notices[0]?.id ?? 0;
   if (store.books().length === 0 && inbox && inbox.mode === "resident") {
-    return (<div className="shell" lang={locale} data-theme={theme}><div className="demo-banner" role="status">{banner}</div><ResidentApp inbox={inbox} t={t} locale={locale} il={intlLocale[locale]} onSignOut={() => store.signOut()} cn={cnow} link={target} onPlace={(o, b) => { store.openBuilding?.(o, b); }} /></div>);
+    return (<div className="shell" lang={locale} data-theme={theme}><div className="demo-banner" role="status">{banner}</div><ScreenBoundary t={t} resetKey="resident"><Wait text={t.loading}><ResidentApp rs={rs} stamp={stamp} inbox={inbox} t={t} locale={locale} il={intlLocale[locale]} onSignOut={() => store.signOut()} cn={cnow} link={target} onPlace={(o, b) => { store.openBuilding?.(o, b); }} /></Wait></ScreenBoundary></div>);
   }
   const adm = store.adminApi?.() ?? null;
   if (store.books().length === 0 && adm && (adm.isOperator || adm.orgs.length > 0)) {
-    return <AdminOnlyApp api={adm} store={store} t={t} il={intlLocale[locale]} userId={sess.userId} banner={banner} locale={locale} />;
+    return <ScreenBoundary t={t} resetKey="admin"><Wait text={t.loading}><AdminOnlyApp api={adm} store={store} t={t} il={intlLocale[locale]} userId={sess.userId} banner={banner} locale={locale} /></Wait></ScreenBoundary>;
   }
   if (store.books().length === 0) {
     return (<div className="shell" lang={locale} data-theme={theme}><div className="demo-banner" role="status">{banner}</div><main id="main" className="main" tabIndex={-1}><p role="alert">{t.prodNoAccess}</p><button type="button" onClick={() => { setTools(false); store.signOut(); }}>{t.signOut}</button></main></div>);
   }
   const persona = personas.find((p) => p.id === sess.userId);
-  if (!persona) { store.signOut(); return null; }
+  if (!persona) return <Leave store={store} />;
   const book = store.book();
   const mods = store.mods();
   const can = (a: Action) => book.can(persona.id, a, persona.unit);
@@ -170,6 +161,7 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
     { id: "admin", label: t.tabAdmin, show: store.kind === "production" ? (adm?.orgs.length ?? 0) > 0 : store.portfolio() !== null && (can("org:portfolio") || can("expense:draft")) },
     { id: "platform", label: t.tabPlatform, show: store.kind === "production" ? adm?.isOperator === true : store.platform?.()?.state.operators.includes(persona.id) === true },
     { id: "messages", label: (cnow?.unread() ?? 0) > 0 ? `${t.tabMessages} (${cnow?.unread()})` : t.tabMessages, show: inbox !== null && inbox.mode === "management" },
+    { id: "residents", label: t.tabResidents, show: rs !== null && can("ledger:read") },
     { id: "setup", label: t.tabSetup, show: can("building:configure") },
     { id: "structure", label: t.tabStructure, show: can("structure:manage") || can("summary:read") },
     { id: "more", label: t.tabMore, show: true },
@@ -235,7 +227,7 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
           </nav>
         )}
         {pending ? <p role="status">{t.loading}</p> : (
-          <ScreenBoundary t={t} resetKey={`${ws}-${store.buildingIndex()}-${persona.id}-${current}`}>
+          <ScreenBoundary t={t} resetKey={`${ws}-${store.buildingIndex()}-${persona.id}-${current}`}><Wait text={t.loading}>
             {current === "home" && (<>
               <Home c={c} />
               {can("building:configure") && hidden.length > 0 && <p className="note">{fmt(t.hiddenModules, { list: hidden.join(", ") })}</p>}
@@ -256,10 +248,11 @@ export function App({ initialLocale, store: given }: { initialLocale?: Locale; s
             {current === "admin" && (store.kind === "production" && adm ? <ProdCompanyScreen api={adm} store={store} t={t} il={intlLocale[locale]} userId={persona.id} /> : <AdminScreen c={c} />)}
             {current === "platform" && (store.kind === "production" && adm ? <ProdPlatformScreen api={adm} store={store} t={t} il={intlLocale[locale]} userId={persona.id} /> : <PlatformScreen c={c} />)}
             {current === "messages" && inbox && <MessagesScreen key={persona.id} c={c} inbox={inbox} link={target} onGo={(x) => openLink(`#go?${new URLSearchParams({ kind: x.kind, org: x.orgId, building: x.buildingId, n: String(x.id) }).toString()}`)} />}
+            {current === "residents" && rs && <ResidentsScreen key={`${ws}-${persona.id}-${store.buildingIndex()}`} c={c} rs={rs} stamp={stamp} />}
             {current === "setup" && <SetupGuide key={`${ws}-${persona.id}-${store.buildingIndex()}`} c={c} />}
             {current === "structure" && <StructureScreen key={`${ws}-${persona.id}`} c={c} />}
             {current === "more" && <More key={`${ws}-${persona.id}`} c={c} onReset={store.kind === "demo" ? () => resetDemo(store) : undefined} />}
-          </ScreenBoundary>
+          </Wait></ScreenBoundary>
         )}
       </main>
     </div>

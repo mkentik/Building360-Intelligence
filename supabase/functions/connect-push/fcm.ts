@@ -25,7 +25,9 @@ export async function sendFcm(device: string, p: { title: string; body: string; 
   const a = JSON.parse(raw as string) as Account;
   const r = await fetch(`https://fcm.googleapis.com/v1/projects/${a.project_id}/messages:send`, {
     method: "POST", signal: AbortSignal.timeout(10000), headers: { Authorization: `Bearer ${await access(a)}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ message: { token: device, notification: { title: p.title, body: p.body }, data: { url: p.url, ack: p.ack }, android: { priority: p.urgent ? "HIGH" : "NORMAL", ttl: "86400s", notification: { tag: p.tag, visibility: "PRIVATE" } } } }),
+    // Data only: the app builds the notification itself, also when it is closed. The app decides what the lock screen shows.
+    // High priority, because Android delays normal data messages while the phone sleeps.
+    body: JSON.stringify({ message: { token: device, data: { title: p.title, body: p.body, tag: p.tag, url: p.url, ack: p.ack, urgent: p.urgent ? "1" : "0" }, android: { priority: "HIGH", ttl: "86400s" } } }),
   });
   await r.body?.cancel();
   return r.status;

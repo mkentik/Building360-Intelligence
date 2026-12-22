@@ -26,5 +26,23 @@ if (F.slug !== 'demo') {
   edit('mobile/ios/App/App/Info.plist', name);
   edit('desktop/package.json', (s) => id(s).replace('Building360 Intelligence RC3 Demo', F.desktopName).replace('Building360-RC3-demo-', `Building360-RC3-${F.slug}-`));
 }
+if (F.net) {
+  // Notifications (Firebase Cloud Messaging). Without the owner's google-services.json the code is there but reports "not configured".
+  const PUSH = `
+        <service android:name=".PushService" android:exported="false">
+            <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
+        </service>
+        <!-- No address at Google before the person turns notifications on. No analytics. -->
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <meta-data android:name="firebase_analytics_collection_deactivated" android:value="true" />
+    </application>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />`;
+  edit('mobile/android/app/src/main/AndroidManifest.xml', (s) => (s.includes('.PushService') ? s : s.replace(/\n {4}<\/application>/, PUSH)));
+  edit('mobile/android/gradle.properties', (s) => `${s.trimEnd()}\nb360Push=true\n`);
+  const server = process.env.VITE_SUPABASE_URL || '';
+  if (server && !/^https:\/\/[a-z0-9.-]+$/.test(server)) { console.error('VITE_SUPABASE_URL must be an https address without a path'); process.exit(1); }
+  if (server) edit('mobile/android/app/src/push/res/values/push.xml', (s) => s.replace(/(name="b360_server"[^>]*>)[^<]*/, `$1${server}`));
+  if (process.env.GOOGLE_SERVICES_JSON) fs.writeFileSync(path.join(__dirname, 'mobile/android/app/google-services.json'), process.env.GOOGLE_SERVICES_JSON);
+}
 if (F.net) edit('mobile/android/app/src/main/AndroidManifest.xml', (s) => (s.includes('android.permission.INTERNET') ? s : s.replace(/<application/, '<uses-permission android:name="android.permission.INTERNET" />\n\n    <application')));
 console.log('flavor', flavor, F.id);

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { parseLink, type DeepLink } from "@b360/domain";
+import { nativePush } from "./push";
 
 /** The link of a tapped notification waits here until the person has signed in and used it. */
 let current: DeepLink | null = null;
@@ -15,6 +16,11 @@ const fromAddress = () => {
 export function listenForLinks(): void {
   fromAddress();
   window.addEventListener("hashchange", fromAddress);
+  const n = nativePush(); // Android package: a tap gives the link to the plugin
+  if (n) {
+    const take = () => { void n.takeLink().then((x) => { if (x.url) openLink(x.url.replace(/^\.\//, "")); }).catch(() => undefined); };
+    n.addListener("link", take); take();
+  }
   navigator.serviceWorker?.addEventListener("message", (e: MessageEvent) => { const go = (e.data as { b360go?: unknown } | null)?.b360go; if (typeof go === "string") openLink(go); });
 }
 export const useLink = (): DeepLink | null => useSyncExternalStore((f) => { listeners.add(f); return () => listeners.delete(f); }, () => current);

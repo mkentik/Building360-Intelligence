@@ -9,6 +9,7 @@ import { base32Decode, totp } from "@b360/domain";
 import type { AuthResult, ConnectBackend } from "./backend";
 import { ConnectClient } from "./connectClient";
 import { createSupabaseBackend } from "./supabaseBackend";
+import { PDF } from "./testkit-files";
 
 const env = process.env;
 const on = Boolean(env["B360_LIVE_URL"] && env["B360_LIVE_ANON"] && env["B360_LIVE_USERS"] && env["B360_LIVE_ORG"] && existsSync(env["B360_LIVE_STATE"] ?? "-"));
@@ -93,7 +94,7 @@ describe.skipIf(!on)("staging: Building360 Connect between real accounts", () =>
 
   it("stores a file privately: a member opens it, another resident cannot, and changed bytes are refused by the client", async () => {
     const ch = await cl("manager").direct(id("owner1"));
-    const bytes = new TextEncoder().encode(`%PDF-1.4 synthetic ${crypto.randomUUID()}`);
+    const bytes = new TextEncoder().encode(new TextDecoder().decode(PDF).replace("\n", `\n% ${crypto.randomUUID()}\n`));
     const f = await cl("manager").attach(ch, new File([bytes], "synthetic.pdf", { type: "application/pdf" }));
     expect(f.sha256).toBe(createHash("sha256").update(bytes).digest("hex"));
     cl("manager").send(ch, "with a file", [f]);

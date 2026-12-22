@@ -71,14 +71,21 @@ export class Community extends Module<CommState> {
     this.done(userId, "message.send", m.id);
     return clone(m);
   }
-  read(userId: string, channelId: string) {
+  /** The messages that this person may see. Changes nothing, so a screen may call it while it draws. */
+  view(userId: string, channelId: string): Message[] {
     this.member(userId, channelId);
     const blocked = new Set(this.st.blocks[userId] ?? []);
     const list = this.st.messages.filter((m) => m.channelId === channelId && !blocked.has(m.from));
-    for (const m of list) if (!m.readBy.includes(userId)) m.readBy.push(userId);
-    this.book.touch();
     const staff = this.isStaff(userId);
     return list.map((m) => (m.hidden && !staff ? { ...clone(m), body: "[hidden by moderator]", attachments: [] } : clone(m)));
+  }
+  /** Marks the messages as read and returns them. Writes only when something was unread. */
+  read(userId: string, channelId: string): Message[] {
+    const seen = new Set(this.view(userId, channelId).map((m) => m.id));
+    let changed = false;
+    for (const m of this.st.messages) if (seen.has(m.id) && !m.readBy.includes(userId)) { m.readBy.push(userId); changed = true; }
+    if (changed) this.book.touch();
+    return this.view(userId, channelId);
   }
   mute(userId: string, channelId: string, on: boolean) {
     this.member(userId, channelId);

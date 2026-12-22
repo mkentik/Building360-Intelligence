@@ -53,8 +53,8 @@ export async function encrypt(p256dh: string, auth: string, text: string): Promi
 
 export interface Job { id: string; ack: string; platform: "webpush" | "fcm"; endpoint: string; p256dh: string; auth: string; kind: string; notification: number; ref: Record<string, unknown>; orgId: string; buildingId: string; lang: "el" | "en"; preview: string | null }
 const TEXT: Record<"el" | "en", Record<string, string>> = {
-  en: { message: "New message", expense: "New expense statement", payment: "Payment recorded", approval: "Approval needed", meeting: "Meeting notice", vote: "Voting is open", maintenance: "Maintenance update", emergency: "Emergency notice" },
-  el: { message: "Νέο μήνυμα", expense: "Νέα κατάσταση δαπανών", payment: "Καταχωρίστηκε πληρωμή", approval: "Εκκρεμεί έγκριση", meeting: "Ειδοποίηση συνέλευσης", vote: "Ανοιχτή ψηφοφορία", maintenance: "Ενημέρωση συντήρησης", emergency: "Έκτακτη ειδοποίηση" },
+  en: { message: "New message", expense: "New expense statement", payment: "Payment update", approval: "Approval needed", meeting: "Meeting notice", vote: "Voting is open", maintenance: "Maintenance update", emergency: "Emergency notice" },
+  el: { message: "Νέο μήνυμα", expense: "Νέα κατάσταση δαπανών", payment: "Ενημέρωση για πληρωμή", approval: "Εκκρεμεί έγκριση", meeting: "Ειδοποίηση συνέλευσης", vote: "Ανοιχτή ψηφοφορία", maintenance: "Ενημέρωση συντήρησης", emergency: "Έκτακτη ειδοποίηση" },
 };
 const OPEN = { en: "Open the app to read it.", el: "Ανοίξτε την εφαρμογή για ανάγνωση." };
 /** What the phone shows. No sender, building, amount or text, unless the receiver turned previews on. The link has ids only. */

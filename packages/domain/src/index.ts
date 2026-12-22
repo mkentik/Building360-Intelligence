@@ -15,6 +15,8 @@ export * from "./rotation";
 export * from "./community";
 export * from "./governance";
 export * from "./documents";
+export * from "./inspect";
+export * from "./strip";
 export * from "./maintenance";
 export * from "./procurement";
 export * from "./treasury";

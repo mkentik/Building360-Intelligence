@@ -1,4 +1,4 @@
-import { Outbox, backoffMs, canRetryLater, mergeMessages, scanUpload, type ConnectChannel, type ConnectFile, type ConnectMessage, type NoticeKind, type Queued } from "@b360/domain";
+import { Outbox, backoffMs, canRetryLater, inspectFile, mergeMessages, stripPrivate, type ConnectChannel, type ConnectFile, type ConnectMessage, type NoticeKind, type Queued } from "@b360/domain";
 import { BackendError, type ConnectBackend, type ConnectFn } from "./backend";
 import { Realtime, type SocketLike } from "./realtime";
 
@@ -6,6 +6,7 @@ export interface Person { userId: string; name: string | null; roles: string[]; 
 export interface Notice { id: number; kind: NoticeKind; orgId: string; buildingId: string; ref: Record<string, unknown>; at: string; read: boolean }
 export interface Prefs { off: string[]; quietFrom: string | null; quietTo: string | null; tz: string; preview: boolean; visible: boolean; name: string | null; lang: "el" | "en" }
 export interface ReportRow { id: number; message: number; body: string; author: string; reason: string; status: "open" | "upheld" | "dismissed"; at: string }
+export interface Retention { messageDays: number | null; fileDays: number | null; hold: boolean; canChange: boolean }
 export interface ConnectStats { push: Record<string, number>; failures: { code: number | null; kind: string; count: number }[]; messagesToday: number; messagesLimit: number; pushesToday: number; pushesLimit: number; storageBytes: number; storageLimit: number }
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 export interface ConnectDeps {
@@ -20,6 +21,8 @@ export interface ConnectDeps {
   uuid?: () => string;
 }
 export const MAX_FILE = 5 * 1024 * 1024;
+/** Before hidden data is removed. Phones append previews and short videos to a photo. */
+const MAX_RAW = 25 * 1024 * 1024;
 const FILE_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 const code = (e: unknown) => (e instanceof BackendError ? e.code : "UNAVAILABLE");
@@ -42,6 +45,8 @@ export class ConnectClient {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private running: Promise<void> | null = null;
   private rerun = false;
+  private ticks = 0;
+  private lively = 0;
   private closed = false;
   constructor(private readonly d: ConnectDeps) {
     const key = `b360-draft-connect-${d.userId}-${d.orgId}-${d.buildingId}`;
@@ -53,6 +58,16 @@ export class ConnectClient {
   get durable() { return (this.d.storage as { mode?: string } | null)?.mode === "encrypted"; }
   get scope() { return { p_org: this.d.orgId, p_building: this.d.buildingId }; }
   live() { return this.rt?.isLive() ?? false; }
+  /**
+   * Called by the timer of the app (15 s). The live connection is only a hint and one hint can get lost, so the app also asks by itself:
+   * at each call while there is no live connection, after a failed call and for a minute after something happened; else at every fourth.
+   */
+  poll(): void {
+    this.ticks += 1;
+    if (this.live() && this.state === "ready" && this.lively <= 0 && this.ticks % 4 !== 0) return;
+    this.lively -= 1;
+    void this.sync().catch(() => undefined);
+  }
   messages(channel: string): readonly ConnectMessage[] { return this.byChannel.get(channel) ?? []; }
   waiting(channel?: string): readonly Queued[] { return this.outbox.list().filter((q) => channel === undefined || q.channel === channel); }
   hasOlder(channel: string) { return !this.complete.has(channel); }
@@ -81,7 +96,7 @@ export class ConnectClient {
       if (this.closed) return;
       this.rt = new Realtime({
         url: this.d.backend.socketUrl, topic: `b360:user:${this.d.userId}`, token, ...(this.d.socket ? { open: this.d.socket } : {}),
-        onHint: () => { void this.sync().catch(() => undefined); },
+        onHint: () => { this.lively = 4; void this.sync().catch(() => undefined); },
         onLive: (v) => { if (v) void this.sync().catch(() => undefined); this.d.changed(); },
       });
     }
@@ -141,6 +156,7 @@ export class ConnectClient {
 
   /** Puts the message in the outbox and returns at once. The key makes a repeated send harmless. */
   send(channel: string, body: string, files: ConnectFile[] = []): void {
+    this.lively = 4;
     this.outbox.add({ key: (this.d.uuid ?? (() => crypto.randomUUID()))(), channel, body, files, at: (this.d.now ?? (() => new Date().toISOString()))() });
     this.d.changed();
     void this.flush();
@@ -173,17 +189,24 @@ export class ConnectClient {
   /** The browser says that the network is back. */
   wake() { this.failures = 0; this.rt?.wake(); void this.sync().catch(() => undefined); void this.flush(); }
 
-  /** Checks, measures and uploads one file. The message is sent later with the returned description. */
+  /**
+   * Removes hidden data from a photo, checks the content, uploads the file and asks the server to check it too. Nobody can send or open a
+   * file before the server's own check. The check here only gives the answer earlier.
+   */
   async attach(channel: string, file: File): Promise<ConnectFile> {
     if (!FILE_TYPES.includes(file.type)) throw new BackendError("ATTACHMENT_TYPE");
-    if (file.size < 1 || file.size > MAX_FILE) throw new BackendError("ATTACHMENT_SIZE");
-    const bytes = await file.arrayBuffer();
-    if (!scanUpload(file.type, new Uint8Array(bytes)).ok) throw new BackendError("ATTACHMENT_TYPE");
+    if (file.size < 1 || file.size > MAX_RAW) throw new BackendError("ATTACHMENT_SIZE");
+    const bytes = new Uint8Array(stripPrivate(file.type, new Uint8Array(await file.arrayBuffer())));
+    if (bytes.length > MAX_FILE) throw new BackendError("ATTACHMENT_SIZE");
+    const seen = await inspectFile(file.type, bytes);
+    if (!seen.ok) throw new BackendError(seen.reason === "TYPE" ? "ATTACHMENT_TYPE" : "ATTACHMENT_UNSAFE");
     const sha256 = hex(await crypto.subtle.digest("SHA-256", bytes));
     const name = file.name.slice(-120) || "file";
-    const r = (await this.rpc("attach", { p_channel: channel, p_name: name, p_mime: file.type, p_bytes: file.size, p_sha256: sha256 })) as { id: string; path: string };
+    const r = (await this.rpc("attach", { p_channel: channel, p_name: name, p_mime: file.type, p_bytes: bytes.length, p_sha256: sha256 })) as { id: string; path: string };
     await this.d.backend.upload(await this.d.token(), r.path, new Blob([bytes], { type: file.type }), file.type);
-    return { id: r.id, path: r.path, name, mime: file.type, bytes: file.size, sha256 };
+    // No answer now is fine: the server checks waiting files every minute, and the outbox sends the message after that.
+    if ((await this.d.backend.scan(r.id).catch(() => null)) === "rejected") throw new BackendError("ATTACHMENT_UNSAFE");
+    return { id: r.id, path: r.path, name, mime: file.type, bytes: bytes.length, sha256 };
   }
   /** Downloads a file and refuses it when it is not the file that the sender described. */
   async file(f: ConnectFile): Promise<Blob> {
@@ -212,6 +235,9 @@ export class ConnectClient {
   async readNotice(id: number) { await this.rpc("notifications_read", { p_upto: 0, p_only: id }); this.notices = this.notices.map((n) => (n.id === id ? { ...n, read: true } : n)); this.d.changed(); }
   async readAll() { const top = this.notices[0]?.id ?? 0; await this.rpc("notifications_read", { p_upto: top }); this.notices = this.notices.map((n) => ({ ...n, read: true })); this.d.changed(); }
   async savePrefs(p: Prefs) { await this.rpc("prefs_set", { p }); this.prefs = p; this.people = []; await this.sync(); }
+  async retention() { return (await this.rpc("retention_get", this.scope)) as Retention; }
+  /** Company administrators only. Days, or null to keep. */
+  async saveRetention(r: Pick<Retention, "messageDays" | "fileDays" | "hold">) { await this.rpc("retention_set", { p_org: this.d.orgId, p_message_days: r.messageDays, p_file_days: r.fileDays, p_hold: r.hold }); }
   async pushKey() { return (await this.rpc("push_key")) as string | null; }
   async addDevice(platform: "webpush" | "fcm", endpoint: string, p256dh: string | null, auth: string | null, label: string) { await this.rpc("device_add", { p_platform: platform, p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth, p_label: label }); }
   async removeDevice(endpoint: string) { await this.rpc("device_remove", { p_endpoint: endpoint }); }

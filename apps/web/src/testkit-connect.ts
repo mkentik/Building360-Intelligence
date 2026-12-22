@@ -3,8 +3,9 @@
  * tested on PostgreSQL in supabase/tests/91_connect.sql and on the staging server in connect.live.test.ts.
  */
 import type { ConnectChannel, ConnectFile, ConnectKind, ConnectMessage, NoticeKind } from "@b360/domain";
-import { BackendError, type Backend, type ConnectFn } from "./backend";
-import type { Notice, Person, Prefs } from "./connectClient";
+import type { Declaration, Invitation } from "./appStore";
+import { BackendError, type Backend, type ConnectFn, type ResidentFn } from "./backend";
+import type { Notice, Person, Prefs, Retention } from "./connectClient";
 import type { SocketLike } from "./realtime";
 import type { FakeServer } from "./testkit-prod";
 
@@ -13,6 +14,8 @@ export class FakeConnect {
   chans: Chan[] = []; msgs: ConnectMessage[] = []; blocks = new Set<string>(); reports: { id: number; message: number; reason: string; status: "open" | "upheld" | "dismissed" }[] = [];
   notices: (Notice & { user: string })[] = []; prefs = new Map<string, Prefs>(); files = new Map<string, ConnectFile & { blob?: Blob }>();
   sockets: { url: string; topic: string; s: SocketLike }[] = [];
+  /** What the server's own check of a file answers. */
+  verdict = "clean"; retention: Retention = { messageDays: null, fileDays: null, hold: false, canChange: false };
   down = false; refuse: string | null = null; loseAnswer = false; sends = 0;
   private n = 0;
   constructor(private readonly srv: FakeServer, private readonly org: string, private readonly building: string) {}
@@ -36,6 +39,7 @@ export class FakeConnect {
       socketUrl: "wss://x.example.invalid/realtime",
       rpc: async (token, fn, a) => { await Promise.resolve(); if (this.down) throw new BackendError("UNAVAILABLE"); const s = this.srv.tokens.get(token); if (!s) throw new BackendError("SESSION_INVALID"); return structuredClone(this.run(s.userId, fn, a)); },
       upload: (_t, path, file) => { const f = [...this.files.values()].find((x) => x.path === path); if (f) f.blob = file; return Promise.resolve(); },
+      scan: (id) => Promise.resolve(this.files.get(id) ? this.verdict : null),
       download: (_t, path) => { const f = [...this.files.values()].find((x) => x.path === path); return f?.blob ? Promise.resolve(f.blob) : Promise.reject(new BackendError("FILE_REFUSED")); },
     } };
   }
@@ -77,7 +81,64 @@ export class FakeConnect {
       case "prefs_get": return this.prefs.get(me) ?? { off: [], quietFrom: null, quietTo: null, tz: "Europe/Athens", preview: false, visible: false, name: null, lang: "el" };
       case "prefs_set": this.prefs.set(me, a["p"] as Prefs); return null;
       case "stats": return { push: { delivered: 2, failed: 1 }, failures: [], messagesToday: this.msgs.length, messagesLimit: 2000, pushesToday: 3, pushesLimit: 5000, storageBytes: 2048, storageLimit: 104857600 };
+      case "retention_get": return this.retention;
+      case "retention_set": this.retention = { ...this.retention, messageDays: a["p_message_days"] as number | null, fileDays: a["p_file_days"] as number | null, hold: a["p_hold"] as boolean }; return null;
       default: return null;
+    }
+  }
+}
+
+/** The same for migration 12. The real rules are tested in supabase/tests/93_residents.sql and on staging. */
+export class FakeResidents {
+  decls: (Declaration & { by: string; key: string })[] = []; invites: (Invitation & { code: string })[] = []; calls: { fn: string; args: Record<string, unknown> }[] = [];
+  refuse: string | null = null; loseAnswer = false;
+  constructor(private readonly srv: FakeServer, private readonly org: string, private readonly building: string) {}
+  attachTo(be: Backend): Backend {
+    return { ...be, residents: {
+      rpc: async (token, fn, a) => {
+        await Promise.resolve();
+        const s = this.srv.tokens.get(token); if (!s) throw new BackendError("SESSION_INVALID");
+        this.calls.push({ fn, args: a });
+        if (this.refuse) { const c = this.refuse; this.refuse = null; throw new BackendError(c); }
+        const r = this.run(s.userId, fn, a);
+        if (this.loseAnswer) { this.loseAnswer = false; throw new BackendError("UNAVAILABLE"); }
+        return structuredClone(r);
+      },
+      onboard: async (code, email, password) => {
+        await Promise.resolve();
+        if (!this.invites.some((i) => i.code === code && i.email === email && i.status === "open")) throw new BackendError("INVITE_INVALID");
+        if (this.srv.users.some((u) => u.email === email)) return "ACCOUNT_EXISTS";
+        this.srv.addUser({ id: `new-${this.srv.users.length}`, email, password }); return "CREATED";
+      },
+    } };
+  }
+  private run(me: string, fn: ResidentFn, a: Record<string, unknown>): unknown {
+    const plain = ({ by: _b, key: _k, ...d }: (typeof this.decls)[number]) => { void _b; void _k; return d; };
+    const find = () => { const d = this.decls.find((x) => x.id === a["p_id"]); if (!d) throw new BackendError("NOT_FOUND"); if (d.status !== "pending") throw new BackendError("ALREADY_DECIDED"); return d; };
+    switch (fn) {
+      case "declaration_add": {
+        if (!this.decls.some((d) => d.key === a["p_key"])) this.decls.unshift({ id: `d${this.decls.length + 1}`, by: me, key: a["p_key"] as string, unit: a["p_unit"] as string, amountMinor: a["p_amount"] as number, paidOn: a["p_paid_on"] as string, method: a["p_method"] as "bank", reference: a["p_reference"] as string | null, status: "pending", paymentId: null, note: null, at: "2027-01-01T10:00:00Z" });
+        return null;
+      }
+      case "declaration_mine": return this.decls.filter((d) => d.by === me).map(plain);
+      case "declaration_list": return this.decls.filter((d) => d.status !== "withdrawn").map(plain);
+      case "declaration_withdraw": find().status = "withdrawn"; return null;
+      case "declaration_decide": {
+        const d = find();
+        if (a["p_confirm"]) {
+          const pays = (this.srv.books.get(`${this.org}/${this.building}`)?.at(-1)?.snapshot["payments"] ?? []) as { id: string; unit: string; amountMinor: number }[];
+          if (!pays.some((p) => p.id === a["p_payment"] && p.unit === d.unit && p.amountMinor === d.amountMinor)) throw new BackendError("PAYMENT_MISMATCH");
+        }
+        d.status = a["p_confirm"] ? "confirmed" : "rejected"; d.paymentId = a["p_payment"] as string | null; d.note = a["p_note"] as string | null; return null;
+      }
+      case "invitation_create": { const i = { id: `i${this.invites.length + 1}`, code: `CODE-${this.invites.length + 1}`, role: a["p_role"] as string, unit: a["p_unit"] as string | null, email: a["p_email"] as string, at: "2027-01-01T10:00:00Z", expiresAt: "2027-01-08T10:00:00Z", status: "open" as const }; this.invites.unshift(i); return { id: i.id, code: i.code }; }
+      case "invitation_list": return this.invites.map(({ code: _c, ...i }) => { void _c; return i; });
+      case "invitation_revoke": { const i = this.invites.find((x) => x.id === a["p_id"]); if (i) i.status = "revoked"; return null; }
+      case "invitation_accept": {
+        const mail = this.srv.users.find((u) => u.id === me)?.email, i = this.invites.find((x) => x.code === a["p_code"] && x.email === mail && x.status === "open");
+        if (!i) throw new BackendError("INVITE_INVALID");
+        i.status = "used"; this.srv.grant({ userId: me, orgId: this.org, buildingId: this.building, role: i.role, ...(i.unit ? { unit: i.unit } : {}) }); return null;
+      }
     }
   }
 }

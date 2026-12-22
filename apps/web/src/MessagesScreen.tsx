@@ -2,7 +2,8 @@ import type { DeepLink } from "@b360/domain";
 import { Connect } from "./ConnectScreen";
 import type { ConnectClient, Notice } from "./connectClient";
 import { useEffect, useRef, useState } from "react";
-import type { Inbox } from "./appStore";
+import type { Inbox, Residents } from "./appStore";
+import { DeclarePayments } from "./ResidentsScreen";
 import type { Statement } from "@b360/domain";
 import type { Ctx } from "./ui";
 import { Pill, eur } from "./ui";
@@ -70,7 +71,7 @@ function Statements({ inbox, t, c }: { inbox: Inbox; t: Messages; c: Pick<Ctx, "
 }
 
 /** Owner or tenant view. Shows only the own units. Never shows other units or debts. */
-export function ResidentApp({ inbox, t, locale, il, onSignOut, cn, link, onPlace }: { inbox: Inbox; t: Messages; locale: string; il: string; onSignOut: () => void; cn?: ConnectClient | null; link?: DeepLink | null; onPlace?: (orgId: string, buildingId: string) => void }) {
+export function ResidentApp({ rs, stamp = 0, inbox, t, locale, il, onSignOut, cn, link, onPlace }: { rs?: Residents | null; stamp?: number; inbox: Inbox; t: Messages; locale: string; il: string; onSignOut: () => void; cn?: ConnectClient | null; link?: DeepLink | null; onPlace?: (orgId: string, buildingId: string) => void }) {
   const first = useRef(inbox);
   useEffect(() => { void first.current.refresh(); }, []);
   const c = { il, locale } as Pick<Ctx, "il" | "locale">;
@@ -78,7 +79,7 @@ export function ResidentApp({ inbox, t, locale, il, onSignOut, cn, link, onPlace
   const [seen, setSeen] = useState(link ?? null);
   if (link && link !== seen) { setSeen(link); setLocal(null); }
   const target = local ?? link ?? null;
-  const own = inbox.units.length > 0 ? <><Statements inbox={inbox} t={t} c={c} /><Thread key={inbox.placeKey} inbox={inbox} t={t} locale={locale} own /></> : null;
+  const own = inbox.units.length > 0 ? <><Statements inbox={inbox} t={t} c={c} />{rs && <DeclarePayments key={`d-${inbox.placeKey ?? ""}`} rs={rs} units={inbox.units} t={t} c={c} stamp={stamp} />}<Thread key={inbox.placeKey} inbox={inbox} t={t} locale={locale} own /></> : null;
   return (
     <main id="main" className="main" tabIndex={-1}>
       <h1>{inbox.buildingName}</h1>

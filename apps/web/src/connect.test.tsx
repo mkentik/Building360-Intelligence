@@ -8,6 +8,7 @@ import { openLink } from "./deeplink";
 import { createProductionStore, type ProductionStore } from "./productionStore";
 import { openSecureStorage, type KeyProvider } from "./secureStorage";
 import { FakeConnect } from "./testkit-connect";
+import { PDF } from "./testkit-files";
 import { FakeServer } from "./testkit-prod";
 
 const O = "11111111-1111-1111-1111-111111111111";
@@ -92,14 +93,29 @@ describe("Connect client", () => {
   it("refuses a wrong file, and a file that changed on the server", async () => {
     const w = world(); const c = conn(await signed(w, "own"));
     const ch = await c.direct("mgr");
-    const pdf = new TextEncoder().encode("%PDF-1.4 synthetic");
+    const pdf = PDF;
     await expect(c.attach(ch, new File(["x"], "a.exe", { type: "application/x-msdownload" }))).rejects.toMatchObject({ code: "ATTACHMENT_TYPE" });
     await expect(c.attach(ch, new File(["no pdf"], "a.pdf", { type: "application/pdf" }))).rejects.toMatchObject({ code: "ATTACHMENT_TYPE" });
     await expect(c.attach(ch, new File([new Uint8Array(5 * 1024 * 1024 + 1)], "a.pdf", { type: "application/pdf" }))).rejects.toMatchObject({ code: "ATTACHMENT_SIZE" });
+    const active = new File([new TextDecoder().decode(pdf).replace("/Count 0", "/Count 0 /AA << /S /JavaScript >>")], "a.pdf", { type: "application/pdf" });
+    await expect(c.attach(ch, active)).rejects.toMatchObject({ code: "ATTACHMENT_UNSAFE" });
+    expect(w.fc.files.size).toBe(0); // nothing left the device
+    w.fc.verdict = "rejected"; // the server has the last word
+    await expect(c.attach(ch, new File([pdf], "a.pdf", { type: "application/pdf" }))).rejects.toMatchObject({ code: "ATTACHMENT_UNSAFE" });
+    w.fc.verdict = "clean";
     const f = await c.attach(ch, new File([pdf], "a.pdf", { type: "application/pdf" }));
     expect((await c.file(f)).size).toBe(pdf.length);
     (w.fc.files.get(f.id) as { blob?: Blob }).blob = new Blob(["%PDF-1.4 swapped"]);
     await expect(c.file(f)).rejects.toMatchObject({ code: "FILE_CHANGED" });
+  });
+  it("a message waits while the server still checks its file, and then goes out", async () => {
+    const w = world(); const c = conn(await signed(w, "own"));
+    const ch = await c.direct("mgr");
+    w.fc.refuse = "ATTACHMENT_PENDING"; c.send(ch, "with a file");
+    await waitFor(() => expect(w.fc.sends).toBe(1));
+    expect(c.waiting(ch)[0]?.state).toBe("waiting");
+    w.fc.refuse = null; c.wake();
+    await waitFor(() => expect(c.waiting()).toHaveLength(0));
   });
   it("a server without Connect only hides the module", async () => {
     const w = world(); const s = createProductionStore({ backend: w.srv.backend(), pollMs: 0 }); open.push(s);
@@ -118,6 +134,41 @@ describe("Connect client", () => {
 
 describe("Connect screens", () => {
   const show = async (w: ReturnType<typeof world>, id: string) => { const s = await signed(w, id); render(<App store={s} initialLocale="en" />); return { s, user: userEvent.setup() }; };
+  it("a lost hint does not matter: the store asks again by itself, more often after something happened", async () => {
+    const w = world();
+    const sa = await signed(w, "mgr"); const a = conn(sa); const b = conn(await signed(w, "own"));
+    await waitFor(() => expect(a.live() && b.live()).toBe(true));
+    const ch = await a.direct("own"); await b.sync(); await a.sync();
+    const real = w.fc.hint.bind(w.fc);
+    w.fc.hint = (u, what) => { if (u !== "mgr") real(u, what); }; // everything for the manager gets lost from here
+    a.send(ch, "Hello");
+    await waitFor(() => expect(b.channels.find((c) => c.id === ch)?.unread).toBe(1));
+    const got = () => a.channels[0]?.members.find((m) => m.userId === "own")?.delivered;
+    expect(got()).toBe(0);
+    await sa.sync(); // the timer of the app
+    await waitFor(() => expect(got()).toBe(1));
+    const pulls = vi.spyOn(a, "sync");
+    for (let i = 0; i < 12; i += 1) a.poll();
+    expect(pulls.mock.calls.length).toBeLessThanOrEqual(6); // quiet again: every fourth time only
+  });
+  it("only a company administrator sets how long messages stay, and must confirm that deletion is final", async () => {
+    const w = world();
+    w.srv.addUser({ id: "adm", email: "adm@example.invalid", password: "Correct-Horse-9", secret: "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP", verified: true });
+    w.srv.grant({ userId: "adm", orgId: O, buildingId: B, role: "manager" });
+    const { user } = await show(w, "adm");
+    const go = async () => { await user.click(await screen.findByRole("button", { name: /^Messages/ })); await user.click(await screen.findByRole("button", { name: "Reports and usage" })); return screen.findByRole("region", { name: "How long messages stay" }); };
+    let box = await go();
+    expect(within(box).getByText("Nothing is deleted.")).toBeTruthy();
+    expect(within(box).queryByRole("button")).toBeNull();
+    w.fc.retention.canChange = true;
+    await user.click(screen.getByRole("button", { name: "Notification settings" })); box = await go();
+    const save = () => within(box).getByRole<HTMLButtonElement>("button", { name: "Save the periods" });
+    await user.type(within(box).getByLabelText(/^Delete conversations/), "20"); expect(save().disabled).toBe(true);
+    await user.clear(within(box).getByLabelText(/^Delete conversations/)); await user.type(within(box).getByLabelText(/^Delete conversations/), "365"); expect(save().disabled).toBe(true);
+    await user.click(within(box).getByLabelText(/cannot be restored/)); await user.click(save());
+    await within(box).findByText("Conversations: 365 days. Files: kept.");
+    expect(w.fc.retention).toMatchObject({ messageDays: 365, fileDays: null, hold: false });
+  });
   it("a resident writes, searches, reports, mutes, blocks and saves preferences; the page has no accessibility error", async () => {
     const w = world(); const ch = w.fc.channel("building", null, ["mgr", "own", "ten"], "mgr");
     const msg = (id: number, author: string, body: string) => w.fc.msgs.push({ id, channel: ch, author, authorRole: "", authorName: null, at: "2027-01-01T10:00:00Z", key: null, hidden: false, body, attachments: [] });
