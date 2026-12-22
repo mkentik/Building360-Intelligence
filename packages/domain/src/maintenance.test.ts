@@ -89,3 +89,25 @@ describe("equipment and maintenance", () => {
     expect(m.bookings("own5", "FAC-POOL")[0]?.unit).toBe("U5");
   });
 });
+
+describe("asset retirement", () => {
+  it("M31-08: retiring needs a reason, closed work orders, and removes the asset from due lists and lifecycle", () => {
+    const { book } = makeBook();
+    const m = new Maintenance(book);
+    const pump = m.addAsset("mgr", { type: "pool pump", name: "Pool pump", location: "Pool room", installed: "2026-03-01", lifecycleYears: 10 });
+    m.addPlan("mgr", { assetId: pump.id, task: "Service", trigger: { kind: "calendar", everyMonths: 6 }, compliance: false });
+    const wo = m.createWorkOrder("mgr", { title: "Fix", assetId: pump.id });
+    expect(() => m.retireAsset("mgr", pump.id, "Replaced")).toThrow(/open work orders/);
+    m.cancelWorkOrder("mgr", wo.id, "no longer needed");
+    expect(() => m.retireAsset("mgr", pump.id, "  ")).toThrow();
+    expect(() => m.retireAsset("own1", pump.id, "Replaced")).toThrow(PermissionDenied);
+    const r = m.retireAsset("mgr", pump.id, "Replaced by a new pump");
+    expect(r.status).toBe("retired");
+    expect(r.retired?.reason).toBe("Replaced by a new pump");
+    expect(m.due("2030-01-01")).toHaveLength(0);
+    expect(m.lifecycle("2030-01-01")).toHaveLength(0);
+    expect(m.assets("mgr").some((a) => a.id === pump.id)).toBe(true); // the record stays
+    expect(() => m.retireAsset("mgr", pump.id, "again")).toThrow(/already retired/);
+  });
+});
+

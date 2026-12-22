@@ -28,8 +28,8 @@
 
 ## Structure feature (Final Beta)
 
-* Platform and Company admin screens exist in the demo store only. The production store has no portfolio object, and there are no server RPCs for platform operators (create company, suspend). A building can be created on the server with `create_building`.
-* The server recomputes charges only for `single` equal or weighted rules. Other rule types (mixed, fixed plus remainder, explicit, measured, manager-exempt) get conservation and membership checks only.
+* Platform and Company admin screens now run against the live server in production mode (migration 8, see docs/PRODUCTION_WIRING.md). Limits: a platform operator needs a row in `platform_operators` inserted in SQL by the project owner; creating a company needs an account that already exists (no invitations are sent); the production store still has no in-browser portfolio object (consolidated reports across buildings are demo only).
+* The server now recomputes every allocation method (single equal or weighted, mixed, fixed plus remainder, explicit, measured, manager exemptions with mid-period policies, rotation). Evidence: 400-case differential test (`supabase/tests/60_allocation.sql`, `packages/domain/src/serverParity.test.ts`). Known limit: the explicit split across a manager change inside one month is refused, not split.
 * The macOS and iOS packages are unsigned, not notarized and were never run on a Mac, iPhone or iPad. The iOS job builds for the simulator and zips the Xcode project. A signed device build needs an Apple developer account (not purchased).
 * The real-browser script covers the structure tab only. The new admin, platform and onboarding screens are tested in jsdom with axe, not in a real browser.
 * Photographs are references only. Equipment and meter editing are not in the wizard.

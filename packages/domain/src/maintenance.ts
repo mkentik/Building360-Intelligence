@@ -8,7 +8,7 @@ import { DomainError } from "./errors";
 import { Module, clone, req, text } from "./module";
 import { monthFromIndex, monthIndex } from "./dates";
 
-export interface Asset { id: string; type: string; name: string; facilityId?: string; manufacturer?: string; model?: string; serial?: string; installed?: string; warrantyUntil?: string; location: string; status: "active" | "out_of_service" | "retired"; runtimeHours: number; meter: number; lifecycleYears?: number }
+export interface Asset { id: string; type: string; name: string; facilityId?: string; manufacturer?: string; model?: string; serial?: string; installed?: string; warrantyUntil?: string; location: string; status: "active" | "out_of_service" | "retired"; runtimeHours: number; meter: number; lifecycleYears?: number; retired?: { at: string; by: string; reason: string } }
 export interface Plan { id: string; assetId: string; task: string; trigger: { kind: "calendar"; everyMonths: number } | { kind: "runtime"; everyHours: number } | { kind: "meter"; everyUnits: number }; lastDone?: string; lastRuntime?: number; lastMeter?: number; compliance: boolean }
 export interface WorkOrder { id: string; title: string; assetId?: string; planId?: string; incidentId?: string; status: "open" | "assigned" | "in_progress" | "done" | "verified" | "cancelled"; contractor?: string; due?: string; costMinor: number; evidence: string[]; log: { at: string; by: string; note: string }[]; priority: "low" | "normal" | "high" | "urgent" }
 export interface Contract { id: string; vendor: string; subject: string; starts: string; ends: string; noticeDays: number; amountMinor: number; autoRenew: boolean }
@@ -27,6 +27,18 @@ export class Maintenance extends Module<MState> {
     this.st.assets.push(asset);
     this.done(userId, "asset.add", asset.id);
     return clone(asset);
+  }
+  /** Retire an asset with a reason. It leaves due lists and the lifecycle estimate; the record and its history stay. Open work orders must be closed first. */
+  retireAsset(userId: string, assetId: string, reason: string): Asset {
+    this.need(userId, "asset:manage", assetId);
+    const a = this.asset(assetId);
+    if (a.status === "retired") throw new DomainError("ALREADY_RETIRED", "the asset is already retired");
+    if (this.st.workOrders.some((w) => w.assetId === assetId && !["done", "verified", "cancelled"].includes(w.status))) throw new DomainError("OPEN_WORK_ORDERS", "close or cancel the open work orders of this asset first");
+    const why = text(reason, "reason", 500); // validate before any change
+    a.status = "retired";
+    a.retired = { at: this.now(), by: userId, reason: why };
+    this.done(userId, "asset.retire", assetId);
+    return clone(a);
   }
   assets(userId: string) { this.need(userId, "asset:read"); return clone(this.st.assets); }
   /** QR payload: building and asset id only (no personal data). The scanner resolves it after login. */
@@ -90,6 +102,18 @@ export class Maintenance extends Module<MState> {
     this.done(userId, "workorder.assign", id);
   }
   /** Contractors see only their own assignments. */
+  /** Cancel a work order that is not finished. The log keeps who cancelled it and why. */
+  cancelWorkOrder(userId: string, id: string, reason: string) {
+    this.need(userId, "workorder:manage");
+    const w = this.st.workOrders.find((x) => x.id === id);
+    if (!w) throw new DomainError("NOT_FOUND", "work order not found");
+    if (["done", "verified", "cancelled"].includes(w.status)) throw new DomainError("INVALID_STATE", "this work order is already finished");
+    const why = text(reason, "reason", 500); // validate before any change
+    w.status = "cancelled";
+    w.log.push({ at: this.now(), by: userId, note: `cancelled: ${why}` });
+    this.done(userId, "workorder.cancel", id);
+    return clone(w);
+  }
   myWorkOrders(userId: string) {
     if (this.book.can(userId, "workorder:manage")) return clone(this.st.workOrders);
     this.need(userId, "workorder:read:assigned");
@@ -163,7 +187,7 @@ export class Maintenance extends Module<MState> {
   }
   /** Lifecycle: assets near the end of their expected life (estimate based on install date). */
   lifecycle(on: string) {
-    return this.st.assets.filter((a) => a.installed && a.lifecycleYears).map((a) => {
+    return this.st.assets.filter((a) => a.status !== "retired" && a.installed && a.lifecycleYears).map((a) => {
       const endYear = Number((a.installed as string).slice(0, 4)) + (a.lifecycleYears as number);
       return { assetId: a.id, name: a.name, expectedReplacementYear: endYear, yearsLeft: endYear - Number(on.slice(0, 4)), label: "Estimate" };
     });

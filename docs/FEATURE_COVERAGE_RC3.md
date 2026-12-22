@@ -7,12 +7,12 @@ Rule: "Implemented and tested" needs a test that exercises that behaviour. Mocks
 
 | Status | Count |
 |---|---:|
-| Implemented and tested | 203 |
-| Implemented but not fully tested | 138 |
+| Implemented and tested | 210 |
+| Implemented but not fully tested | 132 |
 | Integration-ready | 0 |
 | Simulated | 5 |
 | Blocked | 4 |
-| Not implemented | 82 |
+| Not implemented | 81 |
 
 ## Per module
 
@@ -24,12 +24,12 @@ Rule: "Implemented and tested" needs a test that exercises that behaviour. Mocks
 | M04 Allocation | 6 | 2 | 0 | 0 | 0 |
 | M05 Allocation extensions | 3 | 5 | 0 | 0 | 0 |
 | M06 Allocation governance | 4 | 4 | 0 | 0 | 0 |
-| M07 Expenses | 3 | 3 | 0 | 0 | 2 |
-| M08 Billing | 4 | 3 | 0 | 0 | 1 |
+| M07 Expenses | 4 | 2 | 0 | 0 | 2 |
+| M08 Billing | 5 | 2 | 0 | 0 | 1 |
 | M09 Ledger | 7 | 1 | 0 | 0 | 0 |
 | M10 Payments | 6 | 1 | 0 | 0 | 1 |
 | M11 Receipts | 4 | 2 | 0 | 0 | 2 |
-| M12 Manager compensation | 4 | 3 | 0 | 0 | 1 |
+| M12 Manager compensation | 6 | 1 | 0 | 0 | 1 |
 | M13 Reserve funds | 6 | 2 | 0 | 0 | 0 |
 | M14 Future works | 5 | 3 | 0 | 0 | 0 |
 | M15 Governance terms | 6 | 2 | 0 | 0 | 0 |
@@ -47,8 +47,8 @@ Rule: "Implemented and tested" needs a test that exercises that behaviour. Mocks
 | M27 Bank reconciliation | 4 | 3 | 0 | 0 | 1 |
 | M28 Debt arrangements | 4 | 2 | 0 | 0 | 2 |
 | M29 Assembly | 7 | 1 | 0 | 0 | 0 |
-| M30 Voting | 4 | 3 | 0 | 0 | 1 |
-| M31 Assets | 3 | 4 | 0 | 0 | 1 |
+| M30 Voting | 6 | 1 | 0 | 0 | 1 |
+| M31 Assets | 3 | 5 | 0 | 0 | 0 |
 | M32 Maintenance | 6 | 2 | 0 | 0 | 0 |
 | M33 Incidents | 1 | 4 | 0 | 0 | 3 |
 | M34 Contracts | 4 | 0 | 0 | 0 | 4 |
@@ -69,7 +69,7 @@ Rule: "Implemented and tested" needs a test that exercises that behaviour. Mocks
 | M49 IoT gateway | 0 | 1 | 3 | 0 | 4 |
 | M50 EV and energy planning | 0 | 2 | 0 | 0 | 6 |
 | M51 Asset intelligence | 1 | 2 | 0 | 0 | 5 |
-| M52 Enterprise and international | 5 | 2 | 0 | 0 | 1 |
+| M52 Enterprise and international | 6 | 1 | 0 | 0 | 1 |
 | M53 Profit protection | 4 | 3 | 0 | 0 | 1 |
 | M54 Distribution and device quality | 1 | 6 | 0 | 1 | 0 |
 
@@ -131,7 +131,7 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M07-02 | Recurring templates | Implemented and tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Recurring generated once per month |
 | M07-03 | Supplier invoice metadata | Implemented but not fully tested | code: packages/domain/src/intelligence.ts; tests: packages/domain/src/platform.test.ts; note: Invoice fields extracted as rule-based suggestions; not stored as structured fields |
 | M07-04 | Multi-category split | Not implemented | note: One expense = one service |
-| M07-05 | Expense date versus posting date | Implemented but not fully tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Expense date and period month are separate; no specific test |
+| M07-05 | Expense date versus posting date | Implemented and tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Expense date and billing month are separate; tested |
 | M07-06 | Approval thresholds | Not implemented | note: No approval thresholds |
 | M07-07 | Draft edit | Implemented but not fully tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Draft delete and re-enter; no in-place edit |
 | M07-08 | Duplicate-reference warning | Implemented and tested | code: packages/domain/src/intelligence.ts; tests: packages/domain/src/platform.test.ts; note: Duplicate invoice candidates (rule-based) |
@@ -141,7 +141,7 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M08-04 | One-off assessment | Implemented and tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Exceptional one-off expense |
 | M08-05 | Owner/tenant routing | Implemented but not fully tested | code: packages/domain/src/occupancy.ts; tests: packages/domain/src/config.test.ts; note: payer owner/tenant and responsible party; routing not tested end to end |
 | M08-06 | Publish immutable period | Implemented and tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Publish once, then locked |
-| M08-07 | Credit or debit adjustments | Implemented but not fully tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: postAdjustment and charge reversal; adjustment not separately tested |
+| M08-07 | Credit or debit adjustments | Implemented and tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Adjustment with reason, idempotent, reversal restores the balance; ledger reconciles |
 | M08-08 | Bulk PDF notices | Not implemented | code: apps/web/src; tests: apps/web/src/App.test.tsx; apps/web/src/rc2.test.tsx; scripts/rc2-browser-e2e.cjs; note: Printable statement per unit (browser print); no bulk PDF generation |
 | M09-01 | Integer minor units | Implemented and tested | code: packages/domain/src/allocation.ts; tests: packages/domain/src/allocation.test.ts; note: Integer cents, floats rejected |
 | M09-02 | Balanced journals | Implemented and tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Balanced journals, trial balance |
@@ -167,11 +167,11 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M11-06 | Download by authorized payer | Implemented but not fully tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Receipts visible to own unit or staff; no file download |
 | M11-07 | Reversed receipt linked | Implemented and tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Reversed receipt linked; not-fiscal notice shown |
 | M11-08 | Annual account statement | Not implemented | note: Monthly statements only |
-| M12-01 | Monthly fixed compensation | Implemented and tested | code: packages/domain/src/allocation.ts; tests: packages/domain/src/allocation.test.ts; note: EUR 60 manager fee |
+| M12-01 | Monthly fixed compensation | Implemented and tested | code: supabase/migrations/20261222000007_b360_allocation.sql; supabase/migrations/20261222000008_b360_enterprise_admin.sql; apps/web/src/ProdAdminScreen.tsx; apps/web/src/productionStore.ts; tests: supabase/tests/60_allocation.sql (400 differential cases against the client core, tests/golden/server-allocation.json); supabase/tests/70_enterprise_admin.sql; packages/domain/src/serverParity.test.ts; apps/web/src/prodAdmin.test.tsx; apps/web/src/staging.live.test.ts (13 live tests on the staging project); note: EUR 60 manager fee; the database recomputes it and refuses a different split (400-case differential test) |
 | M12-02 | Exclude active manager unit | Implemented and tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Manager unit exempt |
-| M12-03 | Role recipient credit | Implemented but not fully tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Fee payable to the manager role; credit to the role not tested |
-| M12-04 | Equal other units | Implemented and tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: 6 x 8.57 + 1 x 8.58 |
-| M12-05 | Custom split compensation | Implemented but not fully tested | code: packages/domain/src/allocation.ts; tests: packages/domain/src/allocation.test.ts; note: Any rule can split the fee; not tested for compensation |
+| M12-03 | Role recipient credit | Implemented and tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Fee credited to the manager role; the test checks payable:manager is exactly 6000 |
+| M12-04 | Equal other units | Implemented and tested | code: supabase/migrations/20261222000007_b360_allocation.sql; supabase/migrations/20261222000008_b360_enterprise_admin.sql; apps/web/src/ProdAdminScreen.tsx; apps/web/src/productionStore.ts; tests: supabase/tests/60_allocation.sql (400 differential cases against the client core, tests/golden/server-allocation.json); supabase/tests/70_enterprise_admin.sql; packages/domain/src/serverParity.test.ts; apps/web/src/prodAdmin.test.tsx; apps/web/src/staging.live.test.ts (13 live tests on the staging project); note: 6 x 8.57 + 1 x 8.58; the database recomputes it and refuses a different split (400-case differential test) |
+| M12-05 | Custom split compensation | Implemented and tested | code: packages/domain/src/allocation.ts; tests: packages/domain/src/allocation.test.ts; note: Fee under a weighted rule adds up to the cent; the manager unit pays nothing in its term |
 | M12-06 | Prorated midmonth change if approved | Implemented and tested | code: packages/domain/src/allocation.ts; tests: packages/domain/src/allocation.test.ts; note: Calendar-day split at manager change |
 | M12-07 | Cash payout versus offset | Not implemented | note: No payout versus offset choice |
 | M12-08 | Approval and source decision | Implemented but not fully tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Rule version needs evidence; approval flow partial |
@@ -312,10 +312,10 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M29-07 | Decision register | Implemented and tested | code: packages/domain/src/governance.ts; tests: packages/domain/src/community.test.ts; note: Hash-chained register |
 | M29-08 | Minutes PDF | Implemented but not fully tested | code: packages/domain/src/governance.ts; tests: packages/domain/src/community.test.ts; note: Final minutes text; no PDF |
 | M30-01 | Secret ballot mode | Implemented and tested | code: packages/domain/src/governance.ts; tests: packages/domain/src/community.test.ts; note: Secret votes |
-| M30-02 | Open ballot mode | Implemented but not fully tested | code: packages/domain/src/governance.ts; tests: packages/domain/src/community.test.ts; note: Open votes; not separately tested |
+| M30-02 | Open ballot mode | Implemented and tested | code: packages/domain/src/governance.ts; tests: packages/domain/src/community.test.ts; note: Open votes and the hash-chained register verified |
 | M30-03 | Eligibility snapshot | Implemented but not fully tested | code: packages/domain/src/governance.ts; tests: packages/domain/src/community.test.ts; note: Register of eligible voters at convene |
 | M30-04 | One ballot per entitlement | Implemented and tested | code: packages/domain/src/governance.ts; tests: packages/domain/src/community.test.ts; note: One ballot per entitlement |
-| M30-05 | Abstention option | Implemented but not fully tested | code: packages/domain/src/governance.ts; tests: packages/domain/src/community.test.ts; note: Abstain choice; not tested |
+| M30-05 | Abstention option | Implemented and tested | code: packages/domain/src/governance.ts; tests: packages/domain/src/community.test.ts; note: Abstain is recorded as present and not counted as yes or no |
 | M30-06 | Quorum tally | Implemented and tested | code: packages/domain/src/governance.ts; tests: packages/domain/src/community.test.ts; note: Quorum tally |
 | M30-07 | Audit result | Implemented and tested | code: packages/domain/src/governance.ts; tests: packages/domain/src/community.test.ts; note: Tamper detection |
 | M30-08 | Decision activation approval | Not implemented | note: No separate activation approval |
@@ -326,7 +326,7 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M31-05 | Warranty date | Implemented and tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Warranty alert |
 | M31-06 | QR asset label | Implemented and tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: QR payload |
 | M31-07 | Manuals and parts | Implemented but not fully tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Spare parts list; manuals via Documents |
-| M31-08 | Asset retirement | Not implemented | note: No retirement |
+| M31-08 | Asset retirement | Implemented but not fully tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Asset retirement with reason (domain, tested, atomic); work order cancel added. No screen button yet |
 | M32-01 | Time-based service | Implemented and tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Calendar plans |
 | M32-02 | Meter-based service | Implemented and tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Runtime plans |
 | M32-03 | Due reminder | Implemented and tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Due and alerts |
@@ -487,7 +487,7 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M51-06 | Risk advisory | Implemented but not fully tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Replacement year estimate |
 | M51-07 | Technician verification | Implemented and tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Verified completion |
 | M51-08 | Maintenance forecast recalibration | Not implemented |  |
-| M52-01 | Multi-building portfolio | Implemented but not fully tested | code: packages/domain/src/platform.ts; packages/domain/src/platformAdmin.ts; packages/domain/src/occupancy.ts; apps/web/src/AdminScreen.tsx; apps/web/src/PlatformScreen.tsx; supabase/migrations/20261222000006_b360_enterprise.sql; tests: packages/domain/src/enterprise.test.ts; packages/domain/src/onboarding.test.ts; apps/web/src/enterprise.test.tsx; supabase/tests/50_enterprise.sql; apps/web/src/staging.live.test.ts (12 live tests on the staging project); note: Portfolio consolidation, comparison and search across properties; each building keeps its own ledger, reserve fund, access list and audit trail. Company admin screen and Platform screen (operators see counts only, suspension needs a reason) are tested in the demo store. Server: create_building and update_building_identity RPCs; platform-operator RPCs are not implemented on the server |
+| M52-01 | Multi-building portfolio | Implemented and tested | code: supabase/migrations/20261222000007_b360_allocation.sql; supabase/migrations/20261222000008_b360_enterprise_admin.sql; apps/web/src/ProdAdminScreen.tsx; apps/web/src/productionStore.ts; tests: supabase/tests/60_allocation.sql (400 differential cases against the client core, tests/golden/server-allocation.json); supabase/tests/70_enterprise_admin.sql; packages/domain/src/serverParity.test.ts; apps/web/src/prodAdmin.test.tsx; apps/web/src/staging.live.test.ts (13 live tests on the staging project); note: Portfolio consolidation across properties; each building keeps its own ledger, funds, access list and audit. Production: Company admin and Platform screens use the live server (migration 8). Tested in SQL, in the web fake server and in 13 live staging tests. Limits: a platform operator row must be inserted in SQL by the project owner; a new company needs an existing account (no invitations are sent) |
 | M52-02 | Staff scopes | Implemented and tested | code: packages/domain/src/platform.ts; tests: packages/domain/src/platform.test.ts; note: Staff per building |
 | M52-03 | Bulk issue controlled queue | Implemented and tested | code: packages/domain/src/platform.ts; tests: packages/domain/src/platform.test.ts; note: Bulk jobs |
 | M52-04 | Organization branding | Implemented and tested | code: packages/domain/src/platform.ts; tests: packages/domain/src/platform.test.ts; note: Branding |

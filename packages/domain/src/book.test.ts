@@ -369,4 +369,38 @@ describe("helpers", () => {
       expect(again.snapshot().expenses.some((x) => x.sharedRef?.sharedId === "sx-2027-02-cx1-10000")).toBe(true);
     });
   });
+  describe("register evidence: manager compensation routing, any rule, expense dates, adjustments", () => {
+    it("M12-03: the published fee is owed to the manager role, exactly EUR 60", () => {
+      const { book } = seeded();
+      janFee(book);
+      expect(book.accountBalance("payable:manager", "credit")).toBe(6000);
+      expect(book.accountBalance("payable:supplier", "credit")).toBe(0);
+    });
+    it("M12-05: the fee can use a weighted rule and still adds up to the cent", () => {
+      const { book } = seeded();
+      book.defineService("mgr", { id: "fee-w", labels: { el: "Αμοιβή", en: "Fee weighted" }, category: "management", payer: "owner", payableTo: "manager", rule: sharesRule({ excludeManagerUnits: true, denominator: { kind: "eligible" } }) });
+      book.draftExpense("mgr", { serviceId: "fee-w", month: "2027-02", amountMinor: 6000, description: "Fee", evidence: "Contract 5", date: "2027-03-02" });
+      const pv = book.previewPeriod("mgr", "2027-02");
+      const total = Object.values(pv.totalsByUnit).reduce((a, b) => a + b, 0);
+      expect(total).toBe(6000);
+      expect(pv.totalsByUnit["U3"] ?? 0).toBe(0); // the February manager's unit pays nothing
+    });
+    it("M07-05: the expense date and the billing month are separate", () => {
+      const { book } = seeded();
+      const e = book.draftExpense("mgr", { serviceId: "cleaning", month: "2027-02", amountMinor: 1000, description: "Late invoice", evidence: "Inv 9", date: "2027-01-28" });
+      expect(e.period).toBe("2027-02");
+      expect(e.date).toBe("2027-01-28");
+    });
+    it("M08-07: an adjustment adds to the unit balance, needs a reason and is idempotent", () => {
+      const { book } = seeded();
+      const before = book.unitBalanceFor("mgr", "U2").outstandingMinor;
+      expect(() => book.postAdjustment("mgr", { unit: "U2", amountMinor: 500, reason: " ", key: "adj-0" })).toThrowError(expect.objectContaining({ code: "REASON_REQUIRED" }));
+      const id = book.postAdjustment("mgr", { unit: "U2", amountMinor: 500, reason: "Meter correction", key: "adj-1" });
+      expect(book.postAdjustment("mgr", { unit: "U2", amountMinor: 500, reason: "Meter correction", key: "adj-1" })).toBe(id);
+      expect(book.unitBalanceFor("mgr", "U2").outstandingMinor).toBe(before + 500);
+      expect(book.reconcile("mgr").ok).toBe(true);
+      book.reverseCharge("mgr", id, "Wrong unit", "adj-rev-1");
+      expect(book.unitBalanceFor("mgr", "U2").outstandingMinor).toBe(before);
+    });
+  });
 });

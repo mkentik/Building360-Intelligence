@@ -44,8 +44,8 @@ Columns: `building`, `code`, `type`, `w_<name>` (one or more), optional `complex
 
 ## Limits (honest list)
 
-* One managed property is one ledger. "Management company, portfolio, complex" above that level is the organisation plus the portfolio object. A Company admin screen and a Platform screen now exist (see "Enterprise completion" below), but they run in the demo store only. The production store has no portfolio object, so those screens are not shown there. The server has the RPCs `create_building` and `update_building_identity`. Platform operator actions (create company, suspend) are not server RPCs.
-* The server recomputes charges only for `single` equal or weighted rules. For mixed, fixed plus remainder, explicit, measured and manager-exempt rules it checks conservation (the charges of each expense add up to the expense) and unit and period membership, but it does not recompute each share. A manager can still send a split that is conserved but not the one the rule gives for those rule types. The append-only checks and the audit limit the damage.
+* One managed property is one ledger. A management company groups properties. The Company admin and Platform screens run against the live server in production mode (see docs/PRODUCTION_WIRING.md). The in-browser consolidated portfolio reports remain demo only.
+* The server recomputes charges for every allocation method (migration 7). A split that differs from the rule by one cent is refused with FINANCE_MISMATCH.
 * Photographs are stored as references only. Image files are not stored.
 * Manager exemption terms that mention an archived unit are flagged in the impact notes, not rewritten.
 * A future-dated relocation is not copied into the older `BuildingConfig` unit profiles.

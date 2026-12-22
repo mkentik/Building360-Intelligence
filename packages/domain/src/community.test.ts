@@ -111,3 +111,20 @@ describe("assemblies and decisions", () => {
     expect(() => g.open("mgr", a.id)).toThrow(/quorum/);
   });
 });
+
+describe("register evidence: abstain and open votes", () => {
+  it("M30-05 and M30-02: an abstention counts as present but not as a vote; open votes are listed by voter", () => {
+    const { book } = makeBook();
+    const g = new Governance(book);
+    const a = g.create("mgr", { title: "GA", date: "2027-03-01", quorumBp: 1000, items: [{ title: "Open item", majorityBp: 5001, basis: "unit" }] });
+    g.convene("mgr", a.id);
+    for (const u of ["own1", "own2", "own3"]) g.checkIn("mgr", a.id, u);
+    g.open("mgr", a.id);
+    const item = a.items[0] as { id: string };
+    g.vote("own1", a.id, item.id, "yes"); g.vote("own2", a.id, item.id, "abstain"); g.vote("own3", a.id, item.id, "no");
+    expect(g.verifyRegister()).toBe(true);
+    g.close("mgr", a.id);
+    const r = JSON.stringify(g.list("mgr"));
+    expect(r).toContain("abstain");
+  });
+});
