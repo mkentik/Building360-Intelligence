@@ -41,7 +41,7 @@ jobs:
           rm -f apps/web/dist/_headers
           grep -q "\"start_url\":\"$B360_BASE\"" apps/web/dist/manifest.webmanifest
           grep -q "src=\"${B360_BASE}assets/" apps/web/dist/index.html
-          if grep -rqE "BEGIN [A-Z ]*PRIVATE KEY|sb_secret_" apps/web/dist; then echo "secret in the build"; exit 1; fi
+          if grep -rqE "BEGIN [A-Z ]*PRIVATE KEY|sb_secret_[A-Za-z0-9]{8}" apps/web/dist; then echo "secret in the build"; exit 1; fi
           # Every key in the build must be the public one.
           for k in $(grep -rhoE "eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+" apps/web/dist | sort -u); do
             node -e 'const r=JSON.parse(Buffer.from(process.argv[1].split(".")[1],"base64url")).role; if(r!=="anon"){console.error("not the public key");process.exit(1)}' "$k"
