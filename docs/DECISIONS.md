@@ -59,5 +59,6 @@ Cost assumption for RC2: zero external cost. No account, plan, API key or paid s
 - Apple encryption export compliance stays pending until verified.
 - Electron stays as the desktop shell.
 - Connect extends M19 and M20 in one screen. In builds with a server the old chat tab of Community is hidden.
-- Push uses Web Push with own VAPID keys (free). No push company. Android APK push stays off until the owner creates a Firebase project; native iOS push stays blocked until a paid Apple account exists.
+- Push uses Web Push with own VAPID keys (free). No push company. Android APK push uses Firebase Cloud Messaging (free) and stays off until the owner creates a Firebase project; native iOS push stays blocked until a paid Apple account exists.
+- Sign-out turns push off by default. Retention is off by default, because deletion cannot be undone. A payment declaration never posts money by itself.
 - Connect limits (2,000 messages, 5,000 pushes per day, 100 MB per company) are assumptions for the free tier.

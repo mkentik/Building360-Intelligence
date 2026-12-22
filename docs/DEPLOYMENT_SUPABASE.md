@@ -31,6 +31,8 @@ This needs the owner. RC3 does not create a project. Steps:
 ### Connect
 Migration 10 needs the extension `pg_net`, a private Storage bucket (made by the migration) and Realtime with private channels. Deploy `supabase/functions/connect-push` without JWT check (it checks its own secret), then set `push_url` and `contact` in `b360.connect_config`. See `CONNECT.md`.
 
+Migration 11 adds the file check and retention, migration 12 declarations and invitations. Deploy `supabase/functions/onboard` without JWT check too: it accepts only a valid invitation code. Public sign-up stays off.
+
 ## 5. Costs
 RC3 assumes the free tier and no paid add-on. The production build sets the subscription tier to `enterprise` with billing off. This is an explicit assumption. Real plans and prices need an owner decision.
 

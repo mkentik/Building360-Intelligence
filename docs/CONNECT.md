@@ -7,13 +7,13 @@ Connect extends M19 (community messaging) and M20 (announcements). It replaces t
 |---|---|---|
 | Private and group messages in real time | Tested | `connect.live.test.ts` (two real staging accounts), `connect-browser-e2e.cjs` (two browser profiles), `91_connect.sql` |
 | Building and service channels | Tested | same files; a contractor sees only channels where they were added |
-| Attachments (JPEG, PNG, WebP, PDF, 5 MB, 5 per message) | Tested | private bucket, SHA-256 check on open, other residents refused. **No virus scanner.** Only type, size and first bytes are checked |
+| Attachments (JPEG, PNG, WebP, PDF, 5 MB, 5 per message) | Tested | private bucket, SHA-256 check on open, other residents refused. See "Files" below. **Not a signature antivirus** |
 | Search, sent/delivered/read, unread counters | Tested | same files. In the building channel only a number of readers is shown, never names |
 | Mute, block, report, moderation | Tested | `91_connect.sql`, `connect.test.tsx`, live test for block |
 | Push in an installed or open PWA, also with the app closed | Tested in Chromium on Linux with the real Google push service | `connect-browser-e2e.cjs --push`, result in `screenshots/connect/evidence-push.json` |
-| Push on an Android phone through the PWA | Same code path, **not tested on a phone** | needs a person with a phone |
-| Push on iOS 16.4 or later through the PWA on the Home Screen | Implemented, **not tested** | needs a person with an iPhone |
-| Push inside the Android APK | **Integration-ready, does not work yet** | the server part (`fcm.ts`) is written and never ran. It needs a free Firebase project of the owner. The app plugin is not added: without the Firebase file the app stops at start |
+| Push on an Android phone through the installed PWA | Same code path, **not tested on a phone** | see "Tests on real devices" |
+| Push on iPhone and iPad (16.4 or later) through the PWA on the Home Screen | Implemented, **not tested** | see "Tests on real devices" |
+| Push inside the Android APK | **Built. Tested on emulators except for the delivery by Google** | `android-push-e2e.cjs` on Android 14 and 16: with the app in the background, closed, and on a locked sleeping phone the notification arrives. The test plays Google's part. The check of the text on the lock screen is still open. Real delivery needs the owner's free Firebase project |
 | Push inside a native iOS app | **Blocked** | needs a paid Apple Developer account (USD 99 per year) |
 | Notifications for messages, expenses, payments, approvals, meetings, votes, maintenance, emergencies | Tested in SQL for every kind; emergency and statement also live | `91_connect.sql`, `connect.live.test.ts` |
 | Links to the right screen | Tested | `connect.test.tsx`, browser test. The link has ids only and works after sign-in |
@@ -26,7 +26,7 @@ Connect extends M19 (community messaging) and M20 (announcements). It replaces t
 "Two devices" in the tests means two separate browser profiles on one computer. No physical phone was used.
 
 ## Results of the browser test (staging, 2026-12-22)
-15 of 15 checks passed. With no window open, the notification arrived about 0.6 seconds after the send. With the whole browser of the receiver switched off, it arrived after the browser started again, and the server showed `delivered`.
+18 of 18 checks passed, now with a photo that loses its hidden data, a payment declaration between two accounts, and the sign-out. With no window open, the notification arrived about 1 second after the send. After the sign-out nothing arrived. With the whole browser of the receiver switched off, it arrived after the browser started again, and the server showed `delivered`.
 
 The test container closes Google's port 5228, so the browser used Google's second port, 443. A brand new browser profile registers itself at Google twice in its first seconds, and the first address stops working. The test waits 12 seconds and turns notifications on again. The app repairs a changed address at each sign-in.
 
@@ -36,7 +36,7 @@ The test container closes Google's port 5228, so the browser used Google's secon
 - Management, auditors and company administrators cannot read private channels. A moderator sees only the reported message.
 - The push worker (Edge Function) accepts only calls with a secret that lives in the database. The VAPID private key is in the database, never in the repository or in an app. Messages are encrypted for the device (RFC 8291).
 - The server sends only to known push services, so it cannot be used to call other addresses.
-- Signing out does not turn push off. The screen says so. A device that a second person uses moves to that person at sign-in.
+- Signing out turns push off on this device: the server forgets the device, and the device gives up its address. A person can choose "Keep them on after I sign out" in the settings. A device that a second person uses moves to that person at sign-in.
 
 ## Limits per company (editable by the project owner in SQL, table `b360.connect_limits`)
 | Limit | Default |
@@ -52,8 +52,26 @@ These defaults are assumptions chosen for the Supabase Free Tier, not measured d
 1. Set a real contact for push services: `update b360.connect_config set contact = 'mailto:...'`. The current value is a placeholder, and Apple can refuse it.
 2. Set `push_url` to the address of the deployed `connect-push` function.
 3. Test on one Android phone and one iPhone.
-4. Decide on a virus scanner and on how long messages and files are kept. There is no automatic deletion.
-5. For push inside the APK: create the free Firebase project, add `google-services.json` to the build and the service account to the function secret `FCM_SERVICE_ACCOUNT`.
+4. Decide how long messages and files are kept. Automatic deletion exists but is off, because it cannot be undone.
+5. For push inside the APK, create a free Firebase project with one Android app per package name (`com.mkentik.building360.staging`, `com.mkentik.building360`). Put the content of `google-services.json` in the GitHub secret `B360_GOOGLE_SERVICES_JSON`, and the service account JSON in the Supabase function secret `FCM_SERVICE_ACCOUNT`. Never commit either file.
+
+## Files: what the check does and does not do
+The device and then the server (`inspect.ts`, the same code) read the whole file. They refuse a file when its structure does not match its type, when a PDF has scripts, launch actions, embedded files, forms that send data or encryption, when anything follows the end of the file, and when an image has unreasonable dimensions. Plain web links in a PDF stay allowed. A file that the server has not checked cannot be sent or opened. The SHA-256 of a refused file goes on a block list. Photos lose place, camera and comments before the upload.
+
+This is not an antivirus with signatures. A new attack inside a valid image can pass. The app never runs a file; it opens it in the browser's own viewer.
+
+**Retention.** A company administrator sets days for messages and files, and can stop all deletion (hold). Both are off by default.
+
+## Payment declarations and invitations
+- A resident declares a payment (amount, date, method, reference). It posts nothing. The management records a new payment or links an existing one with the same unit and amount, or refuses with a reason. One declaration can lead to one payment only.
+- A manager invites owners, tenants, contractors and committee voters; a company administrator also invites staff. The code is shown once, works once, for one email, and expires. The app sends no email. Nobody proves by email that the address belongs to the person: give the code in person.
+- An invited person makes the account with the code (function `onboard`), sets up the second sign-in step, and only then gets the access.
+
+## Tests on real devices (still open)
+Use the staging web address and a synthetic account on each device.
+1. Android phone, Chrome: install the app, sign in, turn notifications on. Close the app, lock the phone, send a message from another account. Expect a notification without sender or text. Tap it, sign in, and the conversation opens.
+2. iPhone, then iPad, 16.4 or later, Safari: Share, Add to Home Screen, open from the icon, then the same steps.
+3. On each: sign out, send again, expect nothing.
 
 ## Run the tests
 `bash supabase/tests/run.sh` (SQL), `pnpm run check`, and with the private staging settings `src/connect.live.test.ts` and `node scripts/connect-browser-e2e.cjs [--push]`.

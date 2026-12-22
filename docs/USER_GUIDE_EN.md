@@ -91,8 +91,15 @@ Sign-in runs on this device and is not a substitute for a server. Data lives onl
 * Under your message you see **Sent**, **Delivered** or **Read**. Without a connection you can still write. The message waits on the device and leaves when the connection is back and you are signed in.
 * You can mute a conversation, block a person or report a message. A moderator sees only the message that you reported.
 * **Notification settings**: choose the kinds, the quiet hours and whether the lock screen shows the text. It is off at first. Emergency notices always arrive.
-* **Turn on** starts notifications on this device, also when the app is closed. On an iPhone, first add the app to the Home Screen (iOS 16.4 or later). Inside the Android APK notifications do not work yet; use the web app in Chrome.
-* Signing out does not stop notifications. Use **Turn off on this device** before you give the device to another person.
+* **Turn on** starts notifications on this device, also when the app is closed. On an iPhone, first add the app to the Home Screen (iOS 16.4 or later). Inside the Android APK notifications work only after the owner adds the Firebase settings; until then use the web app in Chrome.
+* Signing out stops notifications on this device. If you want them after signing out too, tick **Keep them on after I sign out** in the notification settings.
+* **Files**: photos lose the place and camera data before they leave your device. A file with scripts or with a wrong structure is refused.
+
+## Payments you made and invitations
+
+* Owner or tenant: open **Units**, then **Declare a payment**. The books change only after the management confirms. You see the answer in the same list.
+* Management: open **Residents**. Confirm a declared payment or refuse it with a reason. If the payment is already in the books, choose it from the list, so it is not recorded twice.
+* Management: **Invitations** makes a code for one email. The app sends no email. Give the code to the person yourself. The person opens the sign-in screen and chooses **I have an invitation code**.
 
 ## Property structure (managers and organisation administrators)
 
