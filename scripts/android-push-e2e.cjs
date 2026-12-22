@@ -4,7 +4,7 @@
 // Firebase project. Needs `adb` with one emulator (google_apis image, `adb root` works) and the staging APK built with synthetic settings.
 //   node scripts/android-push-e2e.cjs app-debug.apk [folder for screenshots]
 const { execFileSync } = require('node:child_process');
-const { mkdirSync, writeFileSync } = require('node:fs');
+const { mkdirSync, readFileSync, writeFileSync } = require('node:fs');
 const { join } = require('node:path');
 
 const APK = process.argv[2], OUT = process.argv[3] || 'out-android-push', PKG = 'com.mkentik.building360.staging', PIN = '1234';
@@ -16,7 +16,8 @@ const quiet = (c) => { try { return sh(c); } catch { return ''; } };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (what, fn, ms = 30000) => { const end = Date.now() + ms; for (;;) { let r = null; try { r = await fn(); } catch { /* next try */ } if (r) return r; if (Date.now() > end) throw new Error(`timeout: ${what}`); await wait(700); } };
 const running = () => quiet(`pidof ${PKG}`) !== '';
-const screen = () => { sh('uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; true'); return sh('cat /sdcard/ui.xml').replace(/&amp;/g, '&').replace(/&#10;/g, ' '); };
+let dumped = '';
+const screen = () => { dumped = sh('rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml 2>&1; true'); return sh('cat /sdcard/ui.xml').replace(/&amp;/g, '&').replace(/&#10;/g, ' '); };
 const shot = (name) => { try { writeFileSync(join(OUT, `${name}.png`), execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64e6, timeout: 30000 })); } catch { /* the picture is extra */ } };
 /** The notifications of the app that Android holds right now. */
 const shown = () => sh('dumpsys notification --noredact').split(/\n(?= {4}NotificationRecord\()/).slice(1).filter((r) => r.includes(`pkg=${PKG}`) && !/^ {4}NotificationRecord.*\n[^]*?mArchive/.test(r.slice(0, 200)))
@@ -38,8 +39,8 @@ const check = async (name, fn) => {
   try { const x = await fn(); results.push({ ok: true, name }); console.log(`PASS ${name}${x ? ` (${x})` : ''}`); }
   catch (e) { stop = true; results.push({ ok: false, name, error: String(e.message).slice(0, 500) }); console.log(`FAIL ${name}: ${e.message}`); shot('failure');
     const texts = [...quiet('cat /sdcard/ui.xml').matchAll(/(?:text|content-desc)="([^"]+)"/g)].map((m) => m[1]);
-    console.log(`on the screen: ${JSON.stringify(texts)}`); console.log(quiet('dumpsys window | grep -iE "mCurrentFocus|keyguard|lockscreen" | head -30'));
-    if (process.env.CI) { try { console.log(`SHOT ${execFileSync('convert', [join(OUT, 'failure.png'), '-resize', '360x', '-quality', '50', 'jpg:-'], { maxBuffer: 9e6 }).toString('base64')}`); } catch { console.log('no small picture'); } }
+    console.log(`dump: ${dumped}`); console.log(`on the screen: ${JSON.stringify(texts)}`); console.log(quiet('dumpsys window | grep -iE "mCurrentFocus|keyguard|lockscreen" | head -30'));
+    if (process.env.CI) { try { console.log(`SHOT ${readFileSync(join(OUT, 'failure.png')).toString('base64')}`); } catch { console.log('no picture'); } }
     writeFileSync(join(OUT, 'failure.txt'), [quiet('logcat -d -t 400'), quiet('dumpsys notification --noredact | head -200'), quiet('cat /sdcard/ui.xml')].join('\n\n=====\n\n')); }
 };
 
