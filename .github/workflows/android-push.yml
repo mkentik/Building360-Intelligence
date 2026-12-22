@@ -17,7 +17,7 @@ jobs:
   build:
     name: Test package
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
@@ -46,12 +46,11 @@ jobs:
     name: Android API ${{ matrix.api }}
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         api: [34, 36]
-        shard: [1, 2]
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
@@ -75,10 +74,6 @@ jobs:
           for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $s 0; done
       - name: Notifications with the app in the background, closed, and on a locked phone
         run: node scripts/android-push-e2e.cjs apk/app-debug.apk out
-      - name: Cold start probe (temporary)
-        if: always()
-        timeout-minutes: 18
-        run: node scripts/zz-cold-start-probe.cjs
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "android-push-evidence-api${{ matrix.api }}-${{ matrix.shard }}", path: out, if-no-files-found: ignore }
+        with: { name: "android-push-evidence-api${{ matrix.api }}", path: out, if-no-files-found: ignore }

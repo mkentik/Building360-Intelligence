@@ -128,6 +128,14 @@ const check = async (name, fn) => {
     if (shown().some((x) => x.tag === 'n9')) throw new Error('shown after the sign-out');
     return `others still listed: ${before.join(', ') || 'none'}`;
   });
+  await check('the open app stays open when Google Play services restarts itself', async () => {
+    // Android ends every app that holds a content provider of the process that went away. That closed the app in two earlier runs.
+    launch(); await until('the sign-in screen', () => /Sign in/.test(screen()), 60000); await wait(6000);
+    const pid = sh(`pidof ${PKG}`); quiet('logcat -c');
+    sh('am force-stop com.google.android.gms'); await wait(6000);
+    const now = quiet(`pidof ${PKG}`);
+    if (now !== pid) throw new Error(`the app was ended: ${quiet(`logcat -d | grep "Killing.*${PKG}" | tail -2`)}`);
+  });
   writeFileSync(join(OUT, 'evidence.json'), `${JSON.stringify({ at: new Date().toISOString(), device: `Android emulator, API ${api}, ${sh('getprop ro.product.model')}`, note: 'Google to phone transport is not part of this test: no Firebase project.', results }, null, 2)}\n`);
   const bad = results.filter((r) => !r.ok).length;
   console.log(`${results.length - bad}/${results.length} passed on API ${api}`);
