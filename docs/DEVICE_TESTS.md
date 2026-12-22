@@ -57,4 +57,4 @@ Every delivery has a record: time sent, answer of the push service and time of a
 
 ## Already tested without a phone
 - Steps 1, 3, 6, 7, 8 and 11 with these two accounts in desktop Chromium **on the public address**, with Google's real push service (18 of 18 checks).
-- The Android app on emulators with Android 14 and 16: background, closed, locked and asleep, tap, signed out, and a restart of Google Play services (8 checks). The test played Google's part.
+- The Android app on emulators with Android 14 and 16: background, closed, locked and asleep, tap, signed out (7 of 7 checks). The test played Google's part.

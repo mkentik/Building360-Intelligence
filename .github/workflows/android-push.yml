@@ -39,15 +39,13 @@ jobs:
           npm run copy-web
           npx cap sync android
           cd android && ./gradlew assembleDebug testDebugUnitTest --no-daemon
-      - name: Second build with the emoji part (temporary)
+      - name: Two comparison packages (temporary)
         run: |
-          A=packaging/mobile/android/app; mkdir -p two; cp $A/build/outputs/apk/debug/app-debug.apk two/without.apk
-          python3 - <<'PY'
-          import re
-          p='packaging/mobile/android/app/src/main/AndroidManifest.xml'; s=open(p).read()
-          n=re.sub(r'\s*<provider\s+android:name="androidx.startup.*?</provider>','',s,flags=re.S); assert n!=s; open(p,'w').write(n)
-          PY
-          cd packaging/mobile/android && ./gradlew assembleDebug --no-daemon -q && cp app/build/outputs/apk/debug/app-debug.apk ../../../two/with.apk
+          mkdir -p two; T=$PWD/two; cd packaging/mobile/android; cp app/build/outputs/apk/debug/app-debug.apk $T/app.apk
+          M=app/src/main/java/demo/building360/intelligence/MainActivity.java
+          one() { printf 'package demo.building360.intelligence;\npublic class MainActivity extends android.app.Activity {\n  @Override protected void onCreate(android.os.Bundle b) { super.onCreate(b); %s }\n}\n' "$1" > $M; ./gradlew assembleDebug --no-daemon -q; cp app/build/outputs/apk/debug/app-debug.apk $T/$2.apk; }
+          one 'android.widget.TextView t = new android.widget.TextView(this); t.setText("native"); setContentView(t);' native
+          one 'android.webkit.WebView w = new android.webkit.WebView(this); setContentView(w); w.loadData("<p>bare</p>", "text/html", null);' webview
       - uses: actions/upload-artifact@v4
         with: { name: two, path: two, retention-days: 3 }
       - uses: actions/upload-artifact@v4
@@ -90,7 +88,7 @@ jobs:
       - name: Provider probe (temporary)
         if: always()
         timeout-minutes: 14
-        run: node scripts/zz-provider-probe.cjs two/with.apk two/without.apk
+        run: node scripts/zz-provider-probe.cjs two/native.apk two/webview.apk two/app.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "android-push-evidence-api${{ matrix.api }}", path: out, if-no-files-found: ignore }

@@ -22,6 +22,11 @@
    "detail": ""
   },
   {
+   "name": "320-el-light: finance reports: alerts, comparison, annual statement",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "320-el-light: home layout",
    "ok": true,
    "detail": ""
@@ -53,6 +58,21 @@
   },
   {
    "name": "320-el-light: payments: threshold",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: report-alerts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: report-annual layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: report-compare layout",
    "ok": true,
    "detail": ""
   },
@@ -117,6 +137,11 @@
    "detail": ""
   },
   {
+   "name": "320-en-light: finance reports: alerts, comparison, annual statement",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "320-en-light: home layout",
    "ok": true,
    "detail": ""
@@ -148,6 +173,21 @@
   },
   {
    "name": "320-en-light: payments: threshold",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: report-alerts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: report-annual layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: report-compare layout",
    "ok": true,
    "detail": ""
   },
@@ -212,6 +252,11 @@
    "detail": ""
   },
   {
+   "name": "360-el-dark: finance reports: alerts, comparison, annual statement",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "360-el-dark: home layout",
    "ok": true,
    "detail": ""
@@ -243,6 +288,21 @@
   },
   {
    "name": "360-el-dark: payments: threshold",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: report-alerts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: report-annual layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: report-compare layout",
    "ok": true,
    "detail": ""
   },
@@ -307,6 +367,11 @@
    "detail": ""
   },
   {
+   "name": "390-el-light: finance reports: alerts, comparison, annual statement",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "390-el-light: home layout",
    "ok": true,
    "detail": ""
@@ -338,6 +403,21 @@
   },
   {
    "name": "390-el-light: payments: threshold",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: report-alerts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: report-annual layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: report-compare layout",
    "ok": true,
    "detail": ""
   },
@@ -402,6 +482,11 @@
    "detail": ""
   },
   {
+   "name": "390-en-dark: finance reports: alerts, comparison, annual statement",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "390-en-dark: home layout",
    "ok": true,
    "detail": ""
@@ -433,6 +518,21 @@
   },
   {
    "name": "390-en-dark: payments: threshold",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: report-alerts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: report-annual layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: report-compare layout",
    "ok": true,
    "detail": ""
   },
@@ -497,6 +597,11 @@
    "detail": ""
   },
   {
+   "name": "desktop-el-light: finance reports: alerts, comparison, annual statement",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "desktop-el-light: home layout",
    "ok": true,
    "detail": ""
@@ -528,6 +633,21 @@
   },
   {
    "name": "desktop-el-light: payments: threshold",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: report-alerts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: report-annual layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: report-compare layout",
    "ok": true,
    "detail": ""
   },
@@ -592,6 +712,11 @@
    "detail": ""
   },
   {
+   "name": "desktop-en-dark: finance reports: alerts, comparison, annual statement",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "desktop-en-dark: home layout",
    "ok": true,
    "detail": ""
@@ -623,6 +748,21 @@
   },
   {
    "name": "desktop-en-dark: payments: threshold",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: report-alerts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: report-annual layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: report-compare layout",
    "ok": true,
    "detail": ""
   },
@@ -687,6 +827,11 @@
    "detail": ""
   },
   {
+   "name": "tablet-el-dark: finance reports: alerts, comparison, annual statement",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "tablet-el-dark: home layout",
    "ok": true,
    "detail": ""
@@ -718,6 +863,21 @@
   },
   {
    "name": "tablet-el-dark: payments: threshold",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: report-alerts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: report-annual layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: report-compare layout",
    "ok": true,
    "detail": ""
   },
@@ -782,6 +942,11 @@
    "detail": ""
   },
   {
+   "name": "tablet-en-light: finance reports: alerts, comparison, annual statement",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "tablet-en-light: home layout",
    "ok": true,
    "detail": ""
@@ -813,6 +978,21 @@
   },
   {
    "name": "tablet-en-light: payments: threshold",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: report-alerts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: report-annual layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: report-compare layout",
    "ok": true,
    "detail": ""
   },

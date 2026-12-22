@@ -88,6 +88,13 @@ async function run(browser, k) {
     await press(btn(g('Save threshold', /Αποθήκευση ορίου/))); await page.locator('.okmsg').first().waitFor();
   });
   await part('bills', async () => { await tab(g('Bills', 'Λογαριασμοί'), 'fin'); await look('bills'); });
+  await part('finance reports: alerts, comparison, annual statement', async () => {
+    await tab(g('Reports', 'Αναφορές'), 'fin');
+    await press(btn(g('Alerts', 'Ειδοποιήσεις ορίων'))); await page.getByLabel(g(/operating cash is below/, /λειτουργικά διαθέσιμα είναι κάτω/)).fill('999999');
+    await press(btn(g('Save the limits', 'Αποθήκευση ορίων'))); await page.getByText(g(/is below your limit of/, /κάτω από το όριό σας/)).waitFor(); await look('report-alerts');
+    await press(btn(g('Comparison', 'Σύγκριση'))); await page.getByText(g('Total', 'Σύνολο'), { exact: true }).first().waitFor(); await look('report-compare');
+    await press(btn(g('Annual statement', 'Ετήσια κατάσταση'))); await page.getByText(g('Balance at the end', 'Υπόλοιπο στο τέλος'), { exact: true }).waitFor(); await look('report-annual');
+  });
   await part('contracts', async () => { await tab(g('Maintenance', 'Συντήρηση'), 'prop'); await press(btn(g('Contracts and parts', /Συμβάσεις/))); await page.locator('main details summary').first().click().catch(() => {}); await look('contracts'); });
   await part('incidents', async () => { await tab(g('Community', 'Κοινότητα'), 'task'); await press(btn(g('Requests and faults', 'Αιτήματα και βλάβες'))); await look('incidents'); });
   await part('wizard: 8 houses with resume after reload', async () => {

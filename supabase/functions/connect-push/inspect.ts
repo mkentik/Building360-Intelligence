@@ -85,8 +85,11 @@ const names = (s: string) => s.replace(/#([0-9A-Fa-f]{2})/g, (_, h: string) => S
 async function inflate(b: Uint8Array, room: number): Promise<string | null> {
   try {
     const r = new Blob([b.slice()]).stream().pipeThrough(new DecompressionStream("deflate")).getReader();
-    let out = "", n = 0;
-    for (;;) { const { done, value } = await r.read(); if (done) return out; n += value.length; if (n > room) { await r.cancel(); return null; } out += text(value); }
+    // First count, then make text: a small file that opens to a huge one must be refused before it costs time. Only ASCII names are searched here.
+    const parts: Uint8Array[] = [];
+    for (let n = 0; ;) { const { done, value } = await r.read(); if (done) break; n += value.length; if (n > room) { await r.cancel(); return null; } parts.push(value); }
+    const latin = new TextDecoder("latin1");
+    return parts.map((p) => latin.decode(p)).join("");
   } catch { return null; }
 }
 async function pdf(b: Uint8Array): Promise<InspectResult> {

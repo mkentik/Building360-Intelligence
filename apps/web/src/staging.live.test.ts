@@ -6,7 +6,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { Book, Onboarding, PropertyStructure, base32Decode, totp } from "@b360/domain";
+import { Book, Funds, Onboarding, PropertyStructure, Reports, Treasury, base32Decode, totp } from "@b360/domain";
 import { BackendError, type AuthResult } from "./backend";
 import { createSupabaseBackend } from "./supabaseBackend";
 import { equalRule, sharesRule } from "./seed";
@@ -139,8 +139,14 @@ describe.skipIf(!on)("staging: real server, eight sessions", () => {
     const mid = book.unitBalanceFor(tr.id, "U1");
     expect(mid.outstandingMinor).toBe(before - 5000); // partial payment: the rest stays open
     expect(book.reconcile(tr.id).ok).toBe(true);
+    const reports = (b: Book) => { const f = new Funds(b), t = new Treasury(b); return new Reports(b, (u) => f.position(u), (u, y) => t.budgetVsActual(u, y)); };
+    reports(book).setLimits(tr.id, { warnBp: 8000, minCashMinor: 12345 });
     const c = await be.commitBook(tok, ORG, BID, 1, { ...book.snapshot(), memberships: [] });
     expect(c.version).toBe(2);
+    // alert limits and the annual statement come back from the server as they were
+    const again = Book.restore({ ...((await be.loadBook(tok, ORG, BID)).snapshot as never as ReturnType<Book["snapshot"]>), memberships: members as never }, when);
+    expect(reports(again).limits(tr.id)).toEqual({ warnBp: 8000, minCashMinor: 12345 });
+    expect(reports(again).annualStatement(tr.id, "U1", 2027)).toMatchObject({ openingMinor: 0, chargedMinor: before, paidMinor: 5000, closingMinor: before - 5000 });
     // the manager still holds version 1: a second writer gets a conflict, not a silent overwrite
     await expect(be.commitBook((s2["manager"] as AuthResult).accessToken, ORG, BID, 1, { ...book.snapshot(), memberships: [] })).rejects.toMatchObject({ code: "VERSION_CONFLICT" });
     // the auditor may read but not write
