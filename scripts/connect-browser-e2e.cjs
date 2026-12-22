@@ -187,7 +187,9 @@ const bubble = (p, text) => p.locator('.cn-thread .msg', { hasText: text });
 
 async function pushTests(a, b, run) {
   const worker = async (ctx) => { const w = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker', T); return w; };
-  const shown = async (ctx) => (await worker(ctx)).evaluate(async () => (await self.registration.getNotifications()).map((n) => ({ title: n.title, body: n.body, tag: n.tag, url: n.data && n.data.url })));
+  // Through the worker's own line: a plain read during a push takes the notification out of Chromium's list (scripts/notification-order-e2e.cjs).
+  /* global inOrder */
+  const shown = async (ctx) => (await worker(ctx)).evaluate(async () => (await inOrder(() => self.registration.getNotifications())).map((n) => ({ title: n.title, body: n.body, tag: n.tag, url: n.data && n.data.url })));
   const until = async (fn, ms) => { const end = Date.now() + ms; for (;;) { const r = await fn(); if (r) return r; if (Date.now() > end) throw new Error('timeout'); await new Promise((x) => setTimeout(x, 500)); } };
   await check('push: this device subscribes at the real push service of the browser', async () => {
     await b.page.locator('.subnav').first().getByRole('button', { name: 'Notification settings' }).click();

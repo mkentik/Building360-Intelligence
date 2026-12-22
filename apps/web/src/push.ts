@@ -101,5 +101,13 @@ export async function tidy(unreadIds: ReadonlySet<number>, count: number): Promi
   if (n) { await n.tidy({ unread: [...unreadIds] }); return; }
   const nav = navigator as { setAppBadge?: (n: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
   await (count > 0 ? nav.setAppBadge?.(count) : nav.clearAppBadge?.())?.catch(() => undefined);
-  for (const n of (await (await worker())?.getNotifications?.()) ?? []) { const id = /^n([0-9]+)$/.exec(n.tag)?.[1]; if (id && !unreadIds.has(Number(id))) n.close(); }
+  // The service worker does it in one line with the notifications that arrive (see push-sw.js). Without a worker that answers, the page does it.
+  const r = await worker();
+  if (r?.active && await new Promise<boolean>((done) => {
+    const ch = new MessageChannel();
+    const late = setTimeout(() => done(false), 4000);
+    ch.port1.onmessage = () => { clearTimeout(late); ch.port1.close(); done(true); };
+    r.active?.postMessage({ b360tidy: [...unreadIds] }, [ch.port2]);
+  })) return;
+  for (const n of (await r?.getNotifications?.()) ?? []) { const id = /^n([0-9]+)$/.exec(n.tag)?.[1]; if (id && !unreadIds.has(Number(id))) n.close(); }
 }
