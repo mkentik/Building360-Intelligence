@@ -23,6 +23,7 @@ export const ACTIONS = [
   "org:portfolio", "staff:manage", "branding:manage", "apitoken:manage", "import:run", "export:run", "privacy:manage", "privacy:request:own",
   "subscription:manage", "usage:read", "backup:manage",
   "structure:manage", "structure:approve",
+  "supplier:pay", "expense:approve",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -46,11 +47,11 @@ export const ROLE_ACTIONS: Readonly<Record<Role, readonly Action[]>> = {
     "building:configure", "member:manage", "ledger:read", "audit:read", "summary:read", "announcement:read",
     "fund:read", "report:read", "document:read", "asset:read", "quote:read", "org:portfolio", "staff:manage", "branding:manage",
     "apitoken:manage", "import:run", "export:run", "privacy:manage", "subscription:manage", "usage:read", "backup:manage", "rotation:manage",
-    "structure:manage", "structure:approve",
+    "structure:manage", "structure:approve", "expense:approve",
   ],
   manager: [
     "building:configure", "member:manage", "service:manage", "rule:approve", "expense:draft", "period:preview", "period:publish",
-    "charge:reverse", "charge:adjust", "payment:record", "payment:reverse", "credit:apply",
+    "charge:reverse", "charge:adjust", "payment:record", "payment:reverse", "credit:apply", "supplier:pay", "expense:approve",
     "statement:read:any", "receipt:read:any", "ledger:read", "audit:read", "summary:read", "announcement:read", "vote:cast",
     "fund:manage", "fund:read", "project:manage", "refund:issue", "period:close", "bank:reconcile", "budget:manage", "arrangement:manage",
     "reminder:send", "report:read", "rotation:manage", "rotation:respond", "handover:sign", "occupancy:manage", "occupancy:read:own",
@@ -66,7 +67,7 @@ export const ROLE_ACTIONS: Readonly<Record<Role, readonly Action[]>> = {
     "workorder:manage", "booking:create", "quote:read", "occupancy:read:own", "privacy:request:own", "proxy:grant", "vote:cast",
   ],
   treasurer: [
-    "expense:draft", "period:preview", "payment:record", "payment:reverse", "credit:apply",
+    "expense:draft", "expense:approve", "period:preview", "supplier:pay", "payment:record", "payment:reverse", "credit:apply",
     "statement:read:any", "receipt:read:any", "ledger:read", "summary:read", "announcement:read",
     "fund:manage", "fund:read", "refund:issue", "bank:reconcile", "budget:manage", "arrangement:manage", "reminder:send", "report:read",
     "message:send", "document:read", "quote:read", "handover:sign", "rotation:respond", "occupancy:read:own", "privacy:request:own", "export:run",

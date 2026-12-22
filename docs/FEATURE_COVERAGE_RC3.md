@@ -8,11 +8,11 @@ Rule: "Implemented and tested" needs a test that exercises that behaviour. Mocks
 | Status | Count |
 |---|---:|
 | Implemented and tested | 210 |
-| Implemented but not fully tested | 132 |
+| Implemented but not fully tested | 141 |
 | Integration-ready | 0 |
 | Simulated | 5 |
 | Blocked | 4 |
-| Not implemented | 81 |
+| Not implemented | 72 |
 
 ## Per module
 
@@ -24,7 +24,7 @@ Rule: "Implemented and tested" needs a test that exercises that behaviour. Mocks
 | M04 Allocation | 6 | 2 | 0 | 0 | 0 |
 | M05 Allocation extensions | 3 | 5 | 0 | 0 | 0 |
 | M06 Allocation governance | 4 | 4 | 0 | 0 | 0 |
-| M07 Expenses | 4 | 2 | 0 | 0 | 2 |
+| M07 Expenses | 4 | 4 | 0 | 0 | 0 |
 | M08 Billing | 5 | 2 | 0 | 0 | 1 |
 | M09 Ledger | 7 | 1 | 0 | 0 | 0 |
 | M10 Payments | 6 | 1 | 0 | 0 | 1 |
@@ -50,8 +50,8 @@ Rule: "Implemented and tested" needs a test that exercises that behaviour. Mocks
 | M30 Voting | 6 | 1 | 0 | 0 | 1 |
 | M31 Assets | 3 | 5 | 0 | 0 | 0 |
 | M32 Maintenance | 6 | 2 | 0 | 0 | 0 |
-| M33 Incidents | 1 | 4 | 0 | 0 | 3 |
-| M34 Contracts | 4 | 0 | 0 | 0 | 4 |
+| M33 Incidents | 1 | 7 | 0 | 0 | 0 |
+| M34 Contracts | 4 | 4 | 0 | 0 | 0 |
 | M35 Vendor registry | 4 | 1 | 0 | 0 | 3 |
 | M36 Projects | 2 | 2 | 0 | 0 | 4 |
 | M37 Bookings and parking | 3 | 3 | 0 | 0 | 2 |
@@ -130,9 +130,9 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M07-01 | Expense entry | Implemented and tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Draft expense; UI Bills > Expenses |
 | M07-02 | Recurring templates | Implemented and tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Recurring generated once per month |
 | M07-03 | Supplier invoice metadata | Implemented but not fully tested | code: packages/domain/src/intelligence.ts; tests: packages/domain/src/platform.test.ts; note: Invoice fields extracted as rule-based suggestions; not stored as structured fields |
-| M07-04 | Multi-category split | Not implemented | note: One expense = one service |
+| M07-04 | Multi-category split | Implemented but not fully tested | code: packages/domain/src/book.ts (draftSplitExpense, approvals, paySupplier, reimburseManager); maintenance.ts (contract terms); community.ts (incident SLA, confirmation, recurrence); tests: packages/domain/src/batch4.test.ts; packages/domain/src/competitive.acceptance.test.ts; note: Split one invoice over several services, all-or-nothing, parts must equal the total. Domain only, no screen yet |
 | M07-05 | Expense date versus posting date | Implemented and tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Expense date and billing month are separate; tested |
-| M07-06 | Approval thresholds | Not implemented | note: No approval thresholds |
+| M07-06 | Approval thresholds | Implemented but not fully tested | code: packages/domain/src/book.ts (draftSplitExpense, approvals, paySupplier, reimburseManager); maintenance.ts (contract terms); community.ts (incident SLA, confirmation, recurrence); tests: packages/domain/src/batch4.test.ts; packages/domain/src/competitive.acceptance.test.ts; note: Approval threshold with separation of duties; publish blocked until a second person approves. Domain only, no screen yet |
 | M07-07 | Draft edit | Implemented but not fully tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Draft delete and re-enter; no in-place edit |
 | M07-08 | Duplicate-reference warning | Implemented and tested | code: packages/domain/src/intelligence.ts; tests: packages/domain/src/platform.test.ts; note: Duplicate invoice candidates (rule-based) |
 | M08-01 | Monthly period calendar | Implemented but not fully tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Monthly periods; no separate period calendar object |
@@ -339,18 +339,18 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M33-02 | Photo evidence | Implemented but not fully tested | code: packages/domain/src/community.ts; tests: packages/domain/src/community.test.ts; note: Attachments as document ids |
 | M33-03 | Priority triage | Implemented but not fully tested | code: packages/domain/src/community.ts; tests: packages/domain/src/community.test.ts; note: Priority stored |
 | M33-04 | Assignment | Implemented but not fully tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Work order from incident |
-| M33-05 | SLA tracking | Not implemented | note: No SLA timers |
+| M33-05 | SLA tracking | Implemented but not fully tested | code: packages/domain/src/book.ts (draftSplitExpense, approvals, paySupplier, reimburseManager); maintenance.ts (contract terms); community.ts (incident SLA, confirmation, recurrence); tests: packages/domain/src/batch4.test.ts; packages/domain/src/competitive.acceptance.test.ts; note: SLA targets by priority and breach status. Domain only; targets are a building decision, no timers or notifications |
 | M33-06 | Status notifications | Implemented but not fully tested | code: packages/domain/src/community.ts; tests: packages/domain/src/community.test.ts; note: Status history; in-app only |
-| M33-07 | Resolved confirmation | Not implemented | note: No resident confirmation step |
-| M33-08 | Recurring issue link | Not implemented | note: No recurring link |
+| M33-07 | Resolved confirmation | Implemented but not fully tested | code: packages/domain/src/book.ts (draftSplitExpense, approvals, paySupplier, reimburseManager); maintenance.ts (contract terms); community.ts (incident SLA, confirmation, recurrence); tests: packages/domain/src/batch4.test.ts; packages/domain/src/competitive.acceptance.test.ts; note: Reporter confirms or reopens. Domain only, no screen yet |
+| M33-08 | Recurring issue link | Implemented but not fully tested | code: packages/domain/src/book.ts (draftSplitExpense, approvals, paySupplier, reimburseManager); maintenance.ts (contract terms); community.ts (incident SLA, confirmation, recurrence); tests: packages/domain/src/batch4.test.ts; packages/domain/src/competitive.acceptance.test.ts; note: Suggested recurrences and staff links both ways. Domain only, no screen yet |
 | M34-01 | Supplier terms | Implemented and tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Contract terms |
 | M34-02 | Start-end dates | Implemented and tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Dates |
 | M34-03 | Notice deadline | Implemented and tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Notice days |
 | M34-04 | Renewal reminder | Implemented and tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Auto-renewal alert |
-| M34-05 | Price escalator record | Not implemented |  |
-| M34-06 | Scope checklist | Not implemented |  |
-| M34-07 | Warranty terms | Not implemented |  |
-| M34-08 | Termination evidence | Not implemented |  |
+| M34-05 | Price escalator record | Implemented but not fully tested | code: packages/domain/src/book.ts (draftSplitExpense, approvals, paySupplier, reimburseManager); maintenance.ts (contract terms); community.ts (incident SLA, confirmation, recurrence); tests: packages/domain/src/batch4.test.ts; packages/domain/src/competitive.acceptance.test.ts; note: Yearly price rise with clause; price on a date. Domain only |
+| M34-06 | Scope checklist | Implemented but not fully tested | code: packages/domain/src/book.ts (draftSplitExpense, approvals, paySupplier, reimburseManager); maintenance.ts (contract terms); community.ts (incident SLA, confirmation, recurrence); tests: packages/domain/src/batch4.test.ts; packages/domain/src/competitive.acceptance.test.ts; note: Scope checklist with date and person. Domain only |
+| M34-07 | Warranty terms | Implemented but not fully tested | code: packages/domain/src/book.ts (draftSplitExpense, approvals, paySupplier, reimburseManager); maintenance.ts (contract terms); community.ts (incident SLA, confirmation, recurrence); tests: packages/domain/src/batch4.test.ts; packages/domain/src/competitive.acceptance.test.ts; note: Warranty end and terms. Domain only |
+| M34-08 | Termination evidence | Implemented but not fully tested | code: packages/domain/src/book.ts (draftSplitExpense, approvals, paySupplier, reimburseManager); maintenance.ts (contract terms); community.ts (incident SLA, confirmation, recurrence); tests: packages/domain/src/batch4.test.ts; packages/domain/src/competitive.acceptance.test.ts; note: Termination needs reason and evidence; record kept. Domain only |
 | M35-01 | Onboard external contractor | Implemented and tested | code: packages/domain/src/procurement.ts; tests: packages/domain/src/procurement.test.ts; note: Manual vendor entry |
 | M35-02 | Trade categories | Implemented and tested | code: packages/domain/src/procurement.ts; tests: packages/domain/src/procurement.test.ts; note: Categories |
 | M35-03 | Service area | Not implemented |  |

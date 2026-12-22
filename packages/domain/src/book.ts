@@ -6,7 +6,7 @@ import { assertMinor, journalBalanced, paymentAllocate, sum } from "./money";
 import { allocateForPeriod, termSegments, type AllocationLine, type ManagerTerm, type Segment } from "./allocation";
 import { ACTION_FEATURE, DELEGABLE, GRANTABLE_BY, ROLE_ACTIONS, type Action } from "./permissions";
 import type {
-  AuditEntry, BookState, Charge, ChargeStatus, ExemptionRecord, Expense, Journal, JournalLine, Labels, Membership, Payment, Period,
+  AuditEntry, BookState, Charge, ChargeStatus, Disbursement, ExemptionRecord, Expense, Journal, JournalLine, Labels, Membership, Payment, Period,
   Receipt, RecurringExpense, Reversal, RuleVersion, Service, Statement, StatementLine, Unit,
 } from "./types";
 
@@ -129,7 +129,7 @@ export class Book {
     const state: BookState = {
       version: 1, orgId: input.orgId, buildingId: input.buildingId, name: input.name, timezone: input.timezone ?? "Europe/Athens", currency: "EUR",
       units: clone(input.units), memberships: [], managerTerms: [], services: [], recurring: [], expenses: [], periods: [], charges: [],
-      payments: [], receipts: [], reversals: [], journals: [], audit: [], idem: {}, counters: {}, refunds: [], settlements: [], ext: {},
+      payments: [], receipts: [], reversals: [], journals: [], audit: [], idem: {}, counters: {}, refunds: [], settlements: [], disbursements: [], ext: {},
     };
     const b = new Book(state, clock);
     for (const m of input.memberships) b.addMembershipRecord(m);
@@ -138,7 +138,7 @@ export class Book {
   }
   static restore(state: BookState, clock: Clock): Book {
     const c = clone(state);
-    const b = new Book({ ...c, refunds: c.refunds ?? [], settlements: c.settlements ?? [], ext: c.ext ?? {} }, clock);
+    const b = new Book({ ...c, refunds: c.refunds ?? [], settlements: c.settlements ?? [], disbursements: c.disbursements ?? [], ext: c.ext ?? {} }, clock);
     freezeRecords(b.s);
     const bad = b.integrityProblems();
     if (bad.length) throw new DomainError("INTEGRITY_FAILED", `stored history failed verification: ${bad[0]}`);
@@ -447,6 +447,113 @@ export class Book {
       return id;
     });
   }
+  /** One invoice, several services (M07-04). All parts are checked first; either every part is drafted or none. The parts must add up to the invoice total. */
+  draftSplitExpense(userId: string, input: { month: Month; totalMinor: number; date: IsoDate; description: string; evidence: string; supplier?: string; invoiceRef?: string; parts: { serviceId: string; amountMinor: number; description?: string }[] }): Expense[] {
+    this.need(userId, "expense:draft");
+    assertMinor(input.totalMinor, "invoice total", 1);
+    if (input.parts.length < 2) throw new DomainError("SPLIT_NEEDS_PARTS", "a split invoice needs at least two parts");
+    for (const p of input.parts) assertMinor(p.amountMinor, "part amount", 1);
+    if (sum(input.parts.map((p) => p.amountMinor)) !== input.totalMinor) throw new DomainError("SPLIT_SUM_MISMATCH", "the parts must add up to the invoice total");
+    for (const p of input.parts) {
+      const svc = this.s.services.find((x) => x.id === p.serviceId);
+      if (!svc) throw new DomainError("NOT_FOUND", "service not found");
+      if (!svc.enabled) throw new DomainError("SERVICE_DISABLED", "this service is disabled; no new charges without an approved rule");
+    }
+    if (this.s.closedThrough && input.month <= this.s.closedThrough) throw new DomainError("PERIOD_CLOSED", "this month is closed");
+    const group = this.nextId("IG");
+    const before = this.s.expenses.length;
+    const snapshotCounter = this.s.counters["E"] ?? 0;
+    try {
+      return input.parts.map((p) => this.draftExpense(userId, { serviceId: p.serviceId, month: input.month, amountMinor: p.amountMinor, description: p.description ?? input.description, evidence: input.evidence, date: input.date, ...(input.supplier ? { supplier: input.supplier } : {}), ...(input.invoiceRef ? { invoiceRef: input.invoiceRef } : {}), invoiceGroup: group }));
+    } catch (e) {
+      this.s.expenses.length = before; this.s.counters["E"] = snapshotCounter; // undo: no half-drafted invoice
+      throw e;
+    }
+  }
+  /** Expenses at or above this amount need a second person's approval before the period can be published. null turns the rule off. */
+  setApprovalThreshold(userId: string, amountMinor: number | null, evidence: string): void {
+    this.need(userId, "rule:approve");
+    if (amountMinor !== null) assertMinor(amountMinor, "approval threshold", 1);
+    if (!evidence.trim()) throw new DomainError("EVIDENCE_REQUIRED", "a decision reference is required");
+    this.ext<{ minor: number | null; evidence: string }>("approvals", () => ({ minor: null, evidence: "" })).minor = amountMinor;
+    this.ext<{ minor: number | null; evidence: string }>("approvals", () => ({ minor: null, evidence: "" })).evidence = evidence;
+    this.log(userId, "approval.threshold", "ok", undefined, { amountMinor: amountMinor ?? 0 });
+    this.changed();
+  }
+  approvalThreshold(): number | null { return this.ext<{ minor: number | null }>("approvals", () => ({ minor: null })).minor; }
+  /** Expenses still waiting for approval, for the selected month. */
+  pendingApprovals(userId: string, month: Month): Expense[] {
+    this.need(userId, "expense:approve");
+    const t = this.approvalThreshold();
+    return clone(this.s.expenses.filter((e) => e.period === month && e.status === "draft" && t !== null && e.amountMinor >= t && !e.approval));
+  }
+  approveExpense(userId: string, expenseId: string, note: string): Expense {
+    this.need(userId, "expense:approve", expenseId);
+    const e = this.s.expenses.find((x) => x.id === expenseId);
+    if (!e) throw new DomainError("NOT_FOUND", "expense not found");
+    if (e.status !== "draft") throw new DomainError("ALREADY_PUBLISHED", "published expenses cannot be approved");
+    if (e.draftedBy === userId) throw new DomainError("SEPARATION_OF_DUTIES", "the person who entered an expense cannot approve it");
+    if (e.approval) throw new DomainError("ALREADY_APPROVED", "this expense is already approved");
+    if (!note.trim()) throw new DomainError("REASON_REQUIRED", "an approval note is required");
+    e.approval = { by: userId, at: this.now(), note };
+    this.log(userId, "expense.approve", "ok", e.id, { amountMinor: e.amountMinor });
+    this.changed();
+    return clone(e);
+  }
+  private requireApprovals(month: Month): void {
+    const t = this.approvalThreshold();
+    if (t === null) return;
+    const waiting = this.s.expenses.filter((e) => e.period === month && e.status === "draft" && e.amountMinor >= t && !e.approval);
+    if (waiting.length > 0) throw new DomainError("APPROVAL_REQUIRED", `${waiting.length} expense(s) at or above the approval threshold wait for a second person`);
+  }
+  /**
+   * Pay a supplier. Entering an invoice never moves cash; this does. `source` "manager" means the manager paid personally:
+   * the supplier debt is replaced by a debt to the manager (payable:manager-advance), not by a cash outflow.
+   * Cash cannot go below zero. A bank account can only be overdrawn with an explicit confirmation.
+   */
+  paySupplier(userId: string, input: { amountMinor: number; source: "bank" | "cash" | "manager"; date: IsoDate; reference: string; supplier?: string; confirmOverdraft?: boolean; key: string }): string {
+    this.need(userId, "supplier:pay");
+    return this.idem("paysupplier", input.key, { ...input, key: undefined }, () => {
+      assertMinor(input.amountMinor, "payment to supplier", 1);
+      assertIsoDate(input.date, "payment date");
+      if (input.date > this.today()) throw new DomainError("FUTURE_DATE", "payment date cannot be in the future");
+      if (!input.reference.trim()) throw new DomainError("REFERENCE_REQUIRED", "a payment reference or evidence note is required");
+      if (!["bank", "cash", "manager"].includes(input.source)) throw new DomainError("INVALID_METHOD", "unknown payment source");
+      this.requireOpenDate(input.date);
+      if (this.balanceOf("payable:supplier", "credit") < input.amountMinor) throw new DomainError("INSUFFICIENT_PAYABLE", "the payment is larger than the unpaid supplier invoices");
+      if (input.source === "cash" && this.balanceOf("cash", "debit") < input.amountMinor) throw new DomainError("INSUFFICIENT_CASH", "there is not enough cash; cash cannot go below zero");
+      if (input.source === "bank" && this.balanceOf("bank", "debit") < input.amountMinor && !input.confirmOverdraft) throw new DomainError("OVERDRAFT_NOT_CONFIRMED", "the bank balance is too low; confirm the overdraft explicitly");
+      const id = this.nextId("DB");
+      const credit = input.source === "manager" ? "payable:manager-advance" : input.source;
+      const [jid] = this.commitJournals([{ eventKey: `disb:${id}`, memo: `Supplier payment ${input.reference}`, source: { type: "payment", id }, lines: [{ account: "payable:supplier", debit: input.amountMinor, credit: 0 }, { account: credit, debit: 0, credit: input.amountMinor }] }]);
+      this.dis().push(deepFreeze({ id, kind: "supplier" as const, amountMinor: input.amountMinor, source: input.source, date: input.date, reference: input.reference, ...(input.supplier ? { supplier: input.supplier } : {}), by: userId, journalId: jid as string }));
+      this.log(userId, "supplier.pay", "ok", id, { amountMinor: input.amountMinor, source: input.source });
+      this.changed();
+      return id;
+    });
+  }
+  /** Repay the manager for supplier invoices the manager paid personally. Cannot exceed what is owed to the manager. */
+  reimburseManager(userId: string, input: { amountMinor: number; method: "bank" | "cash"; date: IsoDate; reference: string; key: string }): string {
+    this.need(userId, "supplier:pay");
+    return this.idem("reimburse", input.key, { ...input, key: undefined }, () => {
+      assertMinor(input.amountMinor, "reimbursement", 1);
+      assertIsoDate(input.date, "payment date");
+      if (input.date > this.today()) throw new DomainError("FUTURE_DATE", "payment date cannot be in the future");
+      if (!input.reference.trim()) throw new DomainError("REFERENCE_REQUIRED", "a payment reference or evidence note is required");
+      if (input.method !== "bank" && input.method !== "cash") throw new DomainError("INVALID_METHOD", "unknown payment method");
+      this.requireOpenDate(input.date);
+      if (this.balanceOf("payable:manager-advance", "credit") < input.amountMinor) throw new DomainError("INSUFFICIENT_PAYABLE", "this is more than the manager is owed");
+      if (this.balanceOf(input.method, "debit") < input.amountMinor) throw new DomainError("INSUFFICIENT_CASH", "there is not enough money in this account");
+      const id = this.nextId("DB");
+      const [jid] = this.commitJournals([{ eventKey: `disb:${id}`, memo: `Manager reimbursement ${input.reference}`, source: { type: "payment", id }, lines: [{ account: "payable:manager-advance", debit: input.amountMinor, credit: 0 }, { account: input.method, debit: 0, credit: input.amountMinor }] }]);
+      this.dis().push(deepFreeze({ id, kind: "reimbursement" as const, amountMinor: input.amountMinor, source: input.method, date: input.date, reference: input.reference, by: userId, journalId: jid as string }));
+      this.log(userId, "manager.reimburse", "ok", id, { amountMinor: input.amountMinor });
+      this.changed();
+      return id;
+    });
+  }
+  disbursements(userId: string): Disbursement[] { this.need(userId, "ledger:read"); return clone(this.dis()); }
+  private dis(): Disbursement[] { return (this.s.disbursements ??= []); }
   /** Provider settlement moves money from the provider clearing account to the bank. */
   postSettlement(userId: string, input: { amountMinor: number; date: IsoDate; reference: string; key: string }): string {
     this.need(userId, "bank:reconcile", input.reference);
@@ -746,7 +853,7 @@ export class Book {
     this.changed();
     return clone(made);
   }
-  draftExpense(userId: string, input: { serviceId: string; month: Month; amountMinor: number; description: string; evidence: string; date: IsoDate; kind?: "exceptional" | "seasonal"; measured?: Record<string, Record<string, number>>; explicitAmounts?: Record<string, number>; supplier?: string; invoiceRef?: string; sharedRef?: { sharedId: string } }): Expense {
+  draftExpense(userId: string, input: { serviceId: string; month: Month; amountMinor: number; description: string; evidence: string; date: IsoDate; kind?: "exceptional" | "seasonal"; measured?: Record<string, Record<string, number>>; explicitAmounts?: Record<string, number>; supplier?: string; invoiceRef?: string; sharedRef?: { sharedId: string }; invoiceGroup?: string }): Expense {
     this.need(userId, "expense:draft", input.serviceId);
     if (input.sharedRef) {
       if (!/^[A-Za-z0-9:_-]{6,80}$/.test(input.sharedRef.sharedId)) throw new DomainError("INVALID_SHARED_REF", "the shared expense id is not valid");
@@ -766,6 +873,7 @@ export class Book {
       ...(input.measured ? { measured: clone(input.measured) } : {}), ...(input.explicitAmounts ? { explicitAmounts: { ...input.explicitAmounts } } : {}),
       ...(input.supplier ? { supplier: input.supplier } : {}), ...(input.invoiceRef ? { invoiceRef: input.invoiceRef } : {}),
       ...(input.sharedRef ? { sharedRef: { sharedId: input.sharedRef.sharedId } } : {}),
+      draftedBy: userId, ...(input.invoiceGroup ? { invoiceGroup: input.invoiceGroup } : {}),
     };
     this.s.expenses.push(e);
     this.log(userId, "expense.draft", "ok", e.id, { amountMinor: e.amountMinor });
@@ -833,6 +941,7 @@ export class Book {
     return this.idem("publish", key, { month, token, dueDate }, () => {
       if (this.s.closedThrough && month <= this.s.closedThrough) throw new DomainError("PERIOD_CLOSED", "this month is closed");
       if (this.s.periods.some((p) => p.month === month)) throw new DomainError("PERIOD_ALREADY_PUBLISHED", "a period can be published only once; correct it with a reversal or adjustment");
+      this.requireApprovals(month);
       const pv = this.computePreview(month, dueDate);
       if (pv.token !== token) throw new DomainError("STALE_PREVIEW", "the data changed since the preview; preview again");
       const chargeDrafts: Omit<Charge, "id">[] = [];
@@ -1103,7 +1212,7 @@ export class Book {
     if (clearing !== dClearing) problems.push(`provider clearing mismatch: ledger ${clearing} vs derived ${dClearing}`);
     for (const acc of ["bank", "cash"] as const) {
       const l = this.balanceOf(acc, "debit");
-      const d = sum(this.s.payments.filter((p) => p.method === acc && !revP.has(p.id)).map((p) => p.amountMinor)) - sum(this.s.refunds.filter((r) => r.method === acc).map((r) => r.amountMinor)) + (acc === "bank" ? sum(this.s.settlements.map((x) => x.amountMinor)) : 0);
+      const d = sum(this.s.payments.filter((p) => p.method === acc && !revP.has(p.id)).map((p) => p.amountMinor)) - sum(this.s.refunds.filter((r) => r.method === acc).map((r) => r.amountMinor)) + (acc === "bank" ? sum(this.s.settlements.map((x) => x.amountMinor)) : 0) - sum(this.dis().filter((x) => x.source === acc).map((x) => x.amountMinor));
       if (l !== d) problems.push(`${acc} mismatch: ledger ${l} vs payments ${d}`);
     }
     return { ok: problems.length === 0, problems };

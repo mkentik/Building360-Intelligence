@@ -217,6 +217,8 @@ export class Funds extends Module<FundState> {
     const receivables = charges.reduce((a, c) => a + c.outstandingMinor, 0);
     const cash = this.book.accountBalance("bank", "debit") + this.book.accountBalance("cash", "debit") + this.book.accountBalance("provider:clearing", "debit");
     const restricted = fundsTotal - fundReceivable;
-    return { cashMinor: cash, restrictedCashMinor: restricted, operatingCashMinor: cash - restricted, receivablesMinor: receivables, fundReceivablesMinor: fundReceivable, supplierPayableMinor: this.book.accountBalance("payable:supplier", "credit") };
+    return { cashMinor: cash, restrictedCashMinor: restricted, operatingCashMinor: cash - restricted, receivablesMinor: receivables, fundReceivablesMinor: fundReceivable, supplierPayableMinor: this.book.accountBalance("payable:supplier", "credit"), managerOwedMinor: this.book.accountBalance("payable:manager-advance", "credit"), managerFeePayableMinor: this.book.accountBalance("payable:manager", "credit"),
+      /** Cash after paying every unpaid supplier and the manager, if they were paid today. Projection only; actual cash is cashMinor. */
+      projectedLiquidityMinor: cash - restricted - this.book.accountBalance("payable:supplier", "credit") - this.book.accountBalance("payable:manager-advance", "credit") };
   }
 }

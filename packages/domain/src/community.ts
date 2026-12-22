@@ -12,7 +12,7 @@ export interface Attachment { name: string; mime: string; bytes: number; sha256:
 export interface Message { id: string; channelId: string; from: string; body: string; at: string; attachments: Attachment[]; readBy: string[]; hidden?: { by: string; reason: string } }
 export interface Report { id: string; messageId: string; by: string; reason: string; status: "open" | "upheld" | "dismissed"; decidedBy?: string }
 export interface Announcement { id: string; title: string; body: string; at: string; by: string; audience: "all" | "owners" | "tenants"; requireConfirm: boolean; confirmedBy: string[]; pinned: boolean; expires?: string }
-export interface Incident { id: string; kind: "complaint" | "maintenance" | "safety" | "noise" | "other"; title: string; body: string; unit?: string; by: string; at: string; status: "open" | "in_progress" | "resolved" | "closed"; priority: "low" | "normal" | "high" | "urgent"; history: { at: string; by: string; status: string; note: string }[]; workOrderId?: string; private: boolean }
+export interface Incident { id: string; kind: "complaint" | "maintenance" | "safety" | "noise" | "other"; title: string; body: string; unit?: string; by: string; at: string; status: "open" | "in_progress" | "resolved" | "closed"; priority: "low" | "normal" | "high" | "urgent"; history: { at: string; by: string; status: string; note: string }[]; workOrderId?: string; private: boolean; /** M33-07 */ confirmation?: { by: string; at: string; accepted: boolean }; /** M33-08 */ relatedTo?: string[] }
 export interface Poll { id: string; question: string; options: string[]; by: string; closes: string; votes: Record<string, number>; anonymous: boolean; voters: string[] }
 interface CommState { channels: Channel[]; messages: Message[]; reports: Report[]; blocks: Record<string, string[]>; mutes: Record<string, string[]>; announcements: Announcement[]; incidents: Incident[]; polls: Poll[] }
 
@@ -156,6 +156,46 @@ export class Community extends Module<CommState> {
     if (workOrderId) i.workOrderId = workOrderId;
     i.history.push({ at: this.now(), by: userId, status, note: text(note, "note", 1000) });
     this.done(userId, "incident.update", id, { status });
+  }
+  /** M33-05: hours to first answer (leave "open") and to resolution, by priority. Targets are a building decision, not a legal promise. */
+  static readonly SLA_HOURS: Record<Incident["priority"], { respond: number; resolve: number }> = { urgent: { respond: 2, resolve: 24 }, high: { respond: 8, resolve: 72 }, normal: { respond: 48, resolve: 240 }, low: { respond: 120, resolve: 720 } };
+  slaStatus(userId: string, id: string, onIso: string): { respond: "met" | "ok" | "breached"; resolve: "met" | "ok" | "breached"; hoursOpen: number } {
+    this.need(userId, "incident:manage", id);
+    const i = this.st.incidents.find((x) => x.id === id);
+    if (!i) throw new DomainError("NOT_FOUND", "incident not found");
+    const t = Community.SLA_HOURS[i.priority];
+    const h = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 3600000;
+    const first = i.history.find((x) => x.status !== "open");
+    const done = [...i.history].reverse().find((x) => x.status === "resolved" || x.status === "closed");
+    const st = (end: { at: string } | undefined, limit: number): "met" | "ok" | "breached" => (end ? (h(i.at, end.at) <= limit ? "met" : "breached") : h(i.at, onIso) <= limit ? "ok" : "breached");
+    return { respond: st(first, t.respond), resolve: st(done, t.resolve), hoursOpen: h(i.at, onIso) };
+  }
+  /** M33-07: the reporter says whether the fix worked. "No" reopens the incident; "yes" closes it. */
+  confirmResolved(userId: string, id: string, accepted: boolean, note: string) {
+    const i = this.st.incidents.find((x) => x.id === id);
+    if (!i) throw new DomainError("NOT_FOUND", "incident not found");
+    req(i.by === userId, "NOT_REPORTER", "only the person who reported it can confirm");
+    req(i.status === "resolved", "NOT_RESOLVED", "the incident is not marked resolved");
+    i.confirmation = { by: userId, at: this.now(), accepted };
+    i.status = accepted ? "closed" : "open";
+    i.history.push({ at: this.now(), by: userId, status: i.status, note: text(note, "note", 1000) });
+    this.done(userId, "incident.confirm", id, { accepted: accepted ? 1 : 0 });
+  }
+  /** M33-08: link a new incident to earlier ones about the same problem. Staff only; links are both ways. */
+  linkRecurring(userId: string, id: string, otherId: string) {
+    this.need(userId, "incident:manage", id);
+    req(id !== otherId, "SAME_INCIDENT", "an incident cannot repeat itself");
+    const a = this.st.incidents.find((x) => x.id === id); const b = this.st.incidents.find((x) => x.id === otherId);
+    if (!a || !b) throw new DomainError("NOT_FOUND", "incident not found");
+    a.relatedTo = [...new Set([...(a.relatedTo ?? []), otherId])]; b.relatedTo = [...new Set([...(b.relatedTo ?? []), id])];
+    this.done(userId, "incident.link", id);
+  }
+  /** Possible repeats: same kind and unit (or both without a unit) reported in the last 90 days. A suggestion, never an automatic link. */
+  recurrenceCandidates(userId: string, id: string) {
+    this.need(userId, "incident:manage", id);
+    const a = this.st.incidents.find((x) => x.id === id);
+    if (!a) throw new DomainError("NOT_FOUND", "incident not found");
+    return clone(this.st.incidents.filter((x) => x.id !== id && x.kind === a.kind && x.unit === a.unit && Math.abs(Date.parse(a.at) - Date.parse(x.at)) <= 90 * 86400000 && !(a.relatedTo ?? []).includes(x.id)));
   }
   /** Staff see all; residents see public incidents and their own private ones. */
   incidents(userId: string) {

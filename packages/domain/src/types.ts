@@ -72,6 +72,12 @@ export interface Expense {
   invoiceRef?: string;
   /** This expense is the building's share of a complex-level shared expense. The server fixes the amount and lets a share be posted once. */
   sharedRef?: { sharedId: string };
+  /** Who entered the expense. An approver must be someone else. */
+  draftedBy?: string;
+  /** Approval by a second person, needed at or above the building's approval threshold. */
+  approval?: { by: string; at: string; note: string };
+  /** Parts of one invoice that was split across several services share this id (M07-04). */
+  invoiceGroup?: string;
 }
 export interface ExemptionRecord {
   expenseId: string;
@@ -201,10 +207,13 @@ export interface BookState {
   closedThrough?: Month;
   refunds: Refund[];
   settlements: Settlement[];
+  /** Money paid out to suppliers, and manager reimbursements. Cash and bank change only here, never when an invoice is entered. */
+  disbursements?: Disbursement[];
   /** State of feature modules (funds, rotation, community, ...). Plain JSON, owned by each module. */
   ext: Record<string, unknown>;
 }
 export interface Refund { id: string; unit: string; amountMinor: number; method: "bank" | "cash"; date: IsoDate; reason: string; by: string; journalId: string }
+export interface Disbursement { id: string; kind: "supplier" | "reimbursement"; amountMinor: number; source: "bank" | "cash" | "manager"; date: IsoDate; reference: string; supplier?: string; by: string; journalId: string }
 export interface Settlement { id: string; amountMinor: number; date: IsoDate; reference: string; journalId: string }
 
 /* ---- read models ---- */

@@ -11,7 +11,17 @@ import { monthFromIndex, monthIndex } from "./dates";
 export interface Asset { id: string; type: string; name: string; facilityId?: string; manufacturer?: string; model?: string; serial?: string; installed?: string; warrantyUntil?: string; location: string; status: "active" | "out_of_service" | "retired"; runtimeHours: number; meter: number; lifecycleYears?: number; retired?: { at: string; by: string; reason: string } }
 export interface Plan { id: string; assetId: string; task: string; trigger: { kind: "calendar"; everyMonths: number } | { kind: "runtime"; everyHours: number } | { kind: "meter"; everyUnits: number }; lastDone?: string; lastRuntime?: number; lastMeter?: number; compliance: boolean }
 export interface WorkOrder { id: string; title: string; assetId?: string; planId?: string; incidentId?: string; status: "open" | "assigned" | "in_progress" | "done" | "verified" | "cancelled"; contractor?: string; due?: string; costMinor: number; evidence: string[]; log: { at: string; by: string; note: string }[]; priority: "low" | "normal" | "high" | "urgent" }
-export interface Contract { id: string; vendor: string; subject: string; starts: string; ends: string; noticeDays: number; amountMinor: number; autoRenew: boolean }
+export interface Contract {
+  id: string; vendor: string; subject: string; starts: string; ends: string; noticeDays: number; amountMinor: number; autoRenew: boolean;
+  /** M34-05: yearly price rise written in the contract, in basis points, with the clause that allows it. */
+  escalator?: { bpPerYear: number; clause: string };
+  /** M34-06: what the supplier must do, ticked off with a date and a person. */
+  scope?: { item: string; doneAt?: string; doneBy?: string }[];
+  /** M34-07 */
+  warranty?: { until: string; terms: string };
+  /** M34-08: a contract ends with evidence; the record stays. */
+  termination?: { at: string; by: string; reason: string; evidence: string };
+}
 export interface Part { id: string; name: string; assetType: string; qty: number; minQty: number }
 export interface Booking { id: string; facilityId: string; unit: string; by: string; from: string; to: string; status: "confirmed" | "cancelled" }
 export interface ParkingSpot { id: string; label: string; unit?: string }
@@ -153,12 +163,67 @@ export class Maintenance extends Module<MState> {
     this.done(userId, "contract.add", x.id);
     return clone(x);
   }
+  private contract(id: string): Contract { const c = this.st.contracts.find((x) => x.id === id); if (!c) throw new DomainError("NOT_FOUND", "contract not found"); return c; }
+  private openContract(id: string): Contract { const c = this.contract(id); req(!c.termination, "CONTRACT_TERMINATED", "this contract is terminated"); return c; }
+  setEscalator(userId: string, contractId: string, bpPerYear: number, clause: string): Contract {
+    this.need(userId, "asset:manage");
+    const c = this.openContract(contractId);
+    req(Number.isSafeInteger(bpPerYear) && bpPerYear >= 0 && bpPerYear <= 5000, "INVALID_RATE", "the yearly rise is 0 to 5000 basis points");
+    c.escalator = { bpPerYear, clause: text(clause, "contract clause", 500) };
+    this.done(userId, "contract.escalator", contractId, { bpPerYear });
+    return clone(c);
+  }
+  /** Price on a date: the base amount raised once for each full contract year, rounded down to the cent at each step. No clause, no rise. */
+  priceOn(contractId: string, on: string): number {
+    const c = this.contract(contractId);
+    if (!c.escalator || on < c.starts) return c.amountMinor;
+    const years = Math.max(0, Number(on.slice(0, 4)) - Number(c.starts.slice(0, 4)) - (on.slice(5) < c.starts.slice(5) ? 1 : 0));
+    let a = BigInt(c.amountMinor);
+    for (let i = 0; i < years; i++) a = (a * BigInt(10000 + c.escalator.bpPerYear)) / 10000n;
+    return Number(a);
+  }
+  setScope(userId: string, contractId: string, items: string[]): Contract {
+    this.need(userId, "asset:manage");
+    const c = this.openContract(contractId);
+    req(items.length > 0 && items.length <= 50 && new Set(items).size === items.length, "INVALID_SCOPE", "1 to 50 different scope items");
+    c.scope = items.map((i) => ({ item: text(i, "scope item", 200) }));
+    this.done(userId, "contract.scope", contractId, { items: items.length });
+    return clone(c);
+  }
+  tickScope(userId: string, contractId: string, item: string): Contract {
+    this.need(userId, "asset:manage");
+    const c = this.openContract(contractId);
+    const s = c.scope?.find((x) => x.item === item);
+    if (!s) throw new DomainError("NOT_FOUND", "scope item not found");
+    req(!s.doneAt, "ALREADY_DONE", "this item is already ticked off");
+    s.doneAt = this.today(); s.doneBy = userId;
+    this.done(userId, "contract.scope.done", contractId);
+    return clone(c);
+  }
+  scopeProgress(contractId: string) { const s = this.contract(contractId).scope ?? []; return { done: s.filter((x) => x.doneAt).length, total: s.length, open: s.filter((x) => !x.doneAt).map((x) => x.item) }; }
+  setWarranty(userId: string, contractId: string, until: string, terms: string): Contract {
+    this.need(userId, "asset:manage");
+    const c = this.openContract(contractId);
+    req(/^\d{4}-\d{2}-\d{2}$/.test(until) && until > c.starts, "INVALID_RANGE", "the warranty ends after the contract starts");
+    c.warranty = { until, terms: text(terms, "warranty terms", 1000) };
+    this.done(userId, "contract.warranty", contractId);
+    return clone(c);
+  }
+  terminateContract(userId: string, contractId: string, reason: string, evidence: string): Contract {
+    this.need(userId, "asset:manage");
+    const c = this.openContract(contractId);
+    const r = text(reason, "reason", 500); const e = text(evidence, "termination evidence (notice, agreement or court decision)", 500);
+    c.termination = { at: this.now(), by: userId, reason: r, evidence: e };
+    c.autoRenew = false;
+    this.done(userId, "contract.terminate", contractId);
+    return clone(c);
+  }
   /** Contract expiry, warranty and notice-period alerts. */
   alerts(on: string) {
     const r: { kind: string; ref: string; date: string; text: string }[] = [];
     const t = Date.parse(on);
     const days = (d: string) => (Date.parse(d) - t) / 86400000;
-    for (const c of this.st.contracts) {
+    for (const c of this.st.contracts.filter((x) => !x.termination)) {
       const notice = new Date(Date.parse(c.ends) - c.noticeDays * 86400000).toISOString().slice(0, 10);
       if (days(notice) <= 30 && days(c.ends) >= 0) r.push({ kind: c.autoRenew ? "auto-renewal" : "contract-expiry", ref: c.id, date: notice, text: `${c.subject}: decide by ${notice}` });
     }
