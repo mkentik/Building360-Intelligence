@@ -39,7 +39,7 @@ const check = async (name, fn) => {
   try { const x = await fn(); results.push({ ok: true, name }); console.log(`PASS ${name}${x ? ` (${x})` : ''}`); }
   catch (e) { stop = !/^tap/.test(name); results.push({ ok: false, name, error: String(e.message).slice(0, 500) }); console.log(`FAIL ${name}: ${e.message}`); shot('failure');
     const texts = [...quiet('cat /sdcard/ui.xml').matchAll(/(?:text|content-desc)="([^"]+)"/g)].map((m) => m[1]);
-    console.log(quiet('logcat -d | grep -E "START u0|Displayed|Capacitor|chromium|AndroidRuntime" | tail -40')); console.log(`dump: ${dumped}`); console.log(`on the screen: ${JSON.stringify(texts)}`); console.log(quiet('dumpsys window | grep -iE "mCurrentFocus|keyguard|lockscreen" | head -30'));
+    console.log(quiet('logcat -d | grep -E "START u0|Displayed|FATAL" | tail -40')); console.log(`dump: ${dumped}`); console.log(`on the screen: ${JSON.stringify(texts)}`); console.log(quiet('dumpsys window | grep -iE "mCurrentFocus|keyguard|lockscreen" | head -30'));
     if (process.env.CI) { try { console.log(`SHOT ${readFileSync(join(OUT, 'failure.png')).toString('base64')}`); } catch { console.log('no picture'); } }
     writeFileSync(join(OUT, 'failure.txt'), [quiet('logcat -d -t 400'), quiet('dumpsys notification --noredact | head -200'), quiet('cat /sdcard/ui.xml')].join('\n\n=====\n\n')); }
 };
@@ -95,6 +95,11 @@ const check = async (name, fn) => {
   await check('tap: after unlocking, the app opens and says that the notification waits for the sign-in', async () => {
     sh('wm dismiss-keyguard'); await wait(1500); sh(`input text ${PIN}`); sh('input keyevent KEYCODE_ENTER'); await wait(2500);
     sh('cmd statusbar expand-notifications');
+    // Android itself puts three notifications of one app in a group. A tap on a folded group goes to the group, so unfold it first, as a person does.
+    const list = await until('the group of the app', () => { const x = screen(); return x.includes('text="Building360 Staging"') && x; });
+    const fold = /content-desc="(Expand|Collapse)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(list.slice(list.indexOf('text="Building360 Staging"')));
+    console.log(`the group: ${fold ? fold[0] : 'no fold button'}`);
+    if (fold && fold[1] === 'Expand') { sh(`input tap ${Math.trunc((+fold[2] + +fold[4]) / 2)} ${Math.trunc((+fold[3] + +fold[5]) / 2)}`); await wait(2500); }
     const at = await until('the notification in the list', () => { const m = /text="Secret title 4711"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(screen()); return m && m.slice(1).map(Number); });
     shot('4-unlocked-list');
     console.log(`the list shows: ${JSON.stringify([...sh('cat /sdcard/ui.xml').matchAll(/ text="([^"]+)"/g)].map((m) => m[1]))}; groups: ${sh('dumpsys notification --noredact').match(/ groupKey=\S+/g) || ''}`);
