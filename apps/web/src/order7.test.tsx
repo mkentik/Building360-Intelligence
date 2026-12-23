@@ -20,7 +20,6 @@ const as = async (who: string) => { await act(async () => { await openSessions(s
 const tab = (u: User, name: string) => u.click(within(screen.getByRole("navigation", { name: /navigation|Πλοήγηση/i })).getByRole("button", { name }));
 const press = (u: User, name: string | RegExp) => u.click(screen.getByRole("button", { name }));
 const fill = async (u: User, label: string | RegExp, v: string) => { const el = screen.getByLabelText(label); await u.clear(el); if (v) await u.type(el, v); };
-const pick = (u: User, label: string | RegExp, v: string) => u.selectOptions(screen.getByLabelText(label), v);
 const violations = async (el: HTMLElement) => (await axe.run(el, { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } })).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 120)).join(" | ")}`);
 const month = () => store.book().currentDate.slice(0, 7);
 afterEach(() => { cleanup(); localStorage.clear(); });

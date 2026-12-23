@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { PeriodPreview, Statement } from "@b360/domain";
 import { parseEuroToMinor } from "./eur";
 import { fmt } from "./i18n";
+import { RecurringForm } from "./RecordForms";
 import { Select, Feedback, Field, MonthSelect, Sub, TextField, UnitSelect, eur, exemptText, lbl, useRun, type Ctx } from "./ui";
 
 const unitCodes = (c: Ctx): string[] => (c.can("statement:read:any") ? c.book.unitBalances(c.userId).map((u) => u.unit) : c.ownUnits);
@@ -48,6 +49,7 @@ export function Expenses({ c, month, setMonth }: { c: Ctx; month: string; setMon
         <Field label={c.t.expenseDate}>{(id) => <input id={id} type="date" value={date} onChange={(e) => setDate(e.target.value)} required />}</Field>
         <button type="submit">{c.t.addDraft}</button>
       </form>
+      <RecurringForm c={c} />
       {cfg.services.length > 1 && <SplitInvoice c={c} month={month} services={cfg.services.map((x) => ({ id: x.id, name: lbl(c, x.labels) }))} />}
     </section>
   );

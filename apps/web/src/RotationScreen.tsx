@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { RotationForms } from "./RecordForms";
 import { Feedback, Pill, Table, TextField, useRun, type Ctx } from "./ui";
 
 export function RotationScreen({ c }: { c: Ctx }) {
@@ -7,12 +8,12 @@ export function RotationScreen({ c }: { c: Ctx }) {
   const v = r.view(c.userId);
   const cur = r.current();
   const manage = c.can("rotation:manage");
-  const [from, setFrom] = useState("2028-01-01");
+  const [from, setFrom] = useState(`${Number(c.book.currentDate.slice(0, 4)) + 1}-01-01`);
   const [evidence, setEvidence] = useState("");
   const [ext, setExt] = useState({ n: "", ev: "" });
   const [reason, setReason] = useState("");
   const [date, setDate] = useState(c.book.currentDate);
-  if (v.policy.sequence.length === 0) return <section aria-labelledby="h-rot"><h1 id="h-rot">{c.t.rotationTitle}</h1><p>{c.t.noRotation}</p></section>;
+  if (v.policy.sequence.length === 0) return <section aria-labelledby="h-rot"><h1 id="h-rot">{c.t.rotationTitle}</h1><p>{c.t.noRotation}</p>{manage && <RotationForms c={c} />}</section>;
   const open = v.candidacies.filter((x) => !["skipped", "transferred", "cancelled", "refused"].includes(x.status) || x.status === "refused");
   const appointed = v.candidacies.find((x) => x.status === "appointed");
   const ho = appointed ? r.handover(appointed.id) : undefined;
@@ -36,6 +37,7 @@ export function RotationScreen({ c }: { c: Ctx }) {
         </form>
       )}
       <Table caption={c.t.o6Terms} head={[c.t.o6Holder, c.t.o6From, c.t.o6To, c.t.o6Ext]} rows={r.history(c.userId).map((x) => [x.unit ?? x.holder, x.from, x.to ?? "-", x.extendedMonths])} />
+      {manage && <RotationForms c={c} />}
       <h2>{c.t.upcoming}</h2>
       <ol className="inline-list">{r.schedule(from, 4).map((s) => <li key={s.from}>{s.unit} ({s.from})</li>)}</ol>
       <h2>{c.t.candidacies}</h2>

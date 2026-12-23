@@ -210,6 +210,7 @@ describe("production admin wiring", () => {
     await signIn(mgr, srv, "mgr@example.invalid");
     await mgr.click(await screen.findByRole("button", { name: "Company admin" }));
     await screen.findByRole("heading", { name: /Company administration/ });
+    await mgr.clear(screen.getByLabelText("Month (YYYY-MM)")); await mgr.type(screen.getByLabelText("Month (YYYY-MM)"), "2027-02");
     await mgr.type(screen.getByLabelText(/^Amount in euro/), "100,00");
     await mgr.type(screen.getByLabelText("Description"), "Shared roof repair");
     await mgr.click(screen.getByRole("button", { name: "Record shared expense" }));

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { monthIndex, monthFromIndex } from "@b360/domain";
 import { parseEuroToMinor } from "./eur";
 import { fmt } from "./i18n";
+import { FundForms } from "./RecordForms";
 import { Feedback, Money, Pill, Select, Table, Tag, TextField, eur, lbl, useRun, type Ctx } from "./ui";
 
 const nextIssue = (start: string, issued: string[], deadline: string): string | null => {
@@ -48,6 +49,7 @@ export function FundsScreen({ c }: { c: Ctx }) {
           );
         })}
       </ul>
+      {manage && <FundForms c={c} />}
       <h2>{c.t.positionTitle}</h2>
       <dl className="sums">
         <dt>{c.t.cashTotal}</dt><dd>{eur(c, pos.cashMinor)}</dd>

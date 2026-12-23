@@ -1,4 +1,5 @@
 import { PROPERTY_TYPES, TIERS, TIER_DEFS, type PropertyType, type Tier } from "@b360/domain";
+import { ConfigForms } from "./RecordForms";
 import { Feedback, Pill, Select, Table, eur, useRun, type Ctx } from "./ui";
 
 export function ConfigPanel({ c }: { c: Ctx }) {
@@ -16,6 +17,7 @@ export function ConfigPanel({ c }: { c: Ctx }) {
         f.name, f.kind, <Pill key="s" text={f.active ? c.t.enabled : c.t.disabled} tone={f.active ? "ok" : "neutral"} />,
         <button key="t" type="button" onClick={() => run(() => { cfg.setFacilityActive(c.userId, f.id, !f.active); }, c.t.addedOk)}>{f.active ? c.t.turnOff : c.t.turnOn} {f.name}</button>,
       ])} />
+      <ConfigForms c={c} />
     </section>
   );
 }

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { minorToInput, parseEuroToMinor } from "./eur";
 import { fmt } from "./i18n";
-import { Empty, Feedback, Pill, Select, Sub, Table, TextField, eur, useRun, type Ctx } from "./ui";
+import { Empty, Feedback, Pill, Select, Sub, Table, TextField, dayNextMonth, eur, monthsAround, useRun, type Ctx } from "./ui";
+import { BudgetForm, OptOutForm } from "./RecordForms";
 
 export function ReportsScreen({ c }: { c: Ctx }) {
   const [tab, setTab] = useState(c.can("report:read") ? "budget" : "provider");
@@ -125,6 +126,7 @@ function Budget({ c }: { c: Ctx }) {
   const rows = c.mods.treasury.budgetVsActual(c.userId, Number(c.book.currentDate.slice(0, 4)), bp);
   return (
     <>
+      {c.can("budget:manage") && <BudgetForm c={c} />}
       <TextField label={c.t.scenario} value={sc} onChange={setSc} inputMode="numeric" />
       {rows.length === 0 ? <Empty c={c} /> : <Table head={[c.t.service, c.t.budget, c.t.actual, c.t.variance]} rows={rows.map((r) => [r.serviceId, eur(c, r.budgetMinor), eur(c, r.actualMinor), eur(c, r.varianceMinor)])} />}
     </>
@@ -154,6 +156,7 @@ function Aging({ c }: { c: Ctx }) {
       <p className="note">{c.t.staffOnly}</p>
       <Feedback t={c.t} error={error} ok={ok} />
       {rows.length === 0 ? <Empty c={c} /> : <Table head={[c.t.unit, c.t.current, "1-30", "31-60", "61-90", "90+", c.t.total]} rows={rows.map((r) => [r.unit, eur(c, r.current), eur(c, r.d30), eur(c, r.d60), eur(c, r.d90), eur(c, r.over90), eur(c, r.total)])} />}
+      {c.can("reminder:send") && <OptOutForm c={c} />}
       {c.can("reminder:send") && <button type="button" onClick={() => run(() => fmt(c.t.remindersSent, { n: String(t.sendReminders(c.userId, c.book.currentDate).length) }))}>{c.t.sendReminders}</button>}
     </>
   );
@@ -161,7 +164,7 @@ function Aging({ c }: { c: Ctx }) {
 function Bank({ c }: { c: Ctx }) {
   const t = c.mods.treasury;
   const { run, error, ok } = useRun();
-  const [csv, setCsv] = useState("date,amount,reference\n2027-02-09,25.00,Payment U7 February\n2027-02-09,12.50,Transfer unknown");
+  const [csv, setCsv] = useState(c.store.kind === "demo" ? "date,amount,reference\n2027-02-09,25.00,Payment U7 February\n2027-02-09,12.50,Transfer unknown" : "date,amount,reference\n");
   const lines = t.bankLines(c.userId);
   const [unit, setUnit] = useState<Record<string, string>>({});
   return (
@@ -207,7 +210,7 @@ function Arrangements({ c }: { c: Ctx }) {
   const t = c.mods.treasury;
   const { run, error, ok } = useRun();
   const list = t.arrangements(c.userId);
-  const [f, setF] = useState({ unit: c.book.unitCodes()[0] ?? "", n: "3", first: "2027-03-15", ev: "" });
+  const [f, setF] = useState({ unit: c.book.unitCodes()[0] ?? "", n: "3", first: dayNextMonth(c.book.currentDate, "15"), ev: "" });
   return (
     <>
       <Feedback t={c.t} error={error} ok={ok} />
@@ -268,7 +271,7 @@ function Provider({ c }: { c: Ctx }) {
 }
 function Close({ c }: { c: Ctx }) {
   const { run, error, ok } = useRun();
-  const [m, setM] = useState("2027-01");
+  const [m, setM] = useState(monthsAround(c.book.currentDate)[11] as string);
   return (
     <>
       <Feedback t={c.t} error={error} ok={ok} />

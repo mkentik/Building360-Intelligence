@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { EnergyForms } from "./RecordForms";
 import { Empty, Feedback, Pill, Select, Table, TextField, useRun, type Ctx } from "./ui";
 
 export function EnergyScreen({ c }: { c: Ctx }) {
@@ -19,6 +20,7 @@ export function EnergyScreen({ c }: { c: Ctx }) {
       <Feedback t={c.t} error={error} ok={ok} />
       <h2>{c.t.meters}</h2>
       {meters.length === 0 ? <Empty c={c} /> : <Table head={[c.t.name, c.t.kind, c.t.unit]} rows={meters.map((m) => [m.name, `${m.kind} (${m.uom})`, m.unit ?? "-"])} />}
+      {manage && <EnergyForms c={c} />}
       {meters.length > 0 && (c.can("meter:submit:own") || manage) && (
         <form className="form" onSubmit={(ev) => { ev.preventDefault(); run(() => { const v = Number(val); if (!Number.isSafeInteger(v)) throw new Error(c.t.amountInvalid); e.submit(c.userId, mid, v, at, manage ? "manual" : "resident"); setVal(""); }, c.t.addedOk); }}>
           <Select label={c.t.meters} value={mid} onChange={setMid} options={meters.map((m) => ({ value: m.id, label: m.name }))} />

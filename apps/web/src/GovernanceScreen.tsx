@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Empty, Feedback, Pill, Select, Table, TextField, useRun, type Ctx } from "./ui";
+import { Empty, Feedback, Pill, Select, Table, TextField, dayNextMonth, useRun, type Ctx } from "./ui";
 
 export function GovernanceScreen({ c }: { c: Ctx }) {
   const g = c.mods.governance;
@@ -11,7 +11,7 @@ export function GovernanceScreen({ c }: { c: Ctx }) {
   const [minutes, setMinutes] = useState("");
   const [proxy, setProxy] = useState({ to: "", doc: "" });
   const manage = c.can("assembly:manage");
-  const [f, setF] = useState({ title: "", date: "2027-03-15", item: "" });
+  const [f, setF] = useState({ title: "", date: dayNextMonth(c.book.currentDate, "15"), item: "" });
   return (
     <section aria-labelledby="h-gov">
       <h1 id="h-gov">{c.t.governanceTitle}</h1>

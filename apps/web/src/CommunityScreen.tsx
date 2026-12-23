@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Incident } from "@b360/domain";
 import { fmt } from "./i18n";
-import { Empty, Feedback, Pill, Select, Sub, TextField, useDraft, useOnline, useRun, type Ctx } from "./ui";
+import { Empty, Feedback, Pill, Select, Sub, TextField, dayNextMonth, useDraft, useOnline, useRun, type Ctx } from "./ui";
 
 const KINDS: Incident["kind"][] = ["maintenance", "safety", "noise", "complaint", "other"];
 const PRIOS: Incident["priority"][] = ["low", "normal", "high", "urgent"];
@@ -205,7 +205,7 @@ function Polls({ c }: { c: Ctx }) {
   const m = c.mods.community;
   const { run, error, ok } = useRun();
   const list = c.can("message:send") ? m.polls(c.userId) : [];
-  const [f, setF] = useState({ q: "", opts: "", closes: "2027-03-01" });
+  const [f, setF] = useState({ q: "", opts: "", closes: dayNextMonth(c.book.currentDate, "01") });
   return (
     <>
       <Feedback t={c.t} error={error} ok={ok} />

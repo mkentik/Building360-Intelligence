@@ -34,7 +34,7 @@ export function ProdCompanyScreen({ api, t, il }: Props) {
   const [tick, setTick] = useState(0);
   const [b, setB] = useState({ id: "", name: "", lat: "", lon: "", ...EMPTY_ADDR });
   const [cx, setCx] = useState({ id: "", name: "", members: "" });
-  const [sh, setSh] = useState({ cx: "", month: "2027-02", amount: "", description: "", key: "" });
+  const [sh, setSh] = useState({ cx: "", month: new Date().toISOString().slice(0, 7), amount: "", description: "", key: "" });
   const [recon, setRecon] = useState<ReconRow[] | null>(null);
   const [open, setOpen] = useState<{ building: string; rows: OpenShare[] } | null>(null);
   const [post, setPost] = useState({ building: "", service: "" });

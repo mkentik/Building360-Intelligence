@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Asset, Contract } from "@b360/domain";
 import { minorToInput, parseEuroToMinor } from "./eur";
 import { fmt } from "./i18n";
+import { AddAsset, AddPlan, BookingForms, CancelWorkOrder, PartForms } from "./RecordForms";
 import { Empty, Feedback, Field, Pill, Select, Sub, Table, TextField, eur, useRun, type Ctx } from "./ui";
 
 export function MaintenanceScreen({ c }: { c: Ctx }) {
@@ -73,6 +74,7 @@ function WorkOrders({ c }: { c: Ctx }) {
                 </div>
               )}
               {staff && w.status === "done" && <button type="button" onClick={() => run(() => { m.verify(c.userId, w.id); }, c.t.wo_verified)}>{c.t.verifyWork}</button>}
+              {staff && !["done", "verified", "cancelled"].includes(w.status) && <CancelWorkOrder key={`x-${w.id}`} c={c} id={w.id} />}
             </div>
           )}
         </div>
@@ -92,8 +94,9 @@ function Assets({ c }: { c: Ctx }) {
   const assets = m.assets(c.userId);
   const life = m.lifecycle(c.book.currentDate);
   const { run, error, ok } = useRun();
-  if (assets.length === 0) return <Empty c={c} />;
   return (<>
+    {c.can("asset:manage") && <AddAsset c={c} />}
+    {assets.length === 0 && <Empty c={c} />}
     <Feedback t={c.t} error={error} ok={ok} />
     <ul className="cards">
       {assets.map((a) => {
@@ -120,10 +123,11 @@ function AssetForms({ c, a, run }: { c: Ctx; a: Asset; run: ReturnType<typeof us
   const m = c.mods.maintenance;
   const [f, setF] = useState({ hours: String(a.runtimeHours), meter: String(a.meter), why: "" });
   const whole = (v: string) => { if (!/^\d{1,9}$/.test(v)) throw new Error(t.o8BadNumber); return Number(v); };
-  const past = m.readings(c.userId, a.id);
+  const past = m.readings(c.userId, a.id), work = m.assetHistory(c.userId, a.id);
   return (
     <details>
       <summary>{fmt(t.o8AssetMore, { name: a.name })}</summary>
+      <p>{fmt(t.o9History, { n: String(work.workOrders.length), cost: eur(c, work.totalCostMinor) })}</p>
       <form className="form" onSubmit={(e) => { e.preventDefault(); run(() => { m.recordReading(c.userId, a.id, whole(f.hours), whole(f.meter)); }, t.addedOk); }}>
         <TextField label={t.o8Hours} value={f.hours} onChange={(v) => setF({ ...f, hours: v })} inputMode="numeric" />
         <TextField label={t.o8Meter} value={f.meter} onChange={(v) => setF({ ...f, meter: v })} inputMode="numeric" />
@@ -146,6 +150,7 @@ function Plans({ c }: { c: Ctx }) {
   return (
     <>
       <Feedback t={c.t} error={error} ok={ok} />
+      {c.can("asset:manage") && <AddPlan c={c} />}
       <h2>{c.t.dueTitle}</h2>
       {due.length === 0 ? <Empty c={c} /> : <Table head={[c.t.description, c.t.reason, c.t.status, ""]} rows={due.map((d) => [
         d.plan.task, d.reason, <span key="s">{d.overdue && <Pill text={c.t.overdue} tone="bad" />} {d.compliance && <Pill text={c.t.compliance} tone="warn" />}</span>,
@@ -215,6 +220,7 @@ function Contracts({ c }: { c: Ctx }) {
         </form>
       )}
       <h2>{t.parts}</h2>
+      <PartForms c={c} />
       {st.parts.length === 0 ? <Empty c={c} /> : <Table head={[t.name, t.stock, ""]} rows={st.parts.map((p) => [p.name, `${p.qty} / ${p.minQty}`, p.qty <= p.minQty ? <Pill key="l" text={t.overdue} tone="warn" /> : ""])} />}
     </>
   );
@@ -267,6 +273,7 @@ function Bookings({ c }: { c: Ctx }) {
   return (
     <>
       <Feedback t={c.t} error={error} ok={ok} />
+      {c.can("booking:manage") && <BookingForms c={c} />}
       {fac.length === 0 ? <p>{c.t.noBookable}</p> : (
         <div className="form">
           {c.ownUnits.length > 1 && <Select label={c.t.unit} value={unit} onChange={setUnit} options={c.ownUnits.map((u) => ({ value: u, label: u }))} />}

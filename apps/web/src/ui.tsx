@@ -1,5 +1,5 @@
 import { Component, useEffect, useId, useState, type ReactNode } from "react";
-import type { Action, Book, Labels } from "@b360/domain";
+import { monthFromIndex, monthIndex, type Action, type Book, type Labels } from "@b360/domain";
 import type { Locale, Messages } from "./i18n";
 import { fmt } from "./i18n";
 import { formatMinor } from "./money";
@@ -12,7 +12,9 @@ export interface Ctx {
   /** RC1: module views over the active building, the store, and the UI density mode. */
   mods: Mods; store: AppStore; mode: "simple" | "pro";
 }
-export const MONTHS = ["2027-01", "2027-02", "2027-03", "2027-04", "2027-05", "2027-06"] as const;
+/** One year back to half a year ahead, seen from the date of the building. */
+export const monthsAround = (today: string): string[] => { const n = monthIndex(today.slice(0, 7)); return Array.from({ length: 19 }, (_, i) => monthFromIndex(n - 12 + i)); };
+export const dayNextMonth = (today: string, day: string): string => `${monthFromIndex(monthIndex(today.slice(0, 7)) + 1)}-${day}`;
 export const eur = (c: Ctx, minor: number) => formatMinor(minor, c.il);
 export const lbl = (c: Ctx, l: Labels) => l[c.locale];
 
@@ -46,7 +48,7 @@ export function Sub({ items, value, onChange, label }: { items: { id: string; la
   );
 }
 export function MonthSelect({ c, value, onChange }: { c: Ctx; value: string; onChange: (v: string) => void }) {
-  return <Field label={c.t.month}>{(id) => <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>{MONTHS.map((m) => <option key={m}>{m}</option>)}</select>}</Field>;
+  return <Field label={c.t.month}>{(id) => <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>{[...new Set([...monthsAround(c.book.currentDate), value])].sort().map((m) => <option key={m}>{m}</option>)}</select>}</Field>;
 }
 export function UnitSelect({ c, value, onChange, units }: { c: Ctx; value: string; onChange: (v: string) => void; units: string[] }) {
   return <Field label={c.t.unit}>{(id) => <select id={id} value={value} onChange={(e) => onChange(e.target.value)} disabled={units.length === 1}>{units.map((u) => <option key={u}>{u}</option>)}</select>}</Field>;

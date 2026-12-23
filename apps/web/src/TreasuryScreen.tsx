@@ -2,6 +2,7 @@ import { Fragment, useState } from "react";
 import type { Expense } from "@b360/domain";
 import { minorToInput, parseEuroToMinor } from "./eur";
 import { fmt } from "./i18n";
+import { Corrections } from "./RecordForms";
 import { Empty, Feedback, Field, MonthSelect, Select, Table, TextField, eur, useRun, type Ctx } from "./ui";
 
 /** Unique key for one submitted payment. A retry of the same click reuses it, so a double tap records one payment. */
@@ -29,6 +30,7 @@ export function TreasuryScreen({ c }: { c: Ctx }) {
       {pay && <PaySupplier c={c} run={run} clear={clear} />}
       {pay && <Reimburse c={c} run={run} clear={clear} owed={pos?.managerOwedMinor ?? c.book.accountBalance("payable:manager-advance", "credit")} />}
       {(approve || c.can("rule:approve")) && <Approvals c={c} run={run} />}
+      <Corrections c={c} />
       {c.can("ledger:read") && <History c={c} />}
       {c.can("ledger:read") && c.store.serverCheck && <ServerCheckRow c={c} />}
     </section>

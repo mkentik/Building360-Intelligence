@@ -10,7 +10,7 @@ export function DocumentsScreen({ c }: { c: Ctx }) {
   const { run, error, ok } = useRun();
   const [q, setQ] = useState("");
   const list = d.list(c.userId, q ? { q } : {});
-  const [f, setF] = useState({ title: "", category: "other" as Doc["category"], access: "owners" as Access });
+  const [f, setF] = useState({ title: "", category: "other" as Doc["category"], access: "owners" as Access, doc: "" });
   const manage = c.can("document:manage");
   const onFile = async (file: File | undefined) => {
     if (!file) return;
@@ -19,7 +19,9 @@ export function DocumentsScreen({ c }: { c: Ctx }) {
     run(() => {
       const scan = scanUpload(file.type, bytes.slice(0, 1024));
       if (!scan.ok) throw new Error(scan.reason ?? "rejected");
-      d.upload(c.userId, { title: f.title || file.name, category: f.category, access: f.access, mime: file.type, bytes: bytes.length, head: bytes.slice(0, 1024), sha256: digest });
+      const file2 = { mime: file.type, bytes: bytes.length, head: bytes.slice(0, 1024), sha256: digest };
+      if (f.doc) { d.addVersion(c.userId, f.doc, file2); return; }
+      d.upload(c.userId, { title: f.title || file.name, category: f.category, access: f.access, ...file2 });
     }, c.t.addedOk);
   };
   return (
@@ -35,9 +37,11 @@ export function DocumentsScreen({ c }: { c: Ctx }) {
         <div className="form">
           <h2>{c.t.upload}</h2>
           <p className="note">{c.t.uploadNote}</p>
-          <TextField label={c.t.title} value={f.title} onChange={(v) => setF({ ...f, title: v })} />
+          <Select label={c.t.o9NewVersion} value={f.doc} onChange={(v) => setF({ ...f, doc: v })} options={[{ value: "", label: c.t.o9NewDoc }, ...d.list(c.userId).map((x) => ({ value: x.id, label: x.title }))]} />
+          {!f.doc && <><TextField label={c.t.title} value={f.title} onChange={(v) => setF({ ...f, title: v })} />
           <Select label={c.t.category} value={f.category} onChange={(v) => setF({ ...f, category: v as Doc["category"] })} options={CATS.map((k) => ({ value: k, label: c.t[`cat_${k}` as "cat_other"] }))} />
           <Select label={c.t.access} value={f.access} onChange={(v) => setF({ ...f, access: v as Access })} options={ACCESS.filter((a) => a !== "unit").map((k) => ({ value: k, label: c.t[`access_${k}` as "access_staff"] }))} />
+          </>}
           <label className="label" htmlFor="docfile">{c.t.file}</label>
           <input id="docfile" type="file" accept="application/pdf,image/png,image/jpeg,image/webp,text/plain,text/csv" onChange={(e) => void onFile(e.target.files?.[0])} />
         </div>

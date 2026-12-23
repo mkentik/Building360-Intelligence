@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { fmt } from "./i18n";
+import { NewRfq, RfqForms, VendorForms } from "./RecordForms";
 import { Empty, Feedback, Pill, Table, TextField, eur, useRun, type Ctx } from "./ui";
 
 export function ProcurementScreen({ c }: { c: Ctx }) {
@@ -21,7 +22,9 @@ export function ProcurementScreen({ c }: { c: Ctx }) {
       <Feedback t={c.t} error={error} ok={ok} />
       <h2>{c.t.vendors}</h2>
       {vendors.length === 0 ? <Empty c={c} /> : <Table head={[c.t.name, c.t.category, c.t.status]} rows={vendors.map((v) => [v.name, v.categories.join(", "), c.t[`vs_${v.status}` as "vs_approved"]])} />}
+      {c.can("vendor:manage") && <VendorForms c={c} />}
       <h2>{c.t.rfqs}</h2>
+      {manage && <NewRfq c={c} />}
       {rfqs.length === 0 ? <Empty c={c} /> : (
         <div className="split">
           <ul className="plain split-list" aria-label={c.t.rfqs}>
@@ -47,6 +50,7 @@ export function ProcurementScreen({ c }: { c: Ctx }) {
               {r.status === "award_pending" && c.can("award:approve") && r.award?.requestedBy !== c.userId && (
                 <button type="button" onClick={() => run(() => { p.approveAward(c.userId, r.id); }, c.t.rfq_awarded)}>{c.t.approveAward}</button>
               )}
+              {manage && <RfqForms key={`f-${r.id}`} c={c} r={r} />}
               {sav && <p>{c.t.savings}: {sav.verified ? `${eur(c, sav.savingsMinor)} (${sav.evidence ?? ""})` : c.t.notClaimed}</p>}
               {r.status === "awarded" && c.can("quote:read") && <Disputes key={r.id} c={c} rfqId={r.id} run={run} />}
             </div>

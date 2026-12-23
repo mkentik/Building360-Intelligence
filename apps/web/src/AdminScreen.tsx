@@ -30,8 +30,8 @@ export function AdminScreen({ c }: { c: Ctx }) {
   const [b, setB] = useState({ id: "", name: "", lat: "", lon: "", units: "", managers: "" });
   const [cx, setCx] = useState({ name: "", picks: [] as string[] });
   const [cxAddr, setCxAddr] = useState<Addr>({ ...EMPTY_ADDR });
-  const [sh, setSh] = useState({ cx: "", service: "shared-service", label: "Shared service", month: "2027-02", amount: "", description: "", evidence: "", date: "2027-02-10", basis: "equal", fixed: "", key: "" });
-  const [month, setMonth] = useState("2027-02");
+  const [sh, setSh] = useState({ cx: "", service: "shared-service", label: "Shared service", month: c.book.currentDate.slice(0, 7), amount: "", description: "", evidence: "", date: "2027-02-10", basis: "equal", fixed: "", key: "" });
+  const [month, setMonth] = useState(c.book.currentDate.slice(0, 7));
   if (!pf) return <Empty c={c} />;
   const admin = c.can("org:portfolio");
   const manager = c.can("expense:draft");
@@ -125,7 +125,7 @@ export function AdminScreen({ c }: { c: Ctx }) {
             <TextField label={t.adServiceLabel} value={sh.label} onChange={(v) => setSh({ ...sh, label: v })} />
             <button type="button" onClick={() => run(() => {
               const cxId = sh.cx || (complexes[0] as { id: string }).id;
-              const rule: RuleInput = { effectiveFrom: "2027-01-01", split: { kind: "single", method: { kind: "equal" } }, denominator: { kind: "eligible" }, exclusions: [], excludeManagerUnits: false, midPeriod: "reject", rotateRemainder: true, evidence: sh.evidence || "Owners' decision (synthetic)" };
+              const rule: RuleInput = { effectiveFrom: `${c.book.currentDate.slice(0, 4)}-01-01`, split: { kind: "single", method: { kind: "equal" } }, denominator: { kind: "eligible" }, exclusions: [], excludeManagerUnits: false, midPeriod: "reject", rotateRemainder: true, evidence: sh.evidence || "Owners' decision (synthetic)" };
               pf.defineSharedService(userId, cxId, { id: sh.service, labels: { el: sh.label, en: sh.label }, category: "operations", payer: "owner", rule });
               c.store.touch();
               return fmt(t.adServiceDone, { n: String(complexes.find((x) => x.id === cxId)?.buildingIds.length ?? 0) });

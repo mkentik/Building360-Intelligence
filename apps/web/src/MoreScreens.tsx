@@ -40,7 +40,7 @@ function RuleForm({ c, base, onDone, serviceId }: { c: Ctx; base?: Service; onDo
   const [payer, setPayer] = useState<"owner" | "tenant">("owner");
   const [copied, setCopied] = useState("");
   const [src, setSrc] = useState<RuleVersion | undefined>(start);
-  const [from, setFrom] = useState(base ? "" : "2027-01-01");
+  const [from, setFrom] = useState(base ? "" : `${c.book.currentDate.slice(0, 4)}-01-01`);
   const [evidence, setEvidence] = useState("");
   const fields = (r?: RuleVersion) => ({
     kind: r ? kindOf(r) : ("equal" as Kind), weight: r && kindOf(r) === "weight" ? weightOf(r) : (weights[0] ?? ""),
