@@ -48,10 +48,42 @@ export function ProcurementScreen({ c }: { c: Ctx }) {
                 <button type="button" onClick={() => run(() => { p.approveAward(c.userId, r.id); }, c.t.rfq_awarded)}>{c.t.approveAward}</button>
               )}
               {sav && <p>{c.t.savings}: {sav.verified ? `${eur(c, sav.savingsMinor)} (${sav.evidence ?? ""})` : c.t.notClaimed}</p>}
+              {r.status === "awarded" && c.can("quote:read") && <Disputes key={r.id} c={c} rfqId={r.id} run={run} />}
             </div>
           )}
         </div>
       )}
     </section>
+  );
+}
+
+/** M45-07: the manager opens a dispute about the awarded supplier. A committee member who did not open it decides. */
+function Disputes({ c, rfqId, run }: { c: Ctx; rfqId: string; run: ReturnType<typeof useRun>["run"] }) {
+  const { t } = c;
+  const p = c.mods.procurement;
+  const [why, setWhy] = useState("");
+  const [dec, setDec] = useState("");
+  const list = p.disputes(c.userId).filter((d) => d.rfqId === rfqId);
+  const live = list.find((d) => d.status === "open");
+  const decide = (id: string, yes: boolean) => run(() => { p.resolveDispute(c.userId, id, yes, dec); setDec(""); }, t.addedOk);
+  if (list.length === 0 && !c.can("rfq:manage")) return null;
+  return (
+    <>
+      <h4>{t.o8Disputes}</h4>
+      <ul>{list.map((d) => <li key={d.id}><Pill text={t[`o8D_${d.status}`]} tone={d.status === "open" ? "warn" : "neutral"} /> {d.reason}{d.resolution ? ` · ${t.o8Decision}: ${d.resolution}` : ""}</li>)}</ul>
+      {live?.by === c.userId && <p className="note">{t.o8OtherDecides}</p>}
+      {live && live.by !== c.userId && c.can("award:approve") && (
+        <div className="form">
+          <TextField label={t.o8Decision} value={dec} onChange={setDec} />
+          <div className="actions"><button type="button" onClick={() => decide(live.id, true)}>{t.o8DisputeYes}</button><button type="button" onClick={() => decide(live.id, false)}>{t.o8DisputeNo}</button></div>
+        </div>
+      )}
+      {!live && c.can("rfq:manage") && (
+        <form className="form" onSubmit={(e) => { e.preventDefault(); run(() => { p.openDispute(c.userId, rfqId, why); setWhy(""); }, t.addedOk); }}>
+          <TextField label={t.o8DisputeWhy} value={why} onChange={setWhy} />
+          <button type="submit">{t.o8DisputeOpen}</button>
+        </form>
+      )}
+    </>
   );
 }

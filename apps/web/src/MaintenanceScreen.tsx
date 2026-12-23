@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Contract } from "@b360/domain";
+import type { Asset, Contract } from "@b360/domain";
 import { minorToInput, parseEuroToMinor } from "./eur";
 import { fmt } from "./i18n";
 import { Empty, Feedback, Field, Pill, Select, Sub, Table, TextField, eur, useRun, type Ctx } from "./ui";
@@ -91,8 +91,10 @@ function Assets({ c }: { c: Ctx }) {
   const m = c.mods.maintenance;
   const assets = m.assets(c.userId);
   const life = m.lifecycle(c.book.currentDate);
+  const { run, error, ok } = useRun();
   if (assets.length === 0) return <Empty c={c} />;
-  return (
+  return (<>
+    <Feedback t={c.t} error={error} ok={ok} />
     <ul className="cards">
       {assets.map((a) => {
         const l = life.find((x) => x.assetId === a.id);
@@ -104,10 +106,35 @@ function Assets({ c }: { c: Ctx }) {
             {a.warrantyUntil && <span>{c.t.warranty}: {a.warrantyUntil}</span>}
             {l && <span>{c.t.lifecycle}: {l.expectedReplacementYear} ({l.yearsLeft} {c.t.yearsLeft}) · {c.t.estimate}</span>}
             <code className="note">{c.t.qr}: {m.qrPayload(a.id)}</code>
+            {a.retired ? <Pill text={fmt(c.t.o8Retired, { date: a.retired.at.slice(0, 10), reason: a.retired.reason })} tone="warn" /> : c.can("asset:manage") && <AssetForms c={c} a={a} run={run} />}
           </li>
         );
       })}
     </ul>
+  </>);
+}
+
+/** Running hours with their history, and the end of an asset. Closed by default so the card stays short. */
+function AssetForms({ c, a, run }: { c: Ctx; a: Asset; run: ReturnType<typeof useRun>["run"] }) {
+  const { t } = c;
+  const m = c.mods.maintenance;
+  const [f, setF] = useState({ hours: String(a.runtimeHours), meter: String(a.meter), why: "" });
+  const whole = (v: string) => { if (!/^\d{1,9}$/.test(v)) throw new Error(t.o8BadNumber); return Number(v); };
+  const past = m.readings(c.userId, a.id);
+  return (
+    <details>
+      <summary>{fmt(t.o8AssetMore, { name: a.name })}</summary>
+      <form className="form" onSubmit={(e) => { e.preventDefault(); run(() => { m.recordReading(c.userId, a.id, whole(f.hours), whole(f.meter)); }, t.addedOk); }}>
+        <TextField label={t.o8Hours} value={f.hours} onChange={(v) => setF({ ...f, hours: v })} inputMode="numeric" />
+        <TextField label={t.o8Meter} value={f.meter} onChange={(v) => setF({ ...f, meter: v })} inputMode="numeric" />
+        <button type="submit">{t.o8SaveReading}</button>
+      </form>
+      {past.length > 0 && <><h3>{t.o8History}</h3><ul>{past.slice(-12).reverse().map((r, i) => <li key={i}>{r.at.slice(0, 10)}: {r.runtimeHours} h (+{r.addedHours})</li>)}</ul></>}
+      <form className="form" onSubmit={(e) => { e.preventDefault(); run(() => { m.retireAsset(c.userId, a.id, f.why); }, t.addedOk); }}>
+        <TextField label={t.o8RetireWhy} value={f.why} onChange={(v) => setF({ ...f, why: v })} />
+        <button type="submit">{t.o8Retire}</button>
+      </form>
+    </details>
   );
 }
 
@@ -232,7 +259,7 @@ function Bookings({ c }: { c: Ctx }) {
   const { run, error, ok } = useRun();
   const fac = c.mods.config.view().facilities.filter((f) => f.active && f.bookable);
   const [fid, setFid] = useState(fac[0]?.id ?? "");
-  const [day, setDay] = useState("2027-02-14");
+  const [day, setDay] = useState(c.book.currentDate);
   const [hour, setHour] = useState("10");
   const [unit, setUnit] = useState(c.ownUnit ?? c.ownUnits[0] ?? c.book.unitCodes()[0] ?? "");
   const spots = c.can("asset:read") ? m.spots(c.userId) : [];
@@ -247,7 +274,7 @@ function Bookings({ c }: { c: Ctx }) {
           <TextField label={c.t.date} value={day} onChange={setDay} />
           <Select label={c.t.hour} value={hour} onChange={setHour} options={Array.from({ length: 12 }, (_, i) => ({ value: String(i + 9), label: `${h(i + 9)}:00` }))} />
           <button type="button" onClick={() => run(() => { const n = Number(hour); m.reserve(c.userId, fid, unit, `${day}T${h(n)}:00:00Z`, `${day}T${h(n + 1)}:00:00Z`); }, c.t.addedOk)}>{c.t.reserve} ({unit})</button>
-          <ul>{m.bookings(c.userId, fid).map((b) => <li key={b.id}>{b.from.slice(0, 16).replace("T", " ")} {c.t.to} {b.to.slice(11, 16)} {b.unit || "•"}</li>)}</ul>
+          <ul>{m.bookings(c.userId, fid).map((b) => <li key={b.id}>{b.from.slice(0, 16).replace("T", " ")} {c.t.to} {b.to.slice(11, 16)} {b.unit || "•"}{b.unit && b.from.slice(0, 10) >= c.book.currentDate && (c.can("booking:manage") || b.by === c.userId) && <> <button type="button" onClick={() => run(() => { m.cancelBooking(c.userId, b.id); }, c.t.o8Cancelled)}>{fmt(c.t.o8Cancel, { date: b.from.slice(0, 16).replace("T", " ") })}</button></>}</li>)}</ul>
         </div>
       )}
       {spots.length > 0 && (<><h2>{c.t.parking}</h2><Table head={[c.t.spot, c.t.unit]} rows={spots.map((s) => [s.label, s.unit ?? c.t.free])} /></>)}

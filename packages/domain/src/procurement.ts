@@ -171,15 +171,18 @@ export class Procurement extends Module<PState> {
     this.need(userId, "rfq:manage", rfqId);
     const r = this.rfq(rfqId);
     req(r.award, "NOT_AWARDED", "no awarded vendor");
+    req(!this.st.disputes.some((x) => x.rfqId === rfqId && x.status === "open"), "DISPUTE_OPEN", "a dispute is already open for this request");
     const d: Dispute = { id: this.id("DSP"), vendorId: (this.st.quotes.find((q) => q.id === r.award!.quoteId) as Quote).vendorId, rfqId, by: userId, reason: text(reason, "reason"), status: "open" };
     this.st.disputes.push(d);
     this.done(userId, "dispute.open", d.id);
     return clone(d);
   }
+  disputes(userId: string): Dispute[] { this.need(userId, "quote:read"); return clone(this.st.disputes); }
   resolveDispute(userId: string, id: string, accept: boolean, resolution: string) {
     this.need(userId, "award:approve", id);
     const d = this.st.disputes.find((x) => x.id === id);
     if (!d || d.status !== "open") throw new DomainError("NOT_OPEN", "dispute not open");
+    req(d.by !== userId, "SEGREGATION", "another person decides a dispute than the one who opened it");
     d.resolution = text(resolution, "resolution"); d.status = accept ? "resolved" : "rejected";
     this.done(userId, "dispute.close", id);
   }

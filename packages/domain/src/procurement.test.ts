@@ -59,6 +59,10 @@ describe("procurement", () => {
     const disputes = () => (book.snapshot().ext as unknown as { procurement: { disputes: { status: string; resolution?: string }[] } }).procurement.disputes;
     expect(() => p.resolveDispute("vot", d.id, true, " ")).toThrow(/resolution/);
     expect(disputes()).toMatchObject([{ status: "open" }]); // a refused decision leaves the dispute open
+    book.grantMembership("org", { userId: "mgr", role: "committee_voter", validFrom: "2026-01-01" });
+    expect(() => p.resolveDispute("mgr", d.id, true, "My own side")).toThrow(/another person/); // opened by mgr
+    expect(p.disputes("vot")).toMatchObject([{ id: d.id, reason: "Missed visit in March", status: "open" }]);
+    expect(() => p.openDispute("mgr", r.id, "Second one")).toThrow(/already open/);
     p.resolveDispute("vot", d.id, true, "Extra visit agreed");
     expect(disputes()).toMatchObject([{ status: "resolved", resolution: "Extra visit agreed" }]);
     expect(() => p.resolveDispute("vot", d.id, false, "Again")).toThrow(/not open/);

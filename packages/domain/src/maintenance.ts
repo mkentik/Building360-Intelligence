@@ -25,7 +25,7 @@ export interface Contract {
 export interface Part { id: string; name: string; assetType: string; qty: number; minQty: number }
 export interface Booking { id: string; facilityId: string; unit: string; by: string; from: string; to: string; status: "confirmed" | "cancelled" }
 export interface ParkingSpot { id: string; label: string; unit?: string }
-interface MState { assets: Asset[]; plans: Plan[]; workOrders: WorkOrder[]; contracts: Contract[]; parts: Part[]; bookings: Booking[]; spots: ParkingSpot[]; bookingRules: Record<string, { maxHours: number; maxPerUnitPerWeek: number; openHour: number; closeHour: number }> }
+interface MState { readings?: { assetId: string; at: string; by: string; runtimeHours: number; addedHours: number; meter: number }[]; assets: Asset[]; plans: Plan[]; workOrders: WorkOrder[]; contracts: Contract[]; parts: Part[]; bookings: Booking[]; spots: ParkingSpot[]; bookingRules: Record<string, { maxHours: number; maxPerUnitPerWeek: number; openHour: number; closeHour: number }> }
 
 export class Maintenance extends Module<MState> {
   constructor(book: Book) { super(book, "maintenance", () => ({ assets: [], plans: [], workOrders: [], contracts: [], parts: [], bookings: [], spots: [], bookingRules: {} })); }
@@ -59,9 +59,13 @@ export class Maintenance extends Module<MState> {
     this.need(userId, "asset:manage", assetId);
     const a = this.asset(assetId);
     req(Number.isSafeInteger(runtimeHours) && runtimeHours >= a.runtimeHours && Number.isSafeInteger(meter) && meter >= a.meter, "READING_BACKWARDS", "readings cannot go backwards");
+    req(a.status !== "retired", "ASSET_RETIRED", "the asset is retired");
+    (this.st.readings ??= []).push({ assetId, at: this.now(), by: userId, runtimeHours, addedHours: runtimeHours - a.runtimeHours, meter });
     a.runtimeHours = runtimeHours; a.meter = meter;
     this.done(userId, "asset.reading", assetId, { runtimeHours, meter });
   }
+  /** M51-01: every reading, oldest first, with the hours since the one before. */
+  readings(userId: string, assetId: string) { this.need(userId, "asset:read"); return clone((this.st.readings ?? []).filter((r) => r.assetId === assetId)); }
   addPlan(userId: string, p: Omit<Plan, "id">): Plan {
     this.need(userId, "asset:manage");
     this.asset(p.assetId);
@@ -286,6 +290,8 @@ export class Maintenance extends Module<MState> {
     const b = this.st.bookings.find((x) => x.id === id);
     if (!b) throw new DomainError("NOT_FOUND", "booking not found");
     req(b.by === userId || this.book.can(userId, "booking:manage"), "NOT_YOURS", "not your booking");
+    req(b.status !== "cancelled", "ALREADY_CANCELLED", "the booking is already cancelled");
+    req(b.from.slice(0, 10) >= this.today(), "PAST_BOOKING", "a booking of a past day stays");
     b.status = "cancelled";
     this.done(userId, "booking.cancel", id);
   }
