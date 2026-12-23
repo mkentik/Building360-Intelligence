@@ -1,5 +1,5 @@
 import { Subscription, type Book, type BookState, type Portfolio, type Role } from "@b360/domain";
-import type { AppStore, Bound, Declaration, Inbox, Invitation, ProdAdmin, Residents, StoreStatus } from "./appStore";
+import type { AppStore, Bound, Declaration, Inbox, Invitation, ProdAdmin, ResidentAnnouncement, Residents, StoreStatus } from "./appStore";
 import { BackendError, type AdminBackend, type AccessInfo, type AuthResult, type Backend, type MembershipRow, type Message, type StatementRow } from "./backend";
 import type { Mods } from "./mods";
 import { ConnectClient } from "./connectClient";
@@ -505,6 +505,9 @@ export function createProductionStore(opts: ProductionOptions): ProductionStore 
         invitations: async () => (await call("invitation_list", place)) as Invitation[],
         invite: async (i) => (await call("invitation_create", { ...place, p_role: i.role, p_unit: i.unit, p_email: i.email, p_days: i.days })) as { id: string; code: string },
         revoke: async (id) => { await call("invitation_revoke", { p_id: id }); },
+        announcements: async () => (await call("announcements_mine", place)) as ResidentAnnouncement[],
+        confirmAnnouncement: async (id) => { await call("announcement_confirm", { ...place, p_id: id }); },
+        announcementCounts: async () => (await call("announcements_confirmed", place)) as Record<string, { count: number; of: number }>,
       };
     },
     ...(backend.residents ? { async join(code: string, email: string, password: string) {

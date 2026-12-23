@@ -20,7 +20,7 @@ export interface LoadedBook { version: number; sha256: string | null; snapshot: 
 export type ConnectFn = "people" | "open_direct" | "create" | "add" | "remove" | "list" | "history" | "sync" | "send" | "read" | "mute" | "block" | "report" | "reports_list" | "decide" | "search" | "attach"
   | "notifications" | "notifications_read" | "prefs_get" | "prefs_set" | "device_add" | "device_remove" | "push_key" | "stats" | "retention_get" | "retention_set";
 /** Payment declarations of residents and invitations. Calls b360.<fn>; the database checks every call. */
-export type ResidentFn = "declaration_add" | "declaration_mine" | "declaration_list" | "declaration_withdraw" | "declaration_decide" | "invitation_create" | "invitation_list" | "invitation_revoke" | "invitation_accept";
+export type ResidentFn = "declaration_add" | "declaration_mine" | "declaration_list" | "declaration_withdraw" | "declaration_decide" | "invitation_create" | "invitation_list" | "invitation_revoke" | "invitation_accept" | "announcements_mine" | "announcement_confirm" | "announcements_confirmed";
 export interface ResidentBackend {
   rpc(token: string, fn: ResidentFn, args: Record<string, unknown>): Promise<unknown>;
   /** Makes an account for an invited person. Answers CREATED or ACCOUNT_EXISTS; everything else is a BackendError. */

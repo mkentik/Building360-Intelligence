@@ -6,7 +6,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { Book, Funds, Onboarding, PropertyStructure, Reports, Treasury, base32Decode, totp } from "@b360/domain";
+import { Book, Community, Funds, Onboarding, PropertyStructure, Reports, Treasury, base32Decode, totp } from "@b360/domain";
 import { BackendError, type AuthResult } from "./backend";
 import { createSupabaseBackend } from "./supabaseBackend";
 import { equalRule, sharesRule } from "./seed";
@@ -337,6 +337,29 @@ describe.skipIf(!on)("staging: real server, eight sessions", () => {
     await expect(be.reconcileBook?.((s2["owner1"] as AuthResult).accessToken, ORG, BID)).rejects.toMatchObject({ code: "FORBIDDEN" });
   }, 120000);
 
+  it("announcements reach the right residents, who confirm; a draft reaches nobody", async () => {
+    const mt = (s2["manager"] as AuthResult).accessToken, ot = (s2["owner1"] as AuthResult).accessToken, tt = (s2["tenant1"] as AuthResult).accessToken;
+    const l = await be.loadBook(mt, ORG, BID);
+    const b = Book.restore({ ...(l.snapshot as never as ReturnType<Book["snapshot"]>), memberships: [{ id: "M1", orgId: ORG, buildingId: BID, userId: (users["manager"] as U).id, role: "manager", validFrom: "2020-01-01" }] as never }, () => new Date().toISOString());
+    const id = (users["manager"] as U).id, com = new Community(b);
+    const all = com.announce(id, { title: "Water stops on Friday (synthetic)", body: "From 09:00 to 11:00.", requireConfirm: true }).id;
+    const own = com.announce(id, { title: "For owners (synthetic)", body: "x", audience: "owners" }).id;
+    const draft = com.saveDraft(id, { title: "Draft (synthetic)", body: "x" }).id;
+    await be.commitBook(mt, ORG, BID, l.version, { ...b.snapshot(), memberships: [] });
+    const mine = async (t: string) => { const r = await rpc<{ id: string; confirmed: boolean }[]>(t, "announcements_mine", { p_org: ORG, p_building: BID }); expect(r.ok).toBe(true); return r.body; };
+    const o = (await mine(ot)).map((x) => x.id), t = (await mine(tt)).map((x) => x.id);
+    expect(o).toEqual(expect.arrayContaining([all, own])); expect(o).not.toContain(draft);
+    expect(t).toContain(all); expect(t).not.toContain(own);
+    expect((await rpc(ot, "announcement_confirm", { p_org: ORG, p_building: BID, p_id: all })).ok).toBe(true);
+    expect((await mine(ot)).find((x) => x.id === all)?.confirmed).toBe(true);
+    expect((await rpc(tt, "announcement_confirm", { p_org: ORG, p_building: BID, p_id: own })).ok).toBe(false);
+    const n = await rpc<Record<string, { count: number; of: number }>>(mt, "announcements_confirmed", { p_org: ORG, p_building: BID });
+    expect(n.body[all]?.count).toBe(1); expect(n.body[all]?.of).toBeGreaterThan(1);
+    expect((await rpc((s2["contractor"] as AuthResult).accessToken, "announcements_mine", { p_org: ORG, p_building: BID })).ok).toBe(false);
+    const notes = await rpc<{ kind: string; ref: Record<string, string> }[]>(ot, "connect_notifications", {});
+    expect(notes.body.some((x) => x.kind === "announcement" && x.ref["announcement"] === all)).toBe(true);
+  }, 60000);
+
   it("revoking a membership ends access on the server at once", async () => {
     const adm = (s2["admin"] as AuthResult).accessToken;
     const mine = await rpc<{ id: string }[]>((s2["auditor"] as AuthResult).accessToken, "my_access", {});
@@ -345,6 +368,11 @@ describe.skipIf(!on)("staging: real server, eight sessions", () => {
     const mid = acc.memberships.find((m) => m.role === "auditor" && m.buildingId === BID)?.id as string;
     expect((await rpc(adm, "revoke_membership", { p_org: ORG, p_membership: mid })).ok).toBe(true);
     await expect(be.loadBook((s2["auditor"] as AuthResult).accessToken, ORG, BID)).rejects.toMatchObject({ code: "FORBIDDEN" });
+    // The same access, given again on the same day (it was refused before migration 13).
+    const again = { p_org: ORG, p_building: BID, p_user: (users["auditor"] as U).id, p_role: "auditor" };
+    expect((await rpc(adm, "grant_membership", again)).ok).toBe(true);
+    expect((await be.loadBook((s2["auditor"] as AuthResult).accessToken, ORG, BID)).version).toBeGreaterThan(0);
+    expect(msg(await rpc(adm, "grant_membership", again))).toMatch(/ALREADY_GRANTED/);
     const last = await rpc(adm, "revoke_membership", { p_org: ORG, p_membership: (await be.myAccess(adm)).memberships[0]?.id });
     expect(last.ok).toBe(false); // the last administrator cannot be removed
     expect(msg(last)).toMatch(/LAST_ADMIN/);

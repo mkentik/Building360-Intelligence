@@ -7,7 +7,7 @@ export interface ConnectFile { id: string; name: string; mime: string; bytes: nu
 export interface ConnectMessage { id: number; channel: string; author: string; authorRole: string; authorName: string | null; at: string; key: string | null; hidden: boolean; body: string; attachments: ConnectFile[] }
 export interface ConnectMember { userId: string; read: number; delivered: number }
 export interface ConnectChannel { id: string; kind: ConnectKind; name: string | null; readOnly: boolean; mine: boolean; mutedUntil: string | null; unread: number; last: ConnectMessage | null; members: ConnectMember[]; readers: number[] | null }
-export const NOTICE_KINDS = ["message", "expense", "payment", "approval", "meeting", "vote", "maintenance", "emergency"] as const;
+export const NOTICE_KINDS = ["message", "expense", "payment", "approval", "meeting", "vote", "maintenance", "announcement", "emergency"] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
 export interface Queued { key: string; channel: string; body: string; files: ConnectFile[]; at: string; state: "waiting" | "refused"; code?: string }

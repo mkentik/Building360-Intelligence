@@ -47,4 +47,6 @@ See the "Open" list in `ORDER4_COMPETITIVE_UX_FINANCE.md`.
 - Fixed, 22 December 2026: 14 actions that need a reason or evidence changed the data first and refused afterwards. A refused action now changes nothing (`atomic.test.ts`, `procurement.test.ts`, `enterprise.test.ts`).
 - Fixed, 22 December 2026: debt plans, terms and maintenance dates that start on the 29th to 31st got dates that do not exist, for example 31 February.
 - Fixed, 22 December 2026: a rule by thousandths with an excluded unit stopped the whole month, because the form asked for the total of all units. The form now works out the total of the units that take part.
-- A scheduled announcement appears on its date without a push notification. Announcements and debt plans live in the management workspace; the resident screens on the server do not show them unless the person can open that workspace.
+- Fixed, 23 December 2026: access that ended could not be given again with the same start date. Now only active access must be unique. Every ended access stays in the history; an invitation no longer erases the end of an old one (migration 13).
+- Announcements reach residents on the server since migration 13: audience, dates and drafts are decided there. The management sees how many residents confirmed, without names. Debt plans still live only in the management workspace.
+- The hourly job sends the notice of a scheduled announcement within one hour after 08:00. When the job does not run, the notice comes with the next save of the building.

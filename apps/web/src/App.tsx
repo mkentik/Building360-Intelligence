@@ -22,7 +22,7 @@ const GROUPS = [
 ] as const satisfies readonly { id: string; label: string; tabs: readonly Tab[] }[];
 const SIMPLE: Tab[] = ["home", "bills", "community", "messages", "documents", "maintenance", "more"];
 /** The screen of each notification. A role without that screen sees the list of notifications in Messages. */
-const SCREEN: Record<NoticeKind, Tab> = { message: "messages", emergency: "messages", expense: "bills", payment: "bills", approval: "treasury", meeting: "governance", vote: "governance", maintenance: "maintenance" };
+const SCREEN: Record<NoticeKind, Tab> = { message: "messages", emergency: "messages", expense: "bills", payment: "bills", approval: "treasury", meeting: "governance", vote: "governance", maintenance: "maintenance", announcement: "community" };
 const pref = <T extends string>(k: string, allowed: readonly T[], d: T): T => {
   try { const v = localStorage.getItem(k); return v && (allowed as readonly string[]).includes(v) ? (v as T) : d; } catch { return d; }
 };

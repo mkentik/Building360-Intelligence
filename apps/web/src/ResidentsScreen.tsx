@@ -42,6 +42,28 @@ function Line({ d, t, c }: { d: Declaration; t: Messages; c: Money }) {
   return <p><strong>{d.unit} · {eur(c as Ctx, d.amountMinor)}</strong> · {day(d.paidOn, c.locale)} · {methodName(t, d.method)}{d.reference ? ` · ${d.reference}` : ""} <Pill text={t[`rsS_${d.status}`]} tone={tone(d.status)} /></p>;
 }
 
+/** Owner or tenant: what the management announced. The server sends only what this person may read. */
+export function Announcements({ rs, t, c, stamp }: { rs: Residents; t: Messages; c: Money; stamp: number }) {
+  const { rows, busy, act, note } = useList(t, () => rs.announcements(), stamp);
+  return (
+    <section aria-labelledby="h-ann">
+      <h2 id="h-ann">{t.o7Title}</h2>
+      {note}
+      {rows?.length === 0 && <p>{t.o7None}</p>}
+      <ul className="cards">
+        {rows?.map((a) => (
+          <li key={a.id} className="card" aria-labelledby={`ann-${a.id}`}>
+            <strong id={`ann-${a.id}`}>{a.title} {a.pinned && <Pill text={t.pinned} />}</strong>
+            <p>{a.body}</p>
+            <span className="note">{day(a.date, c.locale)}</span>
+            {a.requireConfirm && (a.confirmed ? <Pill text={t.confirmed} tone="ok" /> : <button type="button" disabled={busy} onClick={() => void act(() => rs.confirmAnnouncement(a.id), t.confirmed)}>{t.confirmRead}</button>)}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** Owner or tenant: say that a payment was made, and follow the answer. */
 export function DeclarePayments({ rs, units, t, c, stamp }: { rs: Residents; units: string[]; t: Messages; c: Money; stamp: number }) {
   const { rows, busy, act, note } = useList(t, () => rs.declarations(), stamp);

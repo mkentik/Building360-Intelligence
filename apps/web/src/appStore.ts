@@ -54,7 +54,13 @@ export interface Residents {
   /** The code is shown once. The server stores only its checksum and sends no email. */
   invite(i: { role: string; unit: string | null; email: string; days: number }): Promise<{ id: string; code: string }>;
   revoke(id: string): Promise<void>;
+  /** Resident: the published announcements for this person. The server applies audience and dates. */
+  announcements(): Promise<ResidentAnnouncement[]>;
+  confirmAnnouncement(id: string): Promise<void>;
+  /** Management: how many residents confirmed, of how many. No names. */
+  announcementCounts(): Promise<Record<string, { count: number; of: number }>>;
 }
+export interface ResidentAnnouncement { id: string; title: string; body: string; date: string; pinned: boolean; requireConfirm: boolean; confirmed: boolean }
 /** What the screens need from a store. The demo store and the production store both implement it. */
 export interface AppStore {
   readonly kind: StoreKind;

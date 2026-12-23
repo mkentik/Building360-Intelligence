@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Incident } from "@b360/domain";
 import { fmt } from "./i18n";
 import { Empty, Feedback, Pill, Select, Sub, TextField, useDraft, useOnline, useRun, type Ctx } from "./ui";
@@ -80,6 +80,10 @@ function Announcements({ c }: { c: Ctx }) {
   const { run, error, ok } = useRun();
   const list = m.announcements(c.userId);
   const staff = c.can("announcement:publish");
+  const rs = c.store.residents?.() ?? null; // production: residents confirm on the server, not in the book
+  const load = useRef(rs);
+  const [counts, setCounts] = useState<Record<string, { count: number; of: number }>>({});
+  useEffect(() => { let live = true; load.current?.announcementCounts().then((x) => { if (live) setCounts(x); }, () => undefined); return () => { live = false; }; }, []);
   const blank = { title: "", body: "", confirm: false, audience: "all" as "all" | "owners" | "tenants" };
   const [f, setF] = useState(blank);
   const [editing, setEditing] = useState<string | null>(null);
@@ -98,8 +102,8 @@ function Announcements({ c }: { c: Ctx }) {
             <p>{a.body}</p>
             <span className="note">{a.publishOn ?? a.at.slice(0, 10)}{staff ? ` · ${c.t.o6For}: ${c.t[`o6For_${a.audience}`]}` : ""}</span>
             {a.requireConfirm && (staff
-              ? <span>{c.t.confirmations}: {a.confirmedCount}</span>
-              : a.confirmedBy.includes(c.userId) ? <Pill text={c.t.confirmed} tone="ok" /> : <button type="button" onClick={() => run(() => { m.confirm(c.userId, a.id); }, c.t.confirmed)}>{c.t.confirmRead}</button>)}
+              ? <span>{c.t.confirmations}: {!rs ? a.confirmedCount : counts[a.id] ? fmt(c.t.o7CountOf, { n: String(counts[a.id]?.count), of: String(counts[a.id]?.of) }) : "-"}</span>
+              : a.confirmedBy.includes(c.userId) ? <Pill text={c.t.confirmed} tone="ok" /> : !rs && <button type="button" onClick={() => run(() => { m.confirm(c.userId, a.id); }, c.t.confirmed)}>{c.t.confirmRead}</button>)}
             {staff && a.status !== "published" && (<>
               <span className="actions">
                 <button type="button" onClick={() => { setEditing(a.id); setF({ title: a.title, body: a.body, confirm: a.requireConfirm, audience: a.audience }); }}>{c.t.o6Edit}</button>
@@ -110,7 +114,7 @@ function Announcements({ c }: { c: Ctx }) {
               {a.status === "draft" && (<>
                 <TextField label={c.t.o6PublishOn} value={on[a.id] ?? ""} onChange={(v) => setOn({ ...on, [a.id]: v })} />
                 <button type="button" onClick={() => run(() => { m.publishDraft(c.userId, a.id, on[a.id] ?? ""); }, c.t.addedOk)}>{c.t.o6Schedule}</button>
-                <span className="note">{c.t.o6ScheduleNote}</span>
+                <span className="note">{rs ? c.t.o7ScheduleNote : c.t.o6ScheduleNote}</span>
               </>)}
             </>)}
           </li>

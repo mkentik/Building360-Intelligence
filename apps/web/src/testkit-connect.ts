@@ -91,6 +91,7 @@ export class FakeConnect {
 /** The same for migration 12. The real rules are tested in supabase/tests/93_residents.sql and on staging. */
 export class FakeResidents {
   decls: (Declaration & { by: string; key: string })[] = []; invites: (Invitation & { code: string })[] = []; calls: { fn: string; args: Record<string, unknown> }[] = [];
+  confirmed: { id: string; by: string }[] = [];
   refuse: string | null = null; loseAnswer = false;
   constructor(private readonly srv: FakeServer, private readonly org: string, private readonly building: string) {}
   attachTo(be: Backend): Backend {
@@ -112,6 +113,7 @@ export class FakeResidents {
       },
     } };
   }
+  private anns() { return ((this.srv.books.get(`${this.org}/${this.building}`)?.at(-1)?.snapshot as { ext?: { community?: { announcements?: { id: string; title: string; body: string; at: string; audience: string; draft?: boolean; requireConfirm: boolean }[] } } } | undefined)?.ext?.community?.announcements ?? []); }
   private run(me: string, fn: ResidentFn, a: Record<string, unknown>): unknown {
     const plain = ({ by: _b, key: _k, ...d }: (typeof this.decls)[number]) => { void _b; void _k; return d; };
     const find = () => { const d = this.decls.find((x) => x.id === a["p_id"]); if (!d) throw new BackendError("NOT_FOUND"); if (d.status !== "pending") throw new BackendError("ALREADY_DECIDED"); return d; };
@@ -134,6 +136,10 @@ export class FakeResidents {
       case "invitation_create": { const i = { id: `i${this.invites.length + 1}`, code: `CODE-${this.invites.length + 1}`, role: a["p_role"] as string, unit: a["p_unit"] as string | null, email: a["p_email"] as string, at: "2027-01-01T10:00:00Z", expiresAt: "2027-01-08T10:00:00Z", status: "open" as const }; this.invites.unshift(i); return { id: i.id, code: i.code }; }
       case "invitation_list": return this.invites.map(({ code: _c, ...i }) => { void _c; return i; });
       case "invitation_revoke": { const i = this.invites.find((x) => x.id === a["p_id"]); if (i) i.status = "revoked"; return null; }
+      // The server's rules on dates and audiences are tested in supabase/tests/94_announcements.sql. This double knows drafts and owners only.
+      case "announcements_mine": return this.anns().filter((x) => !x.draft && x.audience !== "tenants").map((x) => ({ id: x.id, title: x.title, body: x.body, date: x.at.slice(0, 10), pinned: false, requireConfirm: x.requireConfirm, confirmed: this.confirmed.some((y) => y.id === x.id && y.by === me) }));
+      case "announcement_confirm": this.confirmed.push({ id: a["p_id"] as string, by: me }); return null;
+      case "announcements_confirmed": return Object.fromEntries(this.anns().filter((x) => x.requireConfirm).map((x) => [x.id, { count: this.confirmed.filter((y) => y.id === x.id).length, of: 1 }]));
       case "invitation_accept": {
         const mail = this.srv.users.find((u) => u.id === me)?.email, i = this.invites.find((x) => x.code === a["p_code"] && x.email === mail && x.status === "open");
         if (!i) throw new BackendError("INVITE_INVALID");

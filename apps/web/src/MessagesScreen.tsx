@@ -3,7 +3,7 @@ import { Connect } from "./ConnectScreen";
 import type { ConnectClient, Notice } from "./connectClient";
 import { useEffect, useRef, useState } from "react";
 import type { Inbox, Residents } from "./appStore";
-import { DeclarePayments } from "./ResidentsScreen";
+import { Announcements, DeclarePayments } from "./ResidentsScreen";
 import type { Statement } from "@b360/domain";
 import type { Ctx } from "./ui";
 import { Pill, eur } from "./ui";
@@ -79,7 +79,7 @@ export function ResidentApp({ rs, stamp = 0, inbox, t, locale, il, onSignOut, cn
   const [seen, setSeen] = useState(link ?? null);
   if (link && link !== seen) { setSeen(link); setLocal(null); }
   const target = local ?? link ?? null;
-  const own = inbox.units.length > 0 ? <><Statements inbox={inbox} t={t} c={c} />{rs && <DeclarePayments key={`d-${inbox.placeKey ?? ""}`} rs={rs} units={inbox.units} t={t} c={c} stamp={stamp} />}<Thread key={inbox.placeKey} inbox={inbox} t={t} locale={locale} own /></> : null;
+  const own = inbox.units.length > 0 ? <>{rs && <Announcements key={`a-${inbox.placeKey ?? ""}`} rs={rs} t={t} c={c} stamp={stamp} />}<Statements inbox={inbox} t={t} c={c} />{rs && <DeclarePayments key={`d-${inbox.placeKey ?? ""}`} rs={rs} units={inbox.units} t={t} c={c} stamp={stamp} />}<Thread key={inbox.placeKey} inbox={inbox} t={t} locale={locale} own /></> : null;
   return (
     <main id="main" className="main" tabIndex={-1}>
       <h1>{inbox.buildingName}</h1>
