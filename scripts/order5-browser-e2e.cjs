@@ -137,6 +137,25 @@ async function run(browser, k) {
     await page.getByLabel(g('Months to add', 'Μήνες παράτασης')).fill('2'); await page.getByLabel(g('Decision for the extension', 'Απόφαση για την παράταση')).fill('Synthetic decision');
     await press(btn(g('Extend the term', 'Παράταση θητείας'))); await page.locator('.okmsg').first().waitFor(); await look('manager-term');
   });
+  // Every small form for a record, opened together on its screen: nothing is cut, covered or too small to press.
+  await part('record forms, all open', async () => {
+    const forms = async (id, min) => {
+      let n = 0;
+      for (const b = page.locator('main .quick > button'); await b.count() > 0 && n < 40; n++) await press(b.first());
+      if (n < min) throw new Error(`${id}: ${n} forms, expected at least ${min}`);
+      const bad = await page.evaluate(probe); add(`${id} forms layout`, bad.length === 0, bad.slice(0, 6).join('; '));
+    };
+    await tab(g('Reserves', 'Αποθεματικά'), 'fin'); await forms('reserves', 3);
+    await tab(g('Payments', 'Πληρωμές'), 'fin'); await forms('corrections', 3);
+    await tab(g('Maintenance', 'Συντήρηση'), 'prop'); await press(btn(g('Equipment', 'Εξοπλισμός'))); await forms('equipment', 1);
+    await press(btn(g('Contracts and parts', /Συμβάσεις/))); await forms('parts', 1);
+    await tab(g('Quotes', 'Προσφορές'), 'prop'); await forms('suppliers', 2);
+    await tab(g('Energy', 'Ενέργεια'), 'prop'); await forms('meters', 1);
+    await tab(g('Manager rotation', 'Εναλλαγή διαχειριστή'), 'task'); await forms('rotation', 4);
+    await tab(k.w < 768 ? g('Settings and tools', 'Ρυθμίσεις και εργαλεία') : g('More', 'Περισσότερα'), 'more');
+    await press(btn(g('Owners and tenants', 'Ιδιοκτήτες και ενοικιαστές'))); await forms('owners', 2);
+    await press(btn(g('Building configuration', 'Ρυθμίσεις κτιρίου'))); await forms('configuration', 2);
+  });
   await part('wizard: 8 houses with resume after reload', async () => {
     if (k.w < 768) await press(btn(g('Account and display', 'Λογαριασμός και εμφάνιση')));
     await page.locator('select').filter({ has: page.locator('option[value=company]') }).first().selectOption('company'); await signIn('coadmin');

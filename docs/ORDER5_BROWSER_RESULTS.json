@@ -1,5 +1,5 @@
 {
- "date": "2026-12-22",
+ "date": "2026-12-23",
  "results": [
   {
    "name": "320-el-light: announcement layout",
@@ -22,6 +22,11 @@
    "detail": ""
   },
   {
+   "name": "320-el-light: configuration forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "320-el-light: contracts",
    "ok": true,
    "detail": ""
@@ -32,12 +37,22 @@
    "detail": ""
   },
   {
+   "name": "320-el-light: corrections forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "320-el-light: debt plan: new agreement and end",
    "ok": true,
    "detail": ""
   },
   {
    "name": "320-el-light: debt-plan layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: equipment forms layout",
    "ok": true,
    "detail": ""
   },
@@ -77,7 +92,22 @@
    "detail": ""
   },
   {
+   "name": "320-el-light: meters forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "320-el-light: no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: owners forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: parts forms layout",
    "ok": true,
    "detail": ""
   },
@@ -102,6 +132,11 @@
    "detail": ""
   },
   {
+   "name": "320-el-light: record forms, all open",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "320-el-light: report-alerts layout",
    "ok": true,
    "detail": ""
@@ -113,6 +148,16 @@
   },
   {
    "name": "320-el-light: report-compare layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: reserves forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: rotation forms layout",
    "ok": true,
    "detail": ""
   },
@@ -143,6 +188,11 @@
   },
   {
    "name": "320-el-light: sign in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: suppliers forms layout",
    "ok": true,
    "detail": ""
   },
@@ -187,6 +237,11 @@
    "detail": ""
   },
   {
+   "name": "320-en-light: configuration forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "320-en-light: contracts",
    "ok": true,
    "detail": ""
@@ -197,12 +252,22 @@
    "detail": ""
   },
   {
+   "name": "320-en-light: corrections forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "320-en-light: debt plan: new agreement and end",
    "ok": true,
    "detail": ""
   },
   {
    "name": "320-en-light: debt-plan layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: equipment forms layout",
    "ok": true,
    "detail": ""
   },
@@ -242,7 +307,22 @@
    "detail": ""
   },
   {
+   "name": "320-en-light: meters forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "320-en-light: no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: owners forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: parts forms layout",
    "ok": true,
    "detail": ""
   },
@@ -267,6 +347,11 @@
    "detail": ""
   },
   {
+   "name": "320-en-light: record forms, all open",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "320-en-light: report-alerts layout",
    "ok": true,
    "detail": ""
@@ -278,6 +363,16 @@
   },
   {
    "name": "320-en-light: report-compare layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: reserves forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: rotation forms layout",
    "ok": true,
    "detail": ""
   },
@@ -308,6 +403,11 @@
   },
   {
    "name": "320-en-light: sign in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: suppliers forms layout",
    "ok": true,
    "detail": ""
   },
@@ -352,6 +452,11 @@
    "detail": ""
   },
   {
+   "name": "360-el-dark: configuration forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "360-el-dark: contracts",
    "ok": true,
    "detail": ""
@@ -362,12 +467,22 @@
    "detail": ""
   },
   {
+   "name": "360-el-dark: corrections forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "360-el-dark: debt plan: new agreement and end",
    "ok": true,
    "detail": ""
   },
   {
    "name": "360-el-dark: debt-plan layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: equipment forms layout",
    "ok": true,
    "detail": ""
   },
@@ -407,7 +522,22 @@
    "detail": ""
   },
   {
+   "name": "360-el-dark: meters forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "360-el-dark: no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: owners forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: parts forms layout",
    "ok": true,
    "detail": ""
   },
@@ -432,6 +562,11 @@
    "detail": ""
   },
   {
+   "name": "360-el-dark: record forms, all open",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "360-el-dark: report-alerts layout",
    "ok": true,
    "detail": ""
@@ -443,6 +578,16 @@
   },
   {
    "name": "360-el-dark: report-compare layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: reserves forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: rotation forms layout",
    "ok": true,
    "detail": ""
   },
@@ -473,6 +618,11 @@
   },
   {
    "name": "360-el-dark: sign in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: suppliers forms layout",
    "ok": true,
    "detail": ""
   },
@@ -517,6 +667,11 @@
    "detail": ""
   },
   {
+   "name": "390-el-light: configuration forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "390-el-light: contracts",
    "ok": true,
    "detail": ""
@@ -527,12 +682,22 @@
    "detail": ""
   },
   {
+   "name": "390-el-light: corrections forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "390-el-light: debt plan: new agreement and end",
    "ok": true,
    "detail": ""
   },
   {
    "name": "390-el-light: debt-plan layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: equipment forms layout",
    "ok": true,
    "detail": ""
   },
@@ -572,7 +737,22 @@
    "detail": ""
   },
   {
+   "name": "390-el-light: meters forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "390-el-light: no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: owners forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: parts forms layout",
    "ok": true,
    "detail": ""
   },
@@ -597,6 +777,11 @@
    "detail": ""
   },
   {
+   "name": "390-el-light: record forms, all open",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "390-el-light: report-alerts layout",
    "ok": true,
    "detail": ""
@@ -608,6 +793,16 @@
   },
   {
    "name": "390-el-light: report-compare layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: reserves forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: rotation forms layout",
    "ok": true,
    "detail": ""
   },
@@ -638,6 +833,11 @@
   },
   {
    "name": "390-el-light: sign in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: suppliers forms layout",
    "ok": true,
    "detail": ""
   },
@@ -682,6 +882,11 @@
    "detail": ""
   },
   {
+   "name": "390-en-dark: configuration forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "390-en-dark: contracts",
    "ok": true,
    "detail": ""
@@ -692,12 +897,22 @@
    "detail": ""
   },
   {
+   "name": "390-en-dark: corrections forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "390-en-dark: debt plan: new agreement and end",
    "ok": true,
    "detail": ""
   },
   {
    "name": "390-en-dark: debt-plan layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: equipment forms layout",
    "ok": true,
    "detail": ""
   },
@@ -737,7 +952,22 @@
    "detail": ""
   },
   {
+   "name": "390-en-dark: meters forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "390-en-dark: no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: owners forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: parts forms layout",
    "ok": true,
    "detail": ""
   },
@@ -762,6 +992,11 @@
    "detail": ""
   },
   {
+   "name": "390-en-dark: record forms, all open",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "390-en-dark: report-alerts layout",
    "ok": true,
    "detail": ""
@@ -773,6 +1008,16 @@
   },
   {
    "name": "390-en-dark: report-compare layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: reserves forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: rotation forms layout",
    "ok": true,
    "detail": ""
   },
@@ -803,6 +1048,11 @@
   },
   {
    "name": "390-en-dark: sign in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: suppliers forms layout",
    "ok": true,
    "detail": ""
   },
@@ -847,6 +1097,11 @@
    "detail": ""
   },
   {
+   "name": "desktop-el-light: configuration forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "desktop-el-light: contracts",
    "ok": true,
    "detail": ""
@@ -857,12 +1112,22 @@
    "detail": ""
   },
   {
+   "name": "desktop-el-light: corrections forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "desktop-el-light: debt plan: new agreement and end",
    "ok": true,
    "detail": ""
   },
   {
    "name": "desktop-el-light: debt-plan layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: equipment forms layout",
    "ok": true,
    "detail": ""
   },
@@ -902,7 +1167,22 @@
    "detail": ""
   },
   {
+   "name": "desktop-el-light: meters forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "desktop-el-light: no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: owners forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: parts forms layout",
    "ok": true,
    "detail": ""
   },
@@ -927,6 +1207,11 @@
    "detail": ""
   },
   {
+   "name": "desktop-el-light: record forms, all open",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "desktop-el-light: report-alerts layout",
    "ok": true,
    "detail": ""
@@ -938,6 +1223,16 @@
   },
   {
    "name": "desktop-el-light: report-compare layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: reserves forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: rotation forms layout",
    "ok": true,
    "detail": ""
   },
@@ -968,6 +1263,11 @@
   },
   {
    "name": "desktop-el-light: sign in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: suppliers forms layout",
    "ok": true,
    "detail": ""
   },
@@ -1012,6 +1312,11 @@
    "detail": ""
   },
   {
+   "name": "desktop-en-dark: configuration forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "desktop-en-dark: contracts",
    "ok": true,
    "detail": ""
@@ -1022,12 +1327,22 @@
    "detail": ""
   },
   {
+   "name": "desktop-en-dark: corrections forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "desktop-en-dark: debt plan: new agreement and end",
    "ok": true,
    "detail": ""
   },
   {
    "name": "desktop-en-dark: debt-plan layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: equipment forms layout",
    "ok": true,
    "detail": ""
   },
@@ -1067,7 +1382,22 @@
    "detail": ""
   },
   {
+   "name": "desktop-en-dark: meters forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "desktop-en-dark: no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: owners forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: parts forms layout",
    "ok": true,
    "detail": ""
   },
@@ -1092,6 +1422,11 @@
    "detail": ""
   },
   {
+   "name": "desktop-en-dark: record forms, all open",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "desktop-en-dark: report-alerts layout",
    "ok": true,
    "detail": ""
@@ -1103,6 +1438,16 @@
   },
   {
    "name": "desktop-en-dark: report-compare layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: reserves forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: rotation forms layout",
    "ok": true,
    "detail": ""
   },
@@ -1133,6 +1478,11 @@
   },
   {
    "name": "desktop-en-dark: sign in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: suppliers forms layout",
    "ok": true,
    "detail": ""
   },
@@ -1177,6 +1527,11 @@
    "detail": ""
   },
   {
+   "name": "tablet-el-dark: configuration forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "tablet-el-dark: contracts",
    "ok": true,
    "detail": ""
@@ -1187,12 +1542,22 @@
    "detail": ""
   },
   {
+   "name": "tablet-el-dark: corrections forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "tablet-el-dark: debt plan: new agreement and end",
    "ok": true,
    "detail": ""
   },
   {
    "name": "tablet-el-dark: debt-plan layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: equipment forms layout",
    "ok": true,
    "detail": ""
   },
@@ -1232,7 +1597,22 @@
    "detail": ""
   },
   {
+   "name": "tablet-el-dark: meters forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "tablet-el-dark: no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: owners forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: parts forms layout",
    "ok": true,
    "detail": ""
   },
@@ -1257,6 +1637,11 @@
    "detail": ""
   },
   {
+   "name": "tablet-el-dark: record forms, all open",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "tablet-el-dark: report-alerts layout",
    "ok": true,
    "detail": ""
@@ -1268,6 +1653,16 @@
   },
   {
    "name": "tablet-el-dark: report-compare layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: reserves forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: rotation forms layout",
    "ok": true,
    "detail": ""
   },
@@ -1298,6 +1693,11 @@
   },
   {
    "name": "tablet-el-dark: sign in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: suppliers forms layout",
    "ok": true,
    "detail": ""
   },
@@ -1342,6 +1742,11 @@
    "detail": ""
   },
   {
+   "name": "tablet-en-light: configuration forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "tablet-en-light: contracts",
    "ok": true,
    "detail": ""
@@ -1352,12 +1757,22 @@
    "detail": ""
   },
   {
+   "name": "tablet-en-light: corrections forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "tablet-en-light: debt plan: new agreement and end",
    "ok": true,
    "detail": ""
   },
   {
    "name": "tablet-en-light: debt-plan layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: equipment forms layout",
    "ok": true,
    "detail": ""
   },
@@ -1397,7 +1812,22 @@
    "detail": ""
   },
   {
+   "name": "tablet-en-light: meters forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "tablet-en-light: no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: owners forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: parts forms layout",
    "ok": true,
    "detail": ""
   },
@@ -1422,6 +1852,11 @@
    "detail": ""
   },
   {
+   "name": "tablet-en-light: record forms, all open",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "tablet-en-light: report-alerts layout",
    "ok": true,
    "detail": ""
@@ -1433,6 +1868,16 @@
   },
   {
    "name": "tablet-en-light: report-compare layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: reserves forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: rotation forms layout",
    "ok": true,
    "detail": ""
   },
@@ -1463,6 +1908,11 @@
   },
   {
    "name": "tablet-en-light: sign in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: suppliers forms layout",
    "ok": true,
    "detail": ""
   },
