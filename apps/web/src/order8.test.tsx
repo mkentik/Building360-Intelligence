@@ -100,7 +100,12 @@ describe("records on the screens", () => {
     await nav(user, "Reports");
     await form(user, "Set the yearly budget", { Year: "2027", "Cleaning": "1500", "Decision reference": "Assembly 3" });
     expect(m().treasury.budgetVsActual("mgr", 2027).find((x) => x.serviceId === "cleaning")?.budgetMinor).toBe(150000);
-    await nav(user, "Payments"); 
+    await user.click(screen.getByRole("button", { name: "Arrears" }));
+    await form(user, "Reminders for a unit", { Unit: "U3", Decision: "Stop reminders" });
+    let sent: string[] = [];
+    act(() => { sent = m().treasury.sendReminders("mgr", "2027-12-01"); });
+    expect(sent).toContain("U5"); expect(sent).not.toContain("U3");
+    await nav(user, "Payments");
     await form(user, "Extra charge for a unit", { Unit: "U3", "Amount (EUR)": "12", Reason: "Lost key" });
     const extra = () => store.book().charges("mgr", "U3").filter((x) => x.outstandingMinor === 1200);
     expect(extra()).toHaveLength(1);
@@ -114,6 +119,12 @@ describe("records on the screens", () => {
     await form(user, "Pay back a credit", { Unit: "U3", "Amount (EUR)": "5", Reason: "Moving out" }, false); // more than the credit
     expect(await violations(container)).toEqual([]);
   }, 40000);
+  it("a resident sees the reminder for the own unit on the bills", async () => {
+    const { user } = await open();
+    act(() => { m().treasury.sendReminders("mgr", "2027-12-01"); });
+    await as("own5"); await nav(user, "Bills");
+    expect(screen.getByText(/Reminder.*overdue/)).toBeInTheDocument();
+  }, 30000);
   it("reserve, project with milestones and long-term plan", async () => {
     const { user } = await open();
     await nav(user, "Reserves");
@@ -167,6 +178,21 @@ describe("records on the screens", () => {
     act(() => { m().rotation.setPolicy("mgr", { ...m().rotation.view("mgr").policy, sequence: ["U1", "U2"] }); });
     await nav(user, "Manager rotation"); await press(user, "Update the order after changes of units");
     expect(screen.getByText(/Added: .*U3/)).toBeInTheDocument();
+  }, 30000);
+  it("a sale, a new tenant and the end of a tenancy; the history stays", async () => {
+    const { user, container } = await open();
+    await nav(user, "More"); await press(user, "Owners and tenants");
+    await user.selectOptions(screen.getByLabelText("Unit"), "U3");
+    await form(user, "Record a change of owner", { "From date": "2027-02-01", "New owners, one per line: name; share": "Owner X; 1/2\nOwner Y; 1/3", "Reference of the deed or lease": "Deed 9" }, false); // not 100%
+    expect(m().occupancy.history("mgr", "U3").ownerships.some((o) => o.holder === "Owner X")).toBe(false);
+    await form(user, "Record a change of owner", { "New owners, one per line: name; share": "Owner X; 1/2\nOwner Y; 50%" });
+    expect(m().occupancy.ownersAt("mgr", "U3", "2027-02-01").map((o) => [o.holder, o.num, o.den])).toEqual([["Owner X", 1, 2], ["Owner Y", 50, 100]]);
+    await form(user, "Record a new tenant", { "Tenant": "Tenant Z", "From date": "2027-02-05", Cleaning: true });
+    expect(m().occupancy.responsibleParty("U3", "cleaning", "2027-02-10")).toBe("tenant");
+    await form(user, "End the tenancy", { "Last day plus one": "2027-03-01" });
+    expect(m().occupancy.responsibleParty("U3", "cleaning", "2027-03-01")).toBe("owner");
+    expect(screen.getByText("Tenant Z")).toBeInTheDocument(); expect(screen.getByText("2027-03-01")).toBeInTheDocument();
+    expect(await violations(container)).toEqual([]);
   }, 30000);
   it("an owner sees none of the forms", async () => {
     const { user } = await open("own5");

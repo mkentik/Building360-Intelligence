@@ -7,12 +7,12 @@ Rule: "Implemented and tested" needs a test that exercises that behaviour. Mocks
 
 | Status | Count |
 |---|---:|
-| Implemented and tested | 246 |
-| Implemented but not fully tested | 116 |
+| Implemented and tested | 255 |
+| Implemented but not fully tested | 112 |
 | Integration-ready | 0 |
 | Simulated | 5 |
 | Blocked | 4 |
-| Not implemented | 61 |
+| Not implemented | 56 |
 
 ## Per module
 
@@ -45,31 +45,31 @@ Rule: "Implemented and tested" needs a test that exercises that behaviour. Mocks
 | M25 Platform and accessibility | 7 | 1 | 0 | 0 | 0 |
 | M26 Payment integrations | 5 | 0 | 1 | 0 | 2 |
 | M27 Bank reconciliation | 4 | 3 | 0 | 0 | 1 |
-| M28 Debt arrangements | 7 | 1 | 0 | 0 | 0 |
+| M28 Debt arrangements | 6 | 2 | 0 | 0 | 0 |
 | M29 Assembly | 7 | 1 | 0 | 0 | 0 |
 | M30 Voting | 6 | 1 | 0 | 0 | 1 |
-| M31 Assets | 3 | 5 | 0 | 0 | 0 |
+| M31 Assets | 4 | 4 | 0 | 0 | 0 |
 | M32 Maintenance | 6 | 2 | 0 | 0 | 0 |
 | M33 Incidents | 4 | 4 | 0 | 0 | 0 |
 | M34 Contracts | 8 | 0 | 0 | 0 | 0 |
 | M35 Vendor registry | 4 | 1 | 0 | 0 | 3 |
 | M36 Projects | 2 | 2 | 0 | 0 | 4 |
-| M37 Bookings and parking | 3 | 3 | 0 | 0 | 2 |
+| M37 Bookings and parking | 4 | 2 | 0 | 0 | 2 |
 | M38 Insurance and compliance | 2 | 3 | 0 | 0 | 3 |
 | M39 Budget and treasury | 3 | 4 | 0 | 0 | 1 |
-| M40 Rules and automations | 1 | 2 | 0 | 0 | 5 |
+| M40 Rules and automations | 8 | 0 | 0 | 0 | 0 |
 | M41 Tender creation | 7 | 1 | 0 | 0 | 0 |
 | M42 Procurement intelligence | 3 | 3 | 0 | 2 | 0 |
 | M43 Financial intelligence | 3 | 5 | 0 | 0 | 0 |
 | M44 AI rules assistant | 2 | 1 | 1 | 1 | 3 |
-| M45 Procurement marketplace | 0 | 4 | 0 | 0 | 4 |
+| M45 Procurement marketplace | 1 | 3 | 0 | 0 | 4 |
 | M46 Collective procurement | 0 | 5 | 0 | 0 | 3 |
 | M47 Benchmarks and health | 2 | 5 | 0 | 0 | 1 |
 | M48 Energy and water | 3 | 2 | 0 | 0 | 3 |
 | M49 IoT gateway | 0 | 1 | 3 | 0 | 4 |
 | M50 EV and energy planning | 0 | 2 | 0 | 0 | 6 |
-| M51 Asset intelligence | 1 | 2 | 0 | 0 | 5 |
-| M52 Enterprise and international | 6 | 1 | 0 | 0 | 1 |
+| M51 Asset intelligence | 2 | 1 | 0 | 0 | 5 |
+| M52 Enterprise and international | 5 | 2 | 0 | 0 | 1 |
 | M53 Profit protection | 4 | 3 | 0 | 0 | 1 |
 | M54 Distribution and device quality | 1 | 6 | 0 | 1 | 0 |
 
@@ -83,13 +83,13 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M01-02 | Independent homes and mixed-use | Implemented and tested | code: packages/domain/src/config.ts; tests: packages/domain/src/config.test.ts; note: house_complex and mixed_use property types; 8-house test |
 | M01-03 | Unit codes and effective dates | Implemented but not fully tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Unit codes; memberships are effective-dated, units themselves are not |
 | M01-04 | Enable optional facilities | Implemented and tested | code: packages/domain/src/config.ts; tests: packages/domain/src/config.test.ts; note: Optional facilities on/off; UI More > Building configuration |
-| M01-05 | Custom facility types | Implemented but not fully tested | code: packages/domain/src/config.ts; tests: packages/domain/src/config.test.ts; note: Facility kinds are free text; no specific test for custom kinds |
-| M01-06 | Service participation groups | Implemented but not fully tested | code: packages/domain/src/config.ts; tests: packages/domain/src/config.test.ts; note: defineGroup; groups used as participants; no dedicated group test |
-| M01-07 | Building timezone and currency | Implemented and tested | code: packages/domain/src/config.ts; tests: packages/domain/src/config.test.ts; note: Regional packs (timezone, currency, locale) |
+| M01-05 | Custom facility types | Implemented and tested | code: apps/web/src/QuickForm.tsx; apps/web/src/RecordForms.tsx (rules in packages/domain/src); tests: apps/web/src/order8.test.tsx; the domain tests of each module; note: A facility with an own name and the kind custom, added on the screen, then booked by an owner |
+| M01-06 | Service participation groups | Implemented but not fully tested | code: apps/web/src/QuickForm.tsx; apps/web/src/RecordForms.tsx (rules in packages/domain/src); tests: apps/web/src/order8.test.tsx; the domain tests of each module; note: A group is defined and listed on the screen. The form for a service still asks for units one by one |
+| M01-07 | Building timezone and currency | Implemented but not fully tested | code: packages/domain/src/config.ts; tests: packages/domain/src/config.test.ts; note: Regional packs (timezone, currency, locale) in the domain. No screen changes them; a building starts in Greece with euro |
 | M01-08 | Configuration wizard | Implemented and tested | code: packages/domain/src/book.ts; packages/domain/src/wizard.ts; packages/domain/src/onboarding.ts; packages/domain/src/maintenance.ts; packages/domain/src/community.ts; apps/web/src/SetupWizard.tsx; apps/web/src/SetupGuide.tsx; apps/web/src/TreasuryScreen.tsx; apps/web/src/BillsScreens.tsx; apps/web/src/MaintenanceScreen.tsx; apps/web/src/CommunityScreen.tsx; supabase/migrations/20261222000009_b360_treasury.sql; tests: packages/domain/src/batch4.test.ts; packages/domain/src/wizard.test.ts; packages/domain/src/onboarding.test.ts; packages/domain/src/serverReconcile.test.ts; apps/web/src/order5.test.tsx; supabase/tests/80_treasury.sql; supabase/tests/90_reconcile.sql; scripts/order5-browser-e2e.cjs (docs/ORDER5_BROWSER_RESULTS.json); apps/web/src/staging.live.test.ts; note: Setup wizard (quick and advanced, encrypted device draft, one creation per press) and setup guide with trial month. Unit drafts stay on the device; later stages resume from saved records |
 | M02-01 | Owner/tenant memberships | Implemented and tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Effective-dated memberships, owner/tenant roles |
 | M02-02 | Joint ownership fractions | Implemented and tested | code: packages/domain/src/occupancy.ts; tests: packages/domain/src/config.test.ts; note: Shared ownership fractions, >100% refused |
-| M02-03 | Historical ownership intervals | Implemented and tested | code: packages/domain/src/occupancy.ts; tests: packages/domain/src/config.test.ts; note: Ownership history and atomic transfer |
+| M02-03 | Historical ownership intervals | Implemented and tested | code: apps/web/src/QuickForm.tsx; apps/web/src/RecordForms.tsx (rules in packages/domain/src); tests: apps/web/src/order8.test.tsx; the domain tests of each module; note: More > Owners and tenants: change of owner, new tenant, end of tenancy. Shares must add up to 100%. The history stays |
 | M02-04 | Occupancy start/end | Implemented and tested | code: packages/domain/src/occupancy.ts; tests: packages/domain/src/config.test.ts; note: Tenancies without overlap |
 | M02-05 | Multiple units per person | Implemented and tested | code: packages/domain/src/book.ts; packages/domain/src/allocation.ts; packages/domain/src/community.ts; packages/domain/src/treasury.ts; packages/domain/src/rotation.ts; apps/web/src/MoreScreens.tsx; apps/web/src/BillsScreens.tsx; apps/web/src/CommunityScreen.tsx; apps/web/src/ReportsScreen.tsx; apps/web/src/RotationScreen.tsx; tests: packages/domain/src/shares.test.ts; packages/domain/src/announcements.test.ts; packages/domain/src/arrangements.test.ts; apps/web/src/order6.test.tsx; scripts/order5-browser-e2e.cjs; note: One owner of two units sees both balances, statements and payment lists, and chooses the unit of a request or booking. Demo mode; not run with two units on staging |
 | M02-06 | Invitation acceptance | Implemented and tested | code: apps/web/src/ResidentsScreen.tsx; supabase/functions/onboard/index.ts; supabase/migrations/20261222000012_b360_residents.sql; tests: supabase/tests/93_residents.sql; apps/web/src/residents.test.tsx; apps/web/src/residents.live.test.ts; scripts/connect-browser-e2e.cjs; note: Hashed single-use expiring code for one email and role; account creation and acceptance after the second step tested on staging with a new synthetic account. No email is sent, so the address is not proven |
@@ -141,7 +141,7 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M08-04 | One-off assessment | Implemented and tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Exceptional one-off expense |
 | M08-05 | Owner/tenant routing | Implemented but not fully tested | code: packages/domain/src/occupancy.ts; tests: packages/domain/src/config.test.ts; note: payer owner/tenant and responsible party; routing not tested end to end |
 | M08-06 | Publish immutable period | Implemented and tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Publish once, then locked |
-| M08-07 | Credit or debit adjustments | Implemented and tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Adjustment with reason, idempotent, reversal restores the balance; ledger reconciles |
+| M08-07 | Credit or debit adjustments | Implemented and tested | code: apps/web/src/QuickForm.tsx; apps/web/src/RecordForms.tsx (rules in packages/domain/src); tests: apps/web/src/order8.test.tsx; the domain tests of each module; note: Extra charge and cancellation of a charge with a reason, on the Payments screen. New entries only; the ledger reconciles |
 | M08-08 | Bulk PDF notices | Not implemented | code: apps/web/src; tests: apps/web/src/App.test.tsx; apps/web/src/rc2.test.tsx; scripts/rc2-browser-e2e.cjs; note: Printable statement per unit (browser print); no bulk PDF generation |
 | M09-01 | Integer minor units | Implemented and tested | code: packages/domain/src/allocation.ts; tests: packages/domain/src/allocation.test.ts; note: Integer cents, floats rejected |
 | M09-02 | Balanced journals | Implemented and tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Balanced journals, trial balance |
@@ -201,9 +201,9 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M15-08 | Historical term register | Implemented and tested | code: packages/domain/src/book.ts; packages/domain/src/allocation.ts; packages/domain/src/community.ts; packages/domain/src/treasury.ts; packages/domain/src/rotation.ts; apps/web/src/MoreScreens.tsx; apps/web/src/BillsScreens.tsx; apps/web/src/CommunityScreen.tsx; apps/web/src/ReportsScreen.tsx; apps/web/src/RotationScreen.tsx; tests: packages/domain/src/shares.test.ts; packages/domain/src/announcements.test.ts; packages/domain/src/arrangements.test.ts; apps/web/src/order6.test.tsx; scripts/order5-browser-e2e.cjs; note: Register of past and current terms on the Manager rotation screen |
 | M16-01 | Acceptance invitation | Implemented and tested | code: packages/domain/src/rotation.ts; tests: packages/domain/src/rotation.test.ts; note: Candidate invitation and acceptance |
 | M16-02 | Decline request | Implemented and tested | code: packages/domain/src/rotation.ts; tests: packages/domain/src/rotation.test.ts; note: Refusal |
-| M16-03 | Postponement | Implemented and tested | code: packages/domain/src/rotation.ts; tests: packages/domain/src/rotation.test.ts; note: Postponement |
-| M16-04 | Permanent exemption | Implemented and tested | code: packages/domain/src/rotation.ts; tests: packages/domain/src/rotation.test.ts; note: Exemption |
-| M16-05 | Swap request | Implemented and tested | code: packages/domain/src/rotation.ts; tests: packages/domain/src/rotation.test.ts; note: Swap |
+| M16-03 | Postponement | Implemented and tested | code: apps/web/src/QuickForm.tsx; apps/web/src/RecordForms.tsx (rules in packages/domain/src); tests: apps/web/src/order8.test.tsx; the domain tests of each module; note: Move a unit to later, with a reason (screen form; rule tested in the domain) |
+| M16-04 | Permanent exemption | Implemented and tested | code: apps/web/src/QuickForm.tsx; apps/web/src/RecordForms.tsx (rules in packages/domain/src); tests: apps/web/src/order8.test.tsx; the domain tests of each module; note: Free a unit from the duty, until a date or for good; refused without one of the two |
+| M16-05 | Swap request | Implemented and tested | code: apps/web/src/QuickForm.tsx; apps/web/src/RecordForms.tsx (rules in packages/domain/src); tests: apps/web/src/order8.test.tsx; the domain tests of each module; note: Swap two units with evidence, on the screen |
 | M16-06 | Approved skip policy | Implemented and tested | code: packages/domain/src/rotation.ts; tests: packages/domain/src/rotation.test.ts; note: Approved skip proposes next |
 | M16-07 | No eligible candidate alert | Implemented but not fully tested | code: packages/domain/src/rotation.ts; tests: packages/domain/src/rotation.test.ts; note: Error when nobody is eligible; no alert object |
 | M16-08 | Versioned recalculated schedule | Implemented but not fully tested | code: packages/domain/src/rotation.ts; tests: packages/domain/src/rotation.test.ts; note: Schedule recalculates; not versioned |
@@ -220,7 +220,7 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M18-03 | Payment history | Implemented and tested | code: packages/domain/src/book.ts; tests: packages/domain/src/book.test.ts; packages/domain/src/security.test.ts; note: Payment history |
 | M18-04 | Private document access | Implemented and tested | code: packages/domain/src/documents.ts; tests: packages/domain/src/maintenance.test.ts; note: Unit-level document access |
 | M18-05 | Manager contact | Not implemented | note: No contact details stored |
-| M18-06 | Notification preference | Implemented and tested | code: packages/domain/src/treasury.ts; tests: packages/domain/src/treasury.test.ts; note: Reminder opt-out respected |
+| M18-06 | Notification preference | Implemented and tested | code: apps/web/src/QuickForm.tsx; apps/web/src/RecordForms.tsx (rules in packages/domain/src); tests: apps/web/src/order8.test.tsx; the domain tests of each module; note: The management stops or starts reminders for a unit. A unit without reminders is skipped |
 | M18-07 | Print-friendly view | Implemented but not fully tested | code: apps/web/src; tests: apps/web/src/App.test.tsx; apps/web/src/rc2.test.tsx; scripts/rc2-browser-e2e.cjs; note: Print CSS; checked manually in a real browser |
 | M18-08 | Accessible simple mode | Implemented and tested | code: apps/web/src; tests: apps/web/src/rc1.test.tsx; apps/web/src/rc2.test.tsx; scripts/rc2-browser-e2e.cjs; note: Simple mode test |
 | M19-01 | Direct message | Implemented and tested | code: apps/web/src/connectClient.ts; apps/web/src/ConnectScreen.tsx; supabase/migrations/20261222000010_b360_connect.sql; tests: supabase/tests/91_connect.sql; apps/web/src/connect.test.tsx; apps/web/src/connect.live.test.ts; scripts/connect-browser-e2e.cjs; note: Private channels over the server with live updates. Tested with two real staging accounts in two browser profiles, also offline. No physical phones |
@@ -300,7 +300,7 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M28-03 | Scheduled installments | Implemented and tested | code: packages/domain/src/treasury.ts; tests: packages/domain/src/treasury.test.ts; note: Instalments |
 | M28-04 | Track missed installment | Implemented and tested | code: packages/domain/src/treasury.ts; tests: packages/domain/src/treasury.test.ts; note: Behind amount |
 | M28-05 | Reallocation agreement | Implemented and tested | code: packages/domain/src/book.ts; packages/domain/src/allocation.ts; packages/domain/src/community.ts; packages/domain/src/treasury.ts; packages/domain/src/rotation.ts; apps/web/src/MoreScreens.tsx; apps/web/src/BillsScreens.tsx; apps/web/src/CommunityScreen.tsx; apps/web/src/ReportsScreen.tsx; apps/web/src/RotationScreen.tsx; tests: packages/domain/src/shares.test.ts; packages/domain/src/announcements.test.ts; packages/domain/src/arrangements.test.ts; apps/web/src/order6.test.tsx; scripts/order5-browser-e2e.cjs; note: New agreement for what is still to pay; the old plan stays as a record and points to the new one |
-| M28-06 | Reminder schedule | Implemented and tested | code: packages/domain/src/treasury.ts; tests: packages/domain/src/treasury.test.ts; note: Reminders |
+| M28-06 | Reminder schedule | Implemented but not fully tested | code: apps/web/src/QuickForm.tsx; apps/web/src/RecordForms.tsx (rules in packages/domain/src); tests: apps/web/src/order8.test.tsx; the domain tests of each module; note: At most one reminder per unit in 7 days; the resident sees it on the bill in demo mode. In production the resident has no delivery of it yet |
 | M28-07 | Cancellation and remaining debt | Implemented and tested | code: packages/domain/src/book.ts; packages/domain/src/allocation.ts; packages/domain/src/community.ts; packages/domain/src/treasury.ts; packages/domain/src/rotation.ts; apps/web/src/MoreScreens.tsx; apps/web/src/BillsScreens.tsx; apps/web/src/CommunityScreen.tsx; apps/web/src/ReportsScreen.tsx; apps/web/src/RotationScreen.tsx; tests: packages/domain/src/shares.test.ts; packages/domain/src/announcements.test.ts; packages/domain/src/arrangements.test.ts; apps/web/src/order6.test.tsx; scripts/order5-browser-e2e.cjs; note: Cancel with reason and evidence; the debt stays in the ledger |
 | M28-08 | No-double-count check | Implemented and tested | code: packages/domain/src/book.ts; packages/domain/src/allocation.ts; packages/domain/src/community.ts; packages/domain/src/treasury.ts; packages/domain/src/rotation.ts; apps/web/src/MoreScreens.tsx; apps/web/src/BillsScreens.tsx; apps/web/src/CommunityScreen.tsx; apps/web/src/ReportsScreen.tsx; apps/web/src/RotationScreen.tsx; tests: packages/domain/src/shares.test.ts; packages/domain/src/announcements.test.ts; packages/domain/src/arrangements.test.ts; apps/web/src/order6.test.tsx; scripts/order5-browser-e2e.cjs; note: Plans post nothing to the ledger; reconciliation checked after plan, change and cancel |
 | M29-01 | Meeting invitation | Implemented and tested | code: packages/domain/src/governance.ts; tests: packages/domain/src/community.test.ts; note: Convene |
@@ -325,8 +325,8 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M31-04 | Installation date | Implemented but not fully tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Install date drives lifecycle estimate |
 | M31-05 | Warranty date | Implemented and tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Warranty alert |
 | M31-06 | QR asset label | Implemented and tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: QR payload |
-| M31-07 | Manuals and parts | Implemented but not fully tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Spare parts list; manuals via Documents |
-| M31-08 | Asset retirement | Implemented but not fully tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Asset retirement with reason (domain, tested, atomic); work order cancel added. No screen button yet |
+| M31-07 | Manuals and parts | Implemented but not fully tested | code: apps/web/src/QuickForm.tsx; apps/web/src/RecordForms.tsx (rules in packages/domain/src); tests: apps/web/src/order8.test.tsx; the domain tests of each module; note: Spare parts are added, used and counted on the screen. Manuals go to Documents; no link between the two |
+| M31-08 | Asset retirement | Implemented and tested | code: packages/domain/src/automation.ts; packages/domain/src/maintenance.ts; packages/domain/src/procurement.ts; apps/web/src/AutomationScreen.tsx; apps/web/src/MaintenanceScreen.tsx; apps/web/src/ProcurementScreen.tsx; tests: packages/domain/src/automation.test.ts; packages/domain/src/procurement.test.ts; apps/web/src/order7.test.tsx; note: Retirement with a reason on the screen; a retired asset takes no readings |
 | M32-01 | Time-based service | Implemented and tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Calendar plans |
 | M32-02 | Meter-based service | Implemented and tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Runtime plans |
 | M32-03 | Due reminder | Implemented and tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Due and alerts |
@@ -371,8 +371,8 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M37-02 | Eligibility rules | Implemented but not fully tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Own unit only |
 | M37-03 | Booking limits | Implemented and tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Hours and weekly limit |
 | M37-04 | Conflict prevention | Implemented and tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Overlap refused |
-| M37-05 | Cancellation | Implemented but not fully tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: cancelBooking; not tested |
-| M37-06 | Parking space assignment | Implemented but not fully tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Parking spots per unit |
+| M37-05 | Cancellation | Implemented but not fully tested | code: packages/domain/src/automation.ts; packages/domain/src/maintenance.ts; packages/domain/src/procurement.ts; apps/web/src/AutomationScreen.tsx; apps/web/src/MaintenanceScreen.tsx; apps/web/src/ProcurementScreen.tsx; tests: packages/domain/src/automation.test.ts; packages/domain/src/procurement.test.ts; apps/web/src/order7.test.tsx; note: Cancelling frees the slot; a past or already cancelled booking is refused. Tested in demo mode. Residents have no server path for bookings in production |
+| M37-06 | Parking space assignment | Implemented and tested | code: apps/web/src/QuickForm.tsx; apps/web/src/RecordForms.tsx (rules in packages/domain/src); tests: apps/web/src/order8.test.tsx; the domain tests of each module; note: The management adds a parking spot and gives it to a unit |
 | M37-07 | Visitor slot request | Not implemented |  |
 | M37-08 | Usage report | Not implemented |  |
 | M38-01 | Policy register | Implemented but not fully tested | code: packages/domain/src/documents.ts; tests: packages/domain/src/maintenance.test.ts; note: Insurance documents by category |
@@ -391,14 +391,14 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M39-06 | Expense variance thresholds | Implemented and tested | code: packages/domain/src/reports.ts; apps/web/src/ReportsScreen.tsx; tests: packages/domain/src/reports.test.ts; apps/web/src/order5.test.tsx; note: Own warning level against the annual budget; shown on the Alerts screen, no push |
 | M39-07 | Liquidity alerts | Implemented and tested | code: packages/domain/src/reports.ts; apps/web/src/ReportsScreen.tsx; tests: packages/domain/src/reports.test.ts; apps/web/src/order5.test.tsx; note: Operating cash (without reserves) below the own limit or below unpaid invoices; shown on the Alerts screen, no push |
 | M39-08 | Financial close package | Not implemented |  |
-| M40-01 | Condition/action editor | Implemented but not fully tested | code: packages/domain/src/automation.ts; tests: packages/domain/src/platform.test.ts; note: Rules as data; no visual editor |
-| M40-02 | Role-based condition | Not implemented |  |
+| M40-01 | Condition/action editor | Implemented and tested | code: packages/domain/src/automation.ts; packages/domain/src/maintenance.ts; packages/domain/src/procurement.ts; apps/web/src/AutomationScreen.tsx; apps/web/src/MaintenanceScreen.tsx; apps/web/src/ProcurementScreen.tsx; tests: packages/domain/src/automation.test.ts; packages/domain/src/procurement.test.ts; apps/web/src/order7.test.tsx; note: Editor for an event, a limit, an action and roles. Rules run when a person presses the button; nothing runs on a server |
+| M40-02 | Role-based condition | Implemented and tested | code: packages/domain/src/automation.ts; packages/domain/src/maintenance.ts; packages/domain/src/procurement.ts; apps/web/src/AutomationScreen.tsx; apps/web/src/MaintenanceScreen.tsx; apps/web/src/ProcurementScreen.tsx; tests: packages/domain/src/automation.test.ts; packages/domain/src/procurement.test.ts; apps/web/src/order7.test.tsx; note: A rule can ask for a role; another person is refused |
 | M40-03 | Schedule triggers | Implemented and tested | code: packages/domain/src/automation.ts; tests: packages/domain/src/platform.test.ts; note: Monthly schedule runs once |
-| M40-04 | Event triggers | Not implemented |  |
-| M40-05 | Dry-run preview | Not implemented |  |
-| M40-06 | Approval gate | Implemented but not fully tested | code: packages/domain/src/automation.ts; tests: packages/domain/src/platform.test.ts; note: Unsafe actions refused; results go to an inbox for people |
-| M40-07 | Conflict detection | Not implemented |  |
-| M40-08 | Prior-version restore | Not implemented |  |
+| M40-04 | Event triggers | Implemented and tested | code: packages/domain/src/automation.ts; packages/domain/src/maintenance.ts; packages/domain/src/procurement.ts; apps/web/src/AutomationScreen.tsx; apps/web/src/MaintenanceScreen.tsx; apps/web/src/ProcurementScreen.tsx; tests: packages/domain/src/automation.test.ts; packages/domain/src/procurement.test.ts; apps/web/src/order7.test.tsx; note: Urgent incident, contract notice, reserve below target, read from the records when a person runs the rules |
+| M40-05 | Dry-run preview | Implemented and tested | code: packages/domain/src/automation.ts; packages/domain/src/maintenance.ts; packages/domain/src/procurement.ts; apps/web/src/AutomationScreen.tsx; apps/web/src/MaintenanceScreen.tsx; apps/web/src/ProcurementScreen.tsx; tests: packages/domain/src/automation.test.ts; packages/domain/src/procurement.test.ts; apps/web/src/order7.test.tsx; note: Preview shows what would happen and changes nothing |
+| M40-06 | Approval gate | Implemented and tested | code: packages/domain/src/automation.ts; packages/domain/src/maintenance.ts; packages/domain/src/procurement.ts; apps/web/src/AutomationScreen.tsx; apps/web/src/MaintenanceScreen.tsx; apps/web/src/ProcurementScreen.tsx; tests: packages/domain/src/automation.test.ts; packages/domain/src/procurement.test.ts; apps/web/src/order7.test.tsx; note: A rule can wait for a person; money actions are never automatic |
+| M40-07 | Conflict detection | Implemented and tested | code: packages/domain/src/automation.ts; packages/domain/src/maintenance.ts; packages/domain/src/procurement.ts; apps/web/src/AutomationScreen.tsx; apps/web/src/MaintenanceScreen.tsx; apps/web/src/ProcurementScreen.tsx; tests: packages/domain/src/automation.test.ts; packages/domain/src/procurement.test.ts; apps/web/src/order7.test.tsx; note: The screen names rules that do the same or run twice for one event |
+| M40-08 | Prior-version restore | Implemented and tested | code: packages/domain/src/automation.ts; packages/domain/src/maintenance.ts; packages/domain/src/procurement.ts; apps/web/src/AutomationScreen.tsx; apps/web/src/MaintenanceScreen.tsx; apps/web/src/ProcurementScreen.tsx; tests: packages/domain/src/automation.test.ts; packages/domain/src/procurement.test.ts; apps/web/src/order7.test.tsx; note: Every change keeps the old version; an old version can come back |
 | M41-01 | Request specification | Implemented and tested | code: packages/domain/src/procurement.ts; tests: packages/domain/src/procurement.test.ts; note: RFQ items |
 | M41-02 | Location and eligibility | Implemented but not fully tested | code: packages/domain/src/procurement.ts; tests: packages/domain/src/procurement.test.ts; note: Category; no location rules |
 | M41-03 | Invite verified suppliers | Implemented and tested | code: packages/domain/src/procurement.ts; tests: packages/domain/src/procurement.test.ts; note: Invite approved suppliers, manually |
@@ -437,7 +437,7 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M45-04 | Bid revision history | Not implemented |  |
 | M45-05 | Award notice | Implemented but not fully tested | code: packages/domain/src/procurement.ts; tests: packages/domain/src/procurement.test.ts; note: Award status |
 | M45-06 | Verified completion review | Implemented but not fully tested | code: packages/domain/src/procurement.ts; tests: packages/domain/src/procurement.test.ts; note: Review after verified completion |
-| M45-07 | Dispute process | Implemented but not fully tested | code: packages/domain/src/procurement.ts; tests: packages/domain/src/procurement.test.ts; note: Dispute open/resolve; not tested |
+| M45-07 | Dispute process | Implemented and tested | code: packages/domain/src/automation.ts; packages/domain/src/maintenance.ts; packages/domain/src/procurement.ts; apps/web/src/AutomationScreen.tsx; apps/web/src/MaintenanceScreen.tsx; apps/web/src/ProcurementScreen.tsx; tests: packages/domain/src/automation.test.ts; packages/domain/src/procurement.test.ts; apps/web/src/order7.test.tsx; note: One open dispute per request; the person who opened it does not decide it |
 | M45-08 | Sponsored listing disclosure | Not implemented |  |
 | M46-01 | Opt-in cluster | Implemented but not fully tested | code: packages/domain/src/procurement.ts; tests: packages/domain/src/procurement.test.ts; note: Collective interest opt-in |
 | M46-02 | Similar service grouping | Implemented but not fully tested | code: packages/domain/src/procurement.ts; tests: packages/domain/src/procurement.test.ts; note: Grouping by category |
@@ -455,7 +455,7 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M47-06 | Reserve adequacy assumptions | Implemented but not fully tested | code: packages/domain/src/funds.ts; tests: packages/domain/src/funds.test.ts; note: Reserve factor with stated assumptions |
 | M47-07 | Transparent score breakdown | Implemented and tested | code: packages/domain/src/intelligence.ts; tests: packages/domain/src/platform.test.ts; note: Health score with factor breakdown |
 | M47-08 | Export comparison | Not implemented |  |
-| M48-01 | Meter registry | Implemented and tested | code: packages/domain/src/energy.ts; tests: packages/domain/src/platform.test.ts; note: Meters |
+| M48-01 | Meter registry | Implemented and tested | code: apps/web/src/QuickForm.tsx; apps/web/src/RecordForms.tsx (rules in packages/domain/src); tests: apps/web/src/order8.test.tsx; the domain tests of each module; note: Meters are added on the screen |
 | M48-02 | Manual meter readings | Implemented and tested | code: packages/domain/src/energy.ts; tests: packages/domain/src/platform.test.ts; note: Own-unit readings, monotonic |
 | M48-03 | Meter replacement history | Not implemented |  |
 | M48-04 | Consumption trend | Implemented but not fully tested | code: packages/domain/src/energy.ts; tests: packages/domain/src/platform.test.ts; note: Consumption per period |
@@ -471,7 +471,7 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M49-06 | Alert deduplication | Not implemented |  |
 | M49-07 | Threshold hysteresis | Not implemented |  |
 | M49-08 | Connector disconnect | Not implemented |  |
-| M50-01 | Charger session import | Implemented but not fully tested | code: packages/domain/src/energy.ts; tests: packages/domain/src/platform.test.ts; note: EV session log |
+| M50-01 | Charger session import | Implemented but not fully tested | code: apps/web/src/QuickForm.tsx; apps/web/src/RecordForms.tsx (rules in packages/domain/src); tests: apps/web/src/order8.test.tsx; the domain tests of each module; note: Charging sessions are entered on the screen one by one; no import from a charger |
 | M50-02 | Meter-derived energy charge | Implemented but not fully tested | code: packages/domain/src/energy.ts; tests: packages/domain/src/platform.test.ts; note: EV energy per unit |
 | M50-03 | Parking access policy | Not implemented |  |
 | M50-04 | Solar scenario | Not implemented |  |
@@ -479,7 +479,7 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M50-06 | Energy efficiency budget | Not implemented |  |
 | M50-07 | Peak load monitoring | Not implemented |  |
 | M50-08 | Estimated payback with assumptions | Not implemented |  |
-| M51-01 | Runtime history | Implemented but not fully tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Runtime readings |
+| M51-01 | Runtime history | Implemented and tested | code: packages/domain/src/automation.ts; packages/domain/src/maintenance.ts; packages/domain/src/procurement.ts; apps/web/src/AutomationScreen.tsx; apps/web/src/MaintenanceScreen.tsx; apps/web/src/ProcurementScreen.tsx; tests: packages/domain/src/automation.test.ts; packages/domain/src/procurement.test.ts; apps/web/src/order7.test.tsx; note: Every reading of the running hours stays, with date and person |
 | M51-02 | Failure event labels | Not implemented |  |
 | M51-03 | Service interval statistics | Not implemented |  |
 | M51-04 | Trend anomalies | Not implemented |  |
@@ -492,7 +492,7 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M52-03 | Bulk issue controlled queue | Implemented and tested | code: packages/domain/src/platform.ts; tests: packages/domain/src/platform.test.ts; note: Bulk jobs |
 | M52-04 | Organization branding | Implemented and tested | code: packages/domain/src/platform.ts; tests: packages/domain/src/platform.test.ts; note: Branding |
 | M52-05 | API scoped tokens | Implemented and tested | code: packages/domain/src/platform.ts; tests: packages/domain/src/platform.test.ts; note: Scoped tokens |
-| M52-06 | Localized country policy packs | Implemented and tested | code: packages/domain/src/config.ts; tests: packages/domain/src/config.test.ts; note: Regional packs |
+| M52-06 | Localized country policy packs | Implemented but not fully tested | code: packages/domain/src/config.ts; tests: packages/domain/src/config.test.ts; note: Regional packs in the domain only; no screen chooses one |
 | M52-07 | Multi-language documents | Not implemented | note: UI is bilingual; documents are single-language |
 | M52-08 | Tenant export and offboarding | Implemented but not fully tested | code: packages/domain/src/platform.ts; tests: packages/domain/src/platform.test.ts; note: exportAll; no offboarding workflow |
 | M53-01 | Tenant usage caps | Implemented and tested | code: packages/domain/src/subscription.ts; tests: packages/domain/src/security.test.ts; note: Hard cap |

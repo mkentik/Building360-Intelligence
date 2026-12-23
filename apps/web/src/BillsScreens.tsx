@@ -142,6 +142,7 @@ export function Statements({ c, month, setMonth }: { c: Ctx; month: string; setM
   const [unit, setUnit] = useState(units[0] ?? "");
   const st: Statement | null = unit ? c.book.statement(c.userId, unit, month) : null;
   const account = c.mods.onboarding.accountForBill(month);
+  const last = unit && c.ownUnits.includes(unit) && c.can("statement:read:own") ? c.mods.treasury.myReminders(c.userId, unit).at(-1) : undefined;
   const statusLabel = (s: string) => c.t[`st_${s}` as "st_open"];
   return (
     <section aria-labelledby="h-st" className="printable">
@@ -149,6 +150,7 @@ export function Statements({ c, month, setMonth }: { c: Ctx; month: string; setM
       <div className="noprint"><UnitSelect c={c} value={unit} onChange={setUnit} units={units} /><MonthSelect c={c} value={month} onChange={setMonth} /></div>
       {st && (
         <>
+          {last && st.previousBalanceMinor + st.totalDueMinor > 0 && <p className="note" role="note">{fmt(c.t.o9Reminder, { date: last.at.slice(0, 10) })}</p>}
           <p><strong>{st.unit}</strong> · {st.month} · {c.t.dueDate} {st.dueDate}</p>
           <ul className="cards">
             {st.lines.length === 0 && <li className="card">{c.t.noLines}</li>}

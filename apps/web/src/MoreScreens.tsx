@@ -4,6 +4,7 @@ import { Feedback, Field, Select, Sub, TextField, eur, lbl, useRun, type Ctx } f
 import { fmt } from "./i18n";
 import { equalRule, mixedRule, sharesRule } from "./seed";
 import { ConfigPanel, PlanPanel } from "./SettingsScreens";
+import { OccupancyPanel } from "./RecordForms";
 import { AutomationPanel } from "./AutomationScreen";
 import { SecurityPanel } from "./SecurityScreen";
 
@@ -197,6 +198,7 @@ export function More({ c, onReset }: { c: Ctx; onReset?: (() => void) | undefine
     ...(can("service:manage") || can("period:preview") ? [{ id: "services", label: c.t.servicesTitle }] : []),
     ...(can("ledger:read") || can("audit:read") ? [{ id: "ledger", label: c.t.ledgerTitle }] : []),
     ...(can("building:configure") ? [{ id: "config", label: c.t.configTitle }] : []),
+    ...(can("occupancy:manage") ? [{ id: "occ", label: c.t.o9Occ }] : []),
     ...(can("automation:manage") ? [{ id: "auto", label: c.t.o8Auto }] : []),
     ...(can("subscription:manage") || can("usage:read") ? [{ id: "plan", label: c.t.planTitle }] : []),
     { id: "security", label: c.t.securityTitle },
@@ -212,6 +214,7 @@ export function More({ c, onReset }: { c: Ctx; onReset?: (() => void) | undefine
       {active === "services" && <Services c={c} />}
       {active === "ledger" && <LedgerAudit c={c} />}
       {active === "config" && <ConfigPanel c={c} />}
+      {active === "occ" && <OccupancyPanel c={c} />}
       {active === "auto" && <AutomationPanel c={c} />}
       {active === "plan" && <PlanPanel c={c} />}
       {active === "security" && <SecurityPanel c={c} />}

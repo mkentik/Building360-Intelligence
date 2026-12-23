@@ -1,8 +1,9 @@
+import { useState } from "react";
 import { FACILITY_KINDS, type FacilityKind, type Meter, type Rfq } from "@b360/domain";
 import { parseEuroToMinor } from "./eur";
 import { fmt } from "./i18n";
 import { QuickForm, type QField } from "./QuickForm";
-import { Feedback, eur, lbl, useRun, type Ctx } from "./ui";
+import { Feedback, Select, Table, eur, lbl, useRun, type Ctx } from "./ui";
 
 /** Forms for the records of a building. The rules are in the shared domain; a form only collects and passes on. */
 const units = (c: Ctx, extra?: string) => [...(extra ? [{ value: "", label: extra }] : []), ...c.book.unitCodes().map((u) => ({ value: u, label: u }))];
@@ -188,4 +189,35 @@ export function RotationForms({ c }: { c: Ctx }) {
     {v0.postponed.length > 0 && <><h2>{t.o9LaterList}</h2><ul>{v0.postponed.map((x, i) => <li key={i}>{x.unit}: {x.reason}, {t.o9NotBefore} {x.until}</li>)}</ul></>}
     {cur?.userId === c.userId && c.can("rotation:respond") && <QuickForm c={c} title={t.o9Resign} fields={[{ k: "at", label: t.date, kind: "date", init: c.book.currentDate }, { k: "why", label: t.reason }]} onSave={(v) => { r.resign(c.userId, v.s("at"), v.s("why")); }} />}
   </>);
+}
+
+// ---------- Owners and tenants ----------
+/** "1/2" or "50%" as an exact fraction. */
+const share = (c: Ctx, s: string): { num: number; den: number } => {
+  const m = /^(\d{1,6})(?:\/(\d{1,6})|%)$/.exec(s.replace(/\s/g, ""));
+  if (!m) throw new Error(c.t.o9BadShare);
+  return { num: Number(m[1]), den: m[2] ? Number(m[2]) : 100 };
+};
+export function OccupancyPanel({ c }: { c: Ctx }) {
+  const { t } = c;
+  const o = c.mods.occupancy, day = c.book.currentDate;
+  const [unit, setUnit] = useState(c.book.unitCodes()[0] ?? "");
+  if (!unit) return null;
+  const h = o.history(c.userId, unit), sv = services(c), open = h.tenancies.filter((x) => !x.to || x.to > day), gaps = o.coverageGaps(c.userId, day);
+  return (
+    <section aria-labelledby="h-occ">
+      <h2 id="h-occ">{t.o9Occ}</h2>
+      <p className="note">{t.o9OccNote}</p>
+      {gaps.length > 0 && <p className="note">{t.o9Gap}: {gaps.join(", ")}</p>}
+      <Select label={t.unit} value={unit} onChange={setUnit} options={units(c)} />
+      {h.ownerships.length > 0 && <Table caption={t.o9Owners} head={[t.name, t.o9Share, t.o6From, t.o6To]} rows={h.ownerships.map((x) => [x.holder, `${x.num}/${x.den}`, x.from, x.to ?? "-"])} />}
+      {h.tenancies.length > 0 && <Table caption={t.o9Tenants} head={[t.name, t.o6From, t.o6To]} rows={h.tenancies.map((x) => [x.tenant, x.from, x.to ?? "-"])} />}
+      <QuickForm key={`o-${unit}`} c={c} title={t.o9NewOwner} fields={[{ k: "from", label: t.o9FromDay, kind: "date" }, { k: "rows", label: t.o9OwnerRows, kind: "area" }, { k: "ev", label: t.o9Deed }]}
+        onSave={(v) => { if (!v.s("from")) throw new Error(t.o9BadDate); o.transfer(c.userId, unit, v.s("from"), v.rows("rows", 2).map(([holder, x]) => ({ holder: holder as string, ...share(c, x as string) })), v.s("ev")); }} />
+      <QuickForm key={`t-${unit}`} c={c} title={t.o9NewTenant} note={t.o9PaysNote} fields={[{ k: "name", label: t.o9Tenant }, { k: "from", label: t.o9FromDay, kind: "date" }, ...sv.map((x): QField => ({ k: `s:${x.value}`, label: x.label, kind: "check" }))]}
+        onSave={(v) => { if (!v.s("from")) throw new Error(t.o9BadDate); o.addTenancy(c.userId, { unit, tenant: v.s("name"), from: v.s("from"), paysServices: sv.filter((x) => v.on(`s:${x.value}`)).map((x) => x.value) }); }} />
+      {open.length > 0 && <QuickForm key={`e-${unit}`} c={c} title={t.o9EndTenant} fields={[{ k: "id", label: t.o9Tenant, options: open.map((x) => ({ value: x.id, label: `${x.tenant} (${x.from})` })) }, { k: "to", label: t.o9EndDay, kind: "date" }]}
+        onSave={(v) => { if (!v.s("to")) throw new Error(t.o9BadDate); o.endTenancy(c.userId, v.s("id"), v.s("to")); }} />}
+    </section>
+  );
 }
