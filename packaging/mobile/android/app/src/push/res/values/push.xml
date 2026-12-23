@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- packaging/set-flavor.cjs writes the address of the server. Empty: arrivals are not confirmed. -->
+    <string name="b360_server" translatable="false"></string>
+    <string name="push_channel">Messages and notices</string>
+    <string name="push_channel_urgent">Emergencies in the building</string>
+    <string name="push_hidden">New notification</string>
+</resources>

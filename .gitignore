@@ -1,0 +1,20 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+node_modules/
+dist/
+.DS_Store
+*.log
+coverage/
+*.tsbuildinfo
+.vite/
+.pnpm-store/
+
+# RC1 deliverables (large binaries, kept out of git; checksums in release/RC1/RC1_MANIFEST.txt)
+release/
+
+# The owner's Firebase settings come from the build machine, never from the repository.
+google-services.json
+GoogleService-Info.plist

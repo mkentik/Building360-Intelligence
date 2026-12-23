@@ -1,0 +1,1982 @@
+{
+ "version": 1,
+ "orgId": "org-1",
+ "buildingId": "b-1",
+ "name": "Demo",
+ "timezone": "Europe/Athens",
+ "currency": "EUR",
+ "units": [
+  {
+   "code": "U1",
+   "ownerLabel": "Owner 1",
+   "weights": {
+    "mil": 150,
+    "m2": 80
+   }
+  },
+  {
+   "code": "U2",
+   "ownerLabel": "Owner 2",
+   "weights": {
+    "mil": 150,
+    "m2": 85
+   }
+  },
+  {
+   "code": "U3",
+   "ownerLabel": "Owner 3",
+   "weights": {
+    "mil": 125,
+    "m2": 90
+   }
+  },
+  {
+   "code": "U4",
+   "ownerLabel": "Owner 4",
+   "weights": {
+    "mil": 125,
+    "m2": 95
+   }
+  },
+  {
+   "code": "U5",
+   "ownerLabel": "Owner 5",
+   "weights": {
+    "mil": 125,
+    "m2": 100
+   }
+  },
+  {
+   "code": "U6",
+   "ownerLabel": "Owner 6",
+   "weights": {
+    "mil": 125,
+    "m2": 105
+   }
+  },
+  {
+   "code": "U7",
+   "ownerLabel": "Owner 7",
+   "weights": {
+    "mil": 100,
+    "m2": 110
+   }
+  },
+  {
+   "code": "U8",
+   "ownerLabel": "Owner 8",
+   "weights": {
+    "mil": 100,
+    "m2": 115
+   }
+  }
+ ],
+ "memberships": [
+  {
+   "userId": "mgr",
+   "role": "manager",
+   "validFrom": "2026-01-01",
+   "id": "M-0001",
+   "orgId": "org-1",
+   "buildingId": "b-1"
+  },
+  {
+   "userId": "treas",
+   "role": "treasurer",
+   "validFrom": "2026-01-01",
+   "id": "M-0002",
+   "orgId": "org-1",
+   "buildingId": "b-1"
+  },
+  {
+   "userId": "aud",
+   "role": "auditor",
+   "validFrom": "2026-01-01",
+   "id": "M-0003",
+   "orgId": "org-1",
+   "buildingId": "b-1"
+  },
+  {
+   "userId": "dep",
+   "role": "deputy",
+   "validFrom": "2026-01-01",
+   "id": "M-0004",
+   "orgId": "org-1",
+   "buildingId": "b-1"
+  },
+  {
+   "userId": "org",
+   "role": "org_admin",
+   "validFrom": "2026-01-01",
+   "id": "M-0005",
+   "orgId": "org-1",
+   "buildingId": "b-1"
+  },
+  {
+   "userId": "ops",
+   "role": "platform_ops",
+   "validFrom": "2026-01-01",
+   "id": "M-0006",
+   "orgId": "org-1",
+   "buildingId": "b-1"
+  },
+  {
+   "userId": "con",
+   "role": "contractor",
+   "validFrom": "2026-01-01",
+   "id": "M-0007",
+   "orgId": "org-1",
+   "buildingId": "b-1"
+  },
+  {
+   "userId": "vot",
+   "role": "committee_voter",
+   "validFrom": "2026-01-01",
+   "id": "M-0008",
+   "orgId": "org-1",
+   "buildingId": "b-1"
+  },
+  {
+   "userId": "own1",
+   "role": "owner",
+   "validFrom": "2026-01-01",
+   "unit": "U1",
+   "id": "M-0009",
+   "orgId": "org-1",
+   "buildingId": "b-1"
+  },
+  {
+   "userId": "own2",
+   "role": "owner",
+   "validFrom": "2026-01-01",
+   "unit": "U2",
+   "id": "M-0010",
+   "orgId": "org-1",
+   "buildingId": "b-1"
+  },
+  {
+   "userId": "own3",
+   "role": "owner",
+   "validFrom": "2026-01-01",
+   "unit": "U3",
+   "id": "M-0011",
+   "orgId": "org-1",
+   "buildingId": "b-1"
+  },
+  {
+   "userId": "own4",
+   "role": "owner",
+   "validFrom": "2026-01-01",
+   "unit": "U4",
+   "id": "M-0012",
+   "orgId": "org-1",
+   "buildingId": "b-1"
+  },
+  {
+   "userId": "own5",
+   "role": "owner",
+   "validFrom": "2026-01-01",
+   "unit": "U5",
+   "id": "M-0013",
+   "orgId": "org-1",
+   "buildingId": "b-1"
+  },
+  {
+   "userId": "own6",
+   "role": "owner",
+   "validFrom": "2026-01-01",
+   "unit": "U6",
+   "id": "M-0014",
+   "orgId": "org-1",
+   "buildingId": "b-1"
+  },
+  {
+   "userId": "own7",
+   "role": "owner",
+   "validFrom": "2026-01-01",
+   "unit": "U7",
+   "id": "M-0015",
+   "orgId": "org-1",
+   "buildingId": "b-1"
+  },
+  {
+   "userId": "own8",
+   "role": "owner",
+   "validFrom": "2026-01-01",
+   "unit": "U8",
+   "id": "M-0016",
+   "orgId": "org-1",
+   "buildingId": "b-1"
+  },
+  {
+   "userId": "ten2",
+   "role": "tenant",
+   "validFrom": "2026-01-01",
+   "unit": "U2",
+   "id": "M-0017",
+   "orgId": "org-1",
+   "buildingId": "b-1"
+  }
+ ],
+ "managerTerms": [],
+ "services": [
+  {
+   "id": "clean",
+   "labels": {
+    "el": "clean",
+    "en": "clean"
+   },
+   "category": "operations",
+   "payer": "owner",
+   "payableTo": "supplier",
+   "enabled": true,
+   "rules": [
+    {
+     "effectiveFrom": "2027-01-01",
+     "split": {
+      "kind": "single",
+      "method": {
+       "kind": "equal"
+      }
+     },
+     "denominator": {
+      "kind": "eligible"
+     },
+     "exclusions": [],
+     "excludeManagerUnits": false,
+     "midPeriod": "reject",
+     "rotateRemainder": false,
+     "evidence": "General assembly 2026-12-10",
+     "id": "RV-0001",
+     "approvedBy": "mgr",
+     "approvedAt": "2027-02-10T09:00:00Z"
+    }
+   ]
+  },
+  {
+   "id": "lift",
+   "labels": {
+    "el": "lift",
+    "en": "lift"
+   },
+   "category": "operations",
+   "payer": "owner",
+   "payableTo": "supplier",
+   "enabled": true,
+   "rules": [
+    {
+     "effectiveFrom": "2027-01-01",
+     "split": {
+      "kind": "single",
+      "method": {
+       "kind": "weighted",
+       "weight": "mil"
+      }
+     },
+     "denominator": {
+      "kind": "fixedTotal",
+      "total": 1000
+     },
+     "exclusions": [],
+     "excludeManagerUnits": false,
+     "midPeriod": "reject",
+     "rotateRemainder": false,
+     "evidence": "General assembly 2026-12-10",
+     "id": "RV-0002",
+     "approvedBy": "mgr",
+     "approvedAt": "2027-02-10T09:00:00Z"
+    }
+   ]
+  },
+  {
+   "id": "fee",
+   "labels": {
+    "el": "fee",
+    "en": "fee"
+   },
+   "category": "operations",
+   "payer": "owner",
+   "payableTo": "manager",
+   "enabled": true,
+   "rules": [
+    {
+     "effectiveFrom": "2027-01-01",
+     "split": {
+      "kind": "single",
+      "method": {
+       "kind": "equal"
+      }
+     },
+     "denominator": {
+      "kind": "eligible"
+     },
+     "exclusions": [],
+     "excludeManagerUnits": false,
+     "midPeriod": "reject",
+     "rotateRemainder": false,
+     "evidence": "General assembly 2026-12-10",
+     "id": "RV-0003",
+     "approvedBy": "mgr",
+     "approvedAt": "2027-02-10T09:00:00Z"
+    }
+   ]
+  }
+ ],
+ "recurring": [],
+ "expenses": [
+  {
+   "id": "E-0001",
+   "serviceId": "clean",
+   "period": "2027-01",
+   "kind": "exceptional",
+   "amountMinor": 45001,
+   "description": "Cleaning",
+   "evidence": "SYN-1",
+   "date": "2027-01-05",
+   "status": "published",
+   "key": "exc:1",
+   "draftedBy": "mgr"
+  },
+  {
+   "id": "E-0002",
+   "serviceId": "lift",
+   "period": "2027-01",
+   "kind": "exceptional",
+   "amountMinor": 77777,
+   "description": "Lift",
+   "evidence": "SYN-2",
+   "date": "2027-01-05",
+   "status": "published",
+   "key": "exc:2",
+   "draftedBy": "treas",
+   "approval": {
+    "by": "mgr",
+    "at": "2027-02-10T09:00:00Z",
+    "note": "Checked"
+   }
+  },
+  {
+   "id": "E-0003",
+   "serviceId": "fee",
+   "period": "2027-01",
+   "kind": "exceptional",
+   "amountMinor": 6000,
+   "description": "Fee",
+   "evidence": "SYN-3",
+   "date": "2027-01-05",
+   "status": "published",
+   "key": "exc:3",
+   "draftedBy": "mgr"
+  }
+ ],
+ "periods": [
+  {
+   "month": "2027-01",
+   "publishedAt": "2027-02-10T09:00:00Z",
+   "publishedBy": "mgr",
+   "previewToken": "1cb1a3c365045df3",
+   "dueDate": "2027-01-15",
+   "expenseIds": [
+    "E-0001",
+    "E-0002",
+    "E-0003"
+   ],
+   "chargeIds": [
+    "C-0002",
+    "C-0003",
+    "C-0004",
+    "C-0005",
+    "C-0006",
+    "C-0007",
+    "C-0008",
+    "C-0009",
+    "C-0010",
+    "C-0011",
+    "C-0012",
+    "C-0013",
+    "C-0014",
+    "C-0015",
+    "C-0016",
+    "C-0017",
+    "C-0018",
+    "C-0019",
+    "C-0020",
+    "C-0021",
+    "C-0022",
+    "C-0023",
+    "C-0024",
+    "C-0025"
+   ],
+   "exemptions": []
+  }
+ ],
+ "charges": [
+  {
+   "id": "C-0001",
+   "kind": "opening",
+   "unit": "U1",
+   "amountMinor": 1234,
+   "dueDate": "2026-12-31",
+   "label": {
+    "el": "Αρχικό υπόλοιπο",
+    "en": "Opening balance"
+   },
+   "createdAt": "2027-02-10T09:00:00Z"
+  },
+  {
+   "kind": "expense",
+   "periodMonth": "2027-01",
+   "expenseId": "E-0001",
+   "serviceId": "clean",
+   "payer": "owner",
+   "unit": "U1",
+   "amountMinor": 5626,
+   "dueDate": "2027-01-15",
+   "label": {
+    "el": "clean",
+    "en": "clean"
+   },
+   "ruleVersionId": "RV-0001",
+   "roundingAdjustmentMinor": 1,
+   "createdAt": "2027-02-10T09:00:00Z",
+   "id": "C-0002"
+  },
+  {
+   "kind": "expense",
+   "periodMonth": "2027-01",
+   "expenseId": "E-0001",
+   "serviceId": "clean",
+   "payer": "owner",
+   "unit": "U2",
+   "amountMinor": 5625,
+   "dueDate": "2027-01-15",
+   "label": {
+    "el": "clean",
+    "en": "clean"
+   },
+   "ruleVersionId": "RV-0001",
+   "roundingAdjustmentMinor": 0,
+   "createdAt": "2027-02-10T09:00:00Z",
+   "id": "C-0003"
+  },
+  {
+   "kind": "expense",
+   "periodMonth": "2027-01",
+   "expenseId": "E-0001",
+   "serviceId": "clean",
+   "payer": "owner",
+   "unit": "U3",
+   "amountMinor": 5625,
+   "dueDate": "2027-01-15",
+   "label": {
+    "el": "clean",
+    "en": "clean"
+   },
+   "ruleVersionId": "RV-0001",
+   "roundingAdjustmentMinor": 0,
+   "createdAt": "2027-02-10T09:00:00Z",
+   "id": "C-0004"
+  },
+  {
+   "kind": "expense",
+   "periodMonth": "2027-01",
+   "expenseId": "E-0001",
+   "serviceId": "clean",
+   "payer": "owner",
+   "unit": "U4",
+   "amountMinor": 5625,
+   "dueDate": "2027-01-15",
+   "label": {
+    "el": "clean",
+    "en": "clean"
+   },
+   "ruleVersionId": "RV-0001",
+   "roundingAdjustmentMinor": 0,
+   "createdAt": "2027-02-10T09:00:00Z",
+   "id": "C-0005"
+  },
+  {
+   "kind": "expense",
+   "periodMonth": "2027-01",
+   "expenseId": "E-0001",
+   "serviceId": "clean",
+   "payer": "owner",
+   "unit": "U5",
+   "amountMinor": 5625,
+   "dueDate": "2027-01-15",
+   "label": {
+    "el": "clean",
+    "en": "clean"
+   },
+   "ruleVersionId": "RV-0001",
+   "roundingAdjustmentMinor": 0,
+   "createdAt": "2027-02-10T09:00:00Z",
+   "id": "C-0006"
+  },
+  {
+   "kind": "expense",
+   "periodMonth": "2027-01",
+   "expenseId": "E-0001",
+   "serviceId": "clean",
+   "payer": "owner",
+   "unit": "U6",
+   "amountMinor": 5625,
+   "dueDate": "2027-01-15",
+   "label": {
+    "el": "clean",
+    "en": "clean"
+   },
+   "ruleVersionId": "RV-0001",
+   "roundingAdjustmentMinor": 0,
+   "createdAt": "2027-02-10T09:00:00Z",
+   "id": "C-0007"
+  },
+  {
+   "kind": "expense",
+   "periodMonth": "2027-01",
+   "expenseId": "E-0001",
+   "serviceId": "clean",
+   "payer": "owner",
+   "unit": "U7",
+   "amountMinor": 5625,
+   "dueDate": "2027-01-15",
+   "label": {
+    "el": "clean",
+    "en": "clean"
+   },
+   "ruleVersionId": "RV-0001",
+   "roundingAdjustmentMinor": 0,
+   "createdAt": "2027-02-10T09:00:00Z",
+   "id": "C-0008"
+  },
+  {
+   "kind": "expense",
+   "periodMonth": "2027-01",
+   "expenseId": "E-0001",
+   "serviceId": "clean",
+   "payer": "owner",
+   "unit": "U8",
+   "amountMinor": 5625,
+   "dueDate": "2027-01-15",
+   "label": {
+    "el": "clean",
+    "en": "clean"
+   },
+   "ruleVersionId": "RV-0001",
+   "roundingAdjustmentMinor": 0,
+   "createdAt": "2027-02-10T09:00:00Z",
+   "id": "C-0009"
+  },
+  {
+   "kind": "expense",
+   "periodMonth": "2027-01",
+   "expenseId": "E-0002",
+   "serviceId": "lift",
+   "payer": "owner",
+   "unit": "U1",
+   "amountMinor": 11667,
+   "dueDate": "2027-01-15",
+   "label": {
+    "el": "lift",
+    "en": "lift"
+   },
+   "ruleVersionId": "RV-0002",
+   "roundingAdjustmentMinor": 1,
+   "createdAt": "2027-02-10T09:00:00Z",
+   "id": "C-0010"
+  },
+  {
+   "kind": "expense",
+   "periodMonth": "2027-01",
+   "expenseId": "E-0002",
+   "serviceId": "lift",
+   "payer": "owner",
+   "unit": "U2",
+   "amountMinor": 11666,
+   "dueDate": "2027-01-15",
+   "label": {
+    "el": "lift",
+    "en": "lift"
+   },
+   "ruleVersionId": "RV-0002",
+   "roundingAdjustmentMinor": 0,
+   "createdAt": "2027-02-10T09:00:00Z",
+   "id": "C-0011"
+  },
+  {
+   "kind": "expense",
+   "periodMonth": "2027-01",
+   "expenseId": "E-0002",
+   "serviceId": "lift",
+   "payer": "owner",
+   "unit": "U3",
+   "amountMinor": 9722,
+   "dueDate": "2027-01-15",
+   "label": {
+    "el": "lift",
+    "en": "lift"
+   },
+   "ruleVersionId": "RV-0002",
+   "roundingAdjustmentMinor": 0,
+   "createdAt": "2027-02-10T09:00:00Z",
+   "id": "C-0012"
+  },
+  {
+   "kind": "expense",
+   "periodMonth": "2027-01",
+   "expenseId": "E-0002",
+   "serviceId": "lift",
+   "payer": "owner",
+   "unit": "U4",
+   "amountMinor": 9722,
+   "dueDate": "2027-01-15",
+   "label": {
+    "el": "lift",
+    "en": "lift"
+   },
+   "ruleVersionId": "RV-0002",
+   "roundingAdjustmentMinor": 0,
+   "createdAt": "2027-02-10T09:00:00Z",
+   "id": "C-0013"
+  },
+  {
+   "kind": "expense",
+   "periodMonth": "2027-01",
+   "expenseId": "E-0002",
+   "serviceId": "lift",
+   "payer": "owner",
+   "unit": "U5",
+   "amountMinor": 9722,
+   "dueDate": "2027-01-15",
+   "label": {
+    "el": "lift",
+    "en": "lift"
+   },
+   "ruleVersionId": "RV-0002",
+   "roundingAdjustmentMinor": 0,
+   "createdAt": "2027-02-10T09:00:00Z",
+   "id": "C-0014"
+  },
+  {
+   "kind": "expense",
+   "periodMonth": "2027-01",
+   "expenseId": "E-0002",
+   "serviceId": "lift",
+   "payer": "owner",
+   "unit": "U6",
+   "amountMinor": 9722,
+   "dueDate": "2027-01-15",
+   "label": {
+    "el": "lift",
+    "en": "lift"
+   },
+   "ruleVersionId": "RV-0002",
+   "roundingAdjustmentMinor": 0,
+   "createdAt": "2027-02-10T09:00:00Z",
+   "id": "C-0015"
+  },
+  {
+   "kind": "expense",
+   "periodMonth": "2027-01",
+   "expenseId": "E-0002",
+   "serviceId": "lift",
+   "payer": "owner",
+   "unit": "U7",
+   "amountMinor": 7778,
+   "dueDate": "2027-01-15",
+   "label": {
+    "el": "lift",
+    "en": "lift"
+   },
+   "ruleVersionId": "RV-0002",
+   "roundingAdjustmentMinor": 1,
+   "createdAt": "2027-02-10T09:00:00Z",
+   "id": "C-0016"
+  },
+  {
+   "kind": "expense",
+   "periodMonth": "2027-01",
+   "expenseId": "E-0002",
+   "serviceId": "lift",
+   "payer": "owner",
+   "unit": "U8",
+   "amountMinor": 7778,
+   "dueDate": "2027-01-15",
+   "label": {
+    "el": "lift",
+    "en": "lift"
+   },
+   "ruleVersionId": "RV-0002",
+   "roundingAdjustmentMinor": 1,
+   "createdAt": "2027-02-10T09:00:00Z",
+   "id": "C-0017"
+  },
+  {
+   "kind": "expense",
+   "periodMonth": "2027-01",
+   "expenseId": "E-0003",
+   "serviceId": "fee",
+   "payer": "owner",
+   "unit": "U1",
+   "amountMinor": 750,
+   "dueDate": "2027-01-15",
+   "label": {
+    "el": "fee",
+    "en": "fee"
+   },
+   "ruleVersionId": "RV-0003",
+   "roundingAdjustmentMinor": 0,
+   "createdAt": "2027-02-10T09:00:00Z",
+   "id": "C-0018"
+  },
+  {
+   "kind": "expense",
+   "periodMonth": "2027-01",
+   "expenseId": "E-0003",
+   "serviceId": "fee",
+   "payer": "owner",
+   "unit": "U2",
+   "amountMinor": 750,
+   "dueDate": "2027-01-15",
+   "label": {
+    "el": "fee",
+    "en": "fee"
+   },
+   "ruleVersionId": "RV-0003",
+   "roundingAdjustmentMinor": 0,
+   "createdAt": "2027-02-10T09:00:00Z",
+   "id": "C-0019"
+  },
+  {
+   "kind": "expense",
+   "periodMonth": "2027-01",
+   "expenseId": "E-0003",
+   "serviceId": "fee",
+   "payer": "owner",
+   "unit": "U3",
+   "amountMinor": 750,
+   "dueDate": "2027-01-15",
+   "label": {
+    "el": "fee",
+    "en": "fee"
+   },
+   "ruleVersionId": "RV-0003",
+   "roundingAdjustmentMinor": 0,
+   "createdAt": "2027-02-10T09:00:00Z",
+   "id": "C-0020"
+  },
+  {
+   "kind": "expense",
+   "periodMonth": "2027-01",
+   "expenseId": "E-0003",
+   "serviceId": "fee",
+   "payer": "owner",
+   "unit": "U4",
+   "amountMinor": 750,
+   "dueDate": "2027-01-15",
+   "label": {
+    "el": "fee",
+    "en": "fee"
+   },
+   "ruleVersionId": "RV-0003",
+   "roundingAdjustmentMinor": 0,
+   "createdAt": "2027-02-10T09:00:00Z",
+   "id": "C-0021"
+  },
+  {
+   "kind": "expense",
+   "periodMonth": "2027-01",
+   "expenseId": "E-0003",
+   "serviceId": "fee",
+   "payer": "owner",
+   "unit": "U5",
+   "amountMinor": 750,
+   "dueDate": "2027-01-15",
+   "label": {
+    "el": "fee",
+    "en": "fee"
+   },
+   "ruleVersionId": "RV-0003",
+   "roundingAdjustmentMinor": 0,
+   "createdAt": "2027-02-10T09:00:00Z",
+   "id": "C-0022"
+  },
+  {
+   "kind": "expense",
+   "periodMonth": "2027-01",
+   "expenseId": "E-0003",
+   "serviceId": "fee",
+   "payer": "owner",
+   "unit": "U6",
+   "amountMinor": 750,
+   "dueDate": "2027-01-15",
+   "label": {
+    "el": "fee",
+    "en": "fee"
+   },
+   "ruleVersionId": "RV-0003",
+   "roundingAdjustmentMinor": 0,
+   "createdAt": "2027-02-10T09:00:00Z",
+   "id": "C-0023"
+  },
+  {
+   "kind": "expense",
+   "periodMonth": "2027-01",
+   "expenseId": "E-0003",
+   "serviceId": "fee",
+   "payer": "owner",
+   "unit": "U7",
+   "amountMinor": 750,
+   "dueDate": "2027-01-15",
+   "label": {
+    "el": "fee",
+    "en": "fee"
+   },
+   "ruleVersionId": "RV-0003",
+   "roundingAdjustmentMinor": 0,
+   "createdAt": "2027-02-10T09:00:00Z",
+   "id": "C-0024"
+  },
+  {
+   "kind": "expense",
+   "periodMonth": "2027-01",
+   "expenseId": "E-0003",
+   "serviceId": "fee",
+   "payer": "owner",
+   "unit": "U8",
+   "amountMinor": 750,
+   "dueDate": "2027-01-15",
+   "label": {
+    "el": "fee",
+    "en": "fee"
+   },
+   "ruleVersionId": "RV-0003",
+   "roundingAdjustmentMinor": 0,
+   "createdAt": "2027-02-10T09:00:00Z",
+   "id": "C-0025"
+  },
+  {
+   "id": "C-0026",
+   "kind": "adjustment",
+   "unit": "U4",
+   "amountMinor": 500,
+   "dueDate": "2027-02-10",
+   "label": {
+    "el": "Διόρθωση",
+    "en": "Adjustment"
+   },
+   "reference": "Key copy",
+   "createdAt": "2027-02-10T09:00:00Z"
+  }
+ ],
+ "payments": [
+  {
+   "unit": "U1",
+   "amountMinor": 100000,
+   "date": "2027-02-01",
+   "method": "bank",
+   "reference": "p1",
+   "id": "P-0001",
+   "receiptId": "R-00001",
+   "recordedAt": "2027-02-10T09:00:00Z",
+   "recordedBy": "treas",
+   "allocations": [
+    {
+     "chargeId": "C-0001",
+     "amountMinor": 1234
+    },
+    {
+     "chargeId": "C-0002",
+     "amountMinor": 5626
+    },
+    {
+     "chargeId": "C-0010",
+     "amountMinor": 11667
+    },
+    {
+     "chargeId": "C-0018",
+     "amountMinor": 750
+    }
+   ],
+   "unappliedMinor": 80723
+  },
+  {
+   "unit": "U2",
+   "amountMinor": 5000,
+   "date": "2027-02-01",
+   "method": "cash",
+   "reference": "p2",
+   "id": "P-0002",
+   "receiptId": "R-00002",
+   "recordedAt": "2027-02-10T09:00:00Z",
+   "recordedBy": "treas",
+   "allocations": [
+    {
+     "chargeId": "C-0003",
+     "amountMinor": 5000
+    }
+   ],
+   "unappliedMinor": 0
+  },
+  {
+   "unit": "U3",
+   "amountMinor": 7000,
+   "date": "2027-02-01",
+   "method": "bank",
+   "reference": "p3",
+   "id": "P-0003",
+   "receiptId": "R-00003",
+   "recordedAt": "2027-02-10T09:00:00Z",
+   "recordedBy": "treas",
+   "allocations": [
+    {
+     "chargeId": "C-0004",
+     "amountMinor": 5625
+    },
+    {
+     "chargeId": "C-0012",
+     "amountMinor": 1375
+    }
+   ],
+   "unappliedMinor": 0
+  }
+ ],
+ "receipts": [
+  {
+   "id": "R-00001",
+   "paymentId": "P-0001",
+   "unit": "U1",
+   "date": "2027-02-01",
+   "amountMinor": 100000,
+   "method": "bank",
+   "reference": "p1",
+   "allocations": [
+    {
+     "chargeId": "C-0001",
+     "amountMinor": 1234,
+     "label": {
+      "el": "Αρχικό υπόλοιπο",
+      "en": "Opening balance"
+     }
+    },
+    {
+     "chargeId": "C-0002",
+     "amountMinor": 5626,
+     "label": {
+      "el": "clean",
+      "en": "clean"
+     }
+    },
+    {
+     "chargeId": "C-0010",
+     "amountMinor": 11667,
+     "label": {
+      "el": "lift",
+      "en": "lift"
+     }
+    },
+    {
+     "chargeId": "C-0018",
+     "amountMinor": 750,
+     "label": {
+      "el": "fee",
+      "en": "fee"
+     }
+    }
+   ],
+   "unappliedMinor": 80723,
+   "balanceAfterMinor": 0,
+   "settlement": "full",
+   "issuedAt": "2027-02-10T09:00:00Z",
+   "issuedBy": "treas"
+  },
+  {
+   "id": "R-00002",
+   "paymentId": "P-0002",
+   "unit": "U2",
+   "date": "2027-02-01",
+   "amountMinor": 5000,
+   "method": "cash",
+   "reference": "p2",
+   "allocations": [
+    {
+     "chargeId": "C-0003",
+     "amountMinor": 5000,
+     "label": {
+      "el": "clean",
+      "en": "clean"
+     }
+    }
+   ],
+   "unappliedMinor": 0,
+   "balanceAfterMinor": 13041,
+   "settlement": "partial",
+   "issuedAt": "2027-02-10T09:00:00Z",
+   "issuedBy": "treas"
+  },
+  {
+   "id": "R-00003",
+   "paymentId": "P-0003",
+   "unit": "U3",
+   "date": "2027-02-01",
+   "amountMinor": 7000,
+   "method": "bank",
+   "reference": "p3",
+   "allocations": [
+    {
+     "chargeId": "C-0004",
+     "amountMinor": 5625,
+     "label": {
+      "el": "clean",
+      "en": "clean"
+     }
+    },
+    {
+     "chargeId": "C-0012",
+     "amountMinor": 1375,
+     "label": {
+      "el": "lift",
+      "en": "lift"
+     }
+    }
+   ],
+   "unappliedMinor": 0,
+   "balanceAfterMinor": 9097,
+   "settlement": "partial",
+   "issuedAt": "2027-02-10T09:00:00Z",
+   "issuedBy": "treas"
+  }
+ ],
+ "reversals": [
+  {
+   "id": "X-0001",
+   "kind": "payment",
+   "targetId": "P-0003",
+   "reason": "Entered twice",
+   "by": "treas",
+   "at": "2027-02-10T09:00:00Z",
+   "journalIds": [
+    "J-0011"
+   ]
+  },
+  {
+   "id": "X-0002",
+   "kind": "charge",
+   "targetId": "C-0026",
+   "reason": "Wrong unit",
+   "by": "mgr",
+   "at": "2027-02-10T09:00:00Z",
+   "journalIds": [
+    "J-0014"
+   ]
+  }
+ ],
+ "journals": [
+  {
+   "id": "J-0001",
+   "seq": 1,
+   "at": "2027-02-10T09:00:00Z",
+   "eventKey": "charge:C-0001",
+   "memo": "Opening balance",
+   "lines": [
+    {
+     "account": "ar:U1",
+     "debit": 1234,
+     "credit": 0
+    },
+    {
+     "account": "equity:opening",
+     "debit": 0,
+     "credit": 1234
+    }
+   ],
+   "source": {
+    "type": "charge",
+    "id": "C-0001"
+   }
+  },
+  {
+   "id": "J-0002",
+   "seq": 2,
+   "at": "2027-02-10T09:00:00Z",
+   "eventKey": "expense:E-0001:accrual",
+   "memo": "Accrue expense E-0001",
+   "lines": [
+    {
+     "account": "expense:clean",
+     "debit": 45001,
+     "credit": 0
+    },
+    {
+     "account": "payable:supplier",
+     "debit": 0,
+     "credit": 45001
+    }
+   ],
+   "source": {
+    "type": "expense",
+    "id": "E-0001"
+   }
+  },
+  {
+   "id": "J-0003",
+   "seq": 3,
+   "at": "2027-02-10T09:00:00Z",
+   "eventKey": "expense:E-0001:charges",
+   "memo": "Charge units for expense E-0001",
+   "lines": [
+    {
+     "account": "ar:U1",
+     "debit": 5626,
+     "credit": 0
+    },
+    {
+     "account": "ar:U2",
+     "debit": 5625,
+     "credit": 0
+    },
+    {
+     "account": "ar:U3",
+     "debit": 5625,
+     "credit": 0
+    },
+    {
+     "account": "ar:U4",
+     "debit": 5625,
+     "credit": 0
+    },
+    {
+     "account": "ar:U5",
+     "debit": 5625,
+     "credit": 0
+    },
+    {
+     "account": "ar:U6",
+     "debit": 5625,
+     "credit": 0
+    },
+    {
+     "account": "ar:U7",
+     "debit": 5625,
+     "credit": 0
+    },
+    {
+     "account": "ar:U8",
+     "debit": 5625,
+     "credit": 0
+    },
+    {
+     "account": "revenue:contributions",
+     "debit": 0,
+     "credit": 45001
+    }
+   ],
+   "source": {
+    "type": "expense",
+    "id": "E-0001"
+   }
+  },
+  {
+   "id": "J-0004",
+   "seq": 4,
+   "at": "2027-02-10T09:00:00Z",
+   "eventKey": "expense:E-0002:accrual",
+   "memo": "Accrue expense E-0002",
+   "lines": [
+    {
+     "account": "expense:lift",
+     "debit": 77777,
+     "credit": 0
+    },
+    {
+     "account": "payable:supplier",
+     "debit": 0,
+     "credit": 77777
+    }
+   ],
+   "source": {
+    "type": "expense",
+    "id": "E-0002"
+   }
+  },
+  {
+   "id": "J-0005",
+   "seq": 5,
+   "at": "2027-02-10T09:00:00Z",
+   "eventKey": "expense:E-0002:charges",
+   "memo": "Charge units for expense E-0002",
+   "lines": [
+    {
+     "account": "ar:U1",
+     "debit": 11667,
+     "credit": 0
+    },
+    {
+     "account": "ar:U2",
+     "debit": 11666,
+     "credit": 0
+    },
+    {
+     "account": "ar:U3",
+     "debit": 9722,
+     "credit": 0
+    },
+    {
+     "account": "ar:U4",
+     "debit": 9722,
+     "credit": 0
+    },
+    {
+     "account": "ar:U5",
+     "debit": 9722,
+     "credit": 0
+    },
+    {
+     "account": "ar:U6",
+     "debit": 9722,
+     "credit": 0
+    },
+    {
+     "account": "ar:U7",
+     "debit": 7778,
+     "credit": 0
+    },
+    {
+     "account": "ar:U8",
+     "debit": 7778,
+     "credit": 0
+    },
+    {
+     "account": "revenue:contributions",
+     "debit": 0,
+     "credit": 77777
+    }
+   ],
+   "source": {
+    "type": "expense",
+    "id": "E-0002"
+   }
+  },
+  {
+   "id": "J-0006",
+   "seq": 6,
+   "at": "2027-02-10T09:00:00Z",
+   "eventKey": "expense:E-0003:accrual",
+   "memo": "Accrue expense E-0003",
+   "lines": [
+    {
+     "account": "expense:fee",
+     "debit": 6000,
+     "credit": 0
+    },
+    {
+     "account": "payable:manager",
+     "debit": 0,
+     "credit": 6000
+    }
+   ],
+   "source": {
+    "type": "expense",
+    "id": "E-0003"
+   }
+  },
+  {
+   "id": "J-0007",
+   "seq": 7,
+   "at": "2027-02-10T09:00:00Z",
+   "eventKey": "expense:E-0003:charges",
+   "memo": "Charge units for expense E-0003",
+   "lines": [
+    {
+     "account": "ar:U1",
+     "debit": 750,
+     "credit": 0
+    },
+    {
+     "account": "ar:U2",
+     "debit": 750,
+     "credit": 0
+    },
+    {
+     "account": "ar:U3",
+     "debit": 750,
+     "credit": 0
+    },
+    {
+     "account": "ar:U4",
+     "debit": 750,
+     "credit": 0
+    },
+    {
+     "account": "ar:U5",
+     "debit": 750,
+     "credit": 0
+    },
+    {
+     "account": "ar:U6",
+     "debit": 750,
+     "credit": 0
+    },
+    {
+     "account": "ar:U7",
+     "debit": 750,
+     "credit": 0
+    },
+    {
+     "account": "ar:U8",
+     "debit": 750,
+     "credit": 0
+    },
+    {
+     "account": "revenue:contributions",
+     "debit": 0,
+     "credit": 6000
+    }
+   ],
+   "source": {
+    "type": "expense",
+    "id": "E-0003"
+   }
+  },
+  {
+   "id": "J-0008",
+   "seq": 8,
+   "at": "2027-02-10T09:00:00Z",
+   "eventKey": "payment:P-0001",
+   "memo": "Payment P-0001 p1",
+   "lines": [
+    {
+     "account": "bank",
+     "debit": 100000,
+     "credit": 0
+    },
+    {
+     "account": "ar:U1",
+     "debit": 0,
+     "credit": 19277
+    },
+    {
+     "account": "credit:U1",
+     "debit": 0,
+     "credit": 80723
+    }
+   ],
+   "source": {
+    "type": "payment",
+    "id": "P-0001"
+   }
+  },
+  {
+   "id": "J-0009",
+   "seq": 9,
+   "at": "2027-02-10T09:00:00Z",
+   "eventKey": "payment:P-0002",
+   "memo": "Payment P-0002 p2",
+   "lines": [
+    {
+     "account": "cash",
+     "debit": 5000,
+     "credit": 0
+    },
+    {
+     "account": "ar:U2",
+     "debit": 0,
+     "credit": 5000
+    }
+   ],
+   "source": {
+    "type": "payment",
+    "id": "P-0002"
+   }
+  },
+  {
+   "id": "J-0010",
+   "seq": 10,
+   "at": "2027-02-10T09:00:00Z",
+   "eventKey": "payment:P-0003",
+   "memo": "Payment P-0003 p3",
+   "lines": [
+    {
+     "account": "bank",
+     "debit": 7000,
+     "credit": 0
+    },
+    {
+     "account": "ar:U3",
+     "debit": 0,
+     "credit": 7000
+    }
+   ],
+   "source": {
+    "type": "payment",
+    "id": "P-0003"
+   }
+  },
+  {
+   "id": "J-0011",
+   "seq": 11,
+   "at": "2027-02-10T09:00:00Z",
+   "eventKey": "reverse:payment:P-0003",
+   "memo": "Reversal of payment P-0003: Entered twice",
+   "lines": [
+    {
+     "account": "bank",
+     "debit": 0,
+     "credit": 7000
+    },
+    {
+     "account": "ar:U3",
+     "debit": 7000,
+     "credit": 0
+    }
+   ],
+   "source": {
+    "type": "reversal",
+    "id": "P-0003"
+   },
+   "reverses": "J-0010"
+  },
+  {
+   "id": "J-0012",
+   "seq": 12,
+   "at": "2027-02-10T09:00:00Z",
+   "eventKey": "refund:RF-0001",
+   "memo": "Refund Overpaid",
+   "lines": [
+    {
+     "account": "credit:U1",
+     "debit": 1000,
+     "credit": 0
+    },
+    {
+     "account": "bank",
+     "debit": 0,
+     "credit": 1000
+    }
+   ],
+   "source": {
+    "type": "payment",
+    "id": "RF-0001"
+   }
+  },
+  {
+   "id": "J-0013",
+   "seq": 13,
+   "at": "2027-02-10T09:00:00Z",
+   "eventKey": "charge:C-0026",
+   "memo": "Adjustment: Key copy",
+   "lines": [
+    {
+     "account": "ar:U4",
+     "debit": 500,
+     "credit": 0
+    },
+    {
+     "account": "revenue:contributions",
+     "debit": 0,
+     "credit": 500
+    }
+   ],
+   "source": {
+    "type": "charge",
+    "id": "C-0026"
+   }
+  },
+  {
+   "id": "J-0014",
+   "seq": 14,
+   "at": "2027-02-10T09:00:00Z",
+   "eventKey": "reverse:charge:C-0026",
+   "memo": "Reversal of charge C-0026: Wrong unit",
+   "lines": [
+    {
+     "account": "revenue:contributions",
+     "debit": 500,
+     "credit": 0
+    },
+    {
+     "account": "ar:U4",
+     "debit": 0,
+     "credit": 500
+    }
+   ],
+   "source": {
+    "type": "reversal",
+    "id": "C-0026"
+   },
+   "reverses": "J-0013"
+  },
+  {
+   "id": "J-0015",
+   "seq": 15,
+   "at": "2027-02-10T09:00:00Z",
+   "eventKey": "disb:DB-0001",
+   "memo": "Supplier payment SYN-B",
+   "lines": [
+    {
+     "account": "payable:supplier",
+     "debit": 30000,
+     "credit": 0
+    },
+    {
+     "account": "bank",
+     "debit": 0,
+     "credit": 30000
+    }
+   ],
+   "source": {
+    "type": "payment",
+    "id": "DB-0001"
+   }
+  },
+  {
+   "id": "J-0016",
+   "seq": 16,
+   "at": "2027-02-10T09:00:00Z",
+   "eventKey": "disb:DB-0002",
+   "memo": "Supplier payment SYN-C",
+   "lines": [
+    {
+     "account": "payable:supplier",
+     "debit": 4000,
+     "credit": 0
+    },
+    {
+     "account": "cash",
+     "debit": 0,
+     "credit": 4000
+    }
+   ],
+   "source": {
+    "type": "payment",
+    "id": "DB-0002"
+   }
+  },
+  {
+   "id": "J-0017",
+   "seq": 17,
+   "at": "2027-02-10T09:00:00Z",
+   "eventKey": "disb:DB-0003",
+   "memo": "Supplier payment SYN-M",
+   "lines": [
+    {
+     "account": "payable:supplier",
+     "debit": 20000,
+     "credit": 0
+    },
+    {
+     "account": "payable:manager-advance",
+     "debit": 0,
+     "credit": 20000
+    }
+   ],
+   "source": {
+    "type": "payment",
+    "id": "DB-0003"
+   }
+  },
+  {
+   "id": "J-0018",
+   "seq": 18,
+   "at": "2027-02-10T09:00:00Z",
+   "eventKey": "disb:DB-0004",
+   "memo": "Manager reimbursement SYN-R",
+   "lines": [
+    {
+     "account": "payable:manager-advance",
+     "debit": 15000,
+     "credit": 0
+    },
+    {
+     "account": "bank",
+     "debit": 0,
+     "credit": 15000
+    }
+   ],
+   "source": {
+    "type": "payment",
+    "id": "DB-0004"
+   }
+  }
+ ],
+ "audit": [
+  {
+   "seq": 1,
+   "at": "2027-02-10T09:00:00Z",
+   "userId": "system",
+   "action": "book.create",
+   "outcome": "ok",
+   "entity": "b-1"
+  },
+  {
+   "seq": 2,
+   "at": "2027-02-10T09:00:00Z",
+   "userId": "mgr",
+   "action": "service.define",
+   "outcome": "ok",
+   "entity": "clean"
+  },
+  {
+   "seq": 3,
+   "at": "2027-02-10T09:00:00Z",
+   "userId": "mgr",
+   "action": "service.define",
+   "outcome": "ok",
+   "entity": "lift"
+  },
+  {
+   "seq": 4,
+   "at": "2027-02-10T09:00:00Z",
+   "userId": "mgr",
+   "action": "service.define",
+   "outcome": "ok",
+   "entity": "fee"
+  },
+  {
+   "seq": 5,
+   "at": "2027-02-10T09:00:00Z",
+   "userId": "mgr",
+   "action": "opening.import",
+   "outcome": "ok",
+   "entity": "2026-12-31",
+   "detail": {
+    "rows": 1
+   }
+  },
+  {
+   "seq": 6,
+   "at": "2027-02-10T09:00:00Z",
+   "userId": "mgr",
+   "action": "approval.threshold",
+   "outcome": "ok",
+   "detail": {
+    "amountMinor": 50000
+   }
+  },
+  {
+   "seq": 7,
+   "at": "2027-02-10T09:00:00Z",
+   "userId": "mgr",
+   "action": "expense.draft",
+   "outcome": "ok",
+   "entity": "E-0001",
+   "detail": {
+    "amountMinor": 45001
+   }
+  },
+  {
+   "seq": 8,
+   "at": "2027-02-10T09:00:00Z",
+   "userId": "treas",
+   "action": "expense.draft",
+   "outcome": "ok",
+   "entity": "E-0002",
+   "detail": {
+    "amountMinor": 77777
+   }
+  },
+  {
+   "seq": 9,
+   "at": "2027-02-10T09:00:00Z",
+   "userId": "mgr",
+   "action": "expense.draft",
+   "outcome": "ok",
+   "entity": "E-0003",
+   "detail": {
+    "amountMinor": 6000
+   }
+  },
+  {
+   "seq": 10,
+   "at": "2027-02-10T09:00:00Z",
+   "userId": "mgr",
+   "action": "expense.approve",
+   "outcome": "ok",
+   "entity": "E-0002",
+   "detail": {
+    "amountMinor": 77777
+   }
+  },
+  {
+   "seq": 11,
+   "at": "2027-02-10T09:00:00Z",
+   "userId": "mgr",
+   "action": "period.publish",
+   "outcome": "ok",
+   "entity": "2027-01",
+   "detail": {
+    "charges": 24,
+    "totalMinor": 128778
+   }
+  },
+  {
+   "seq": 12,
+   "at": "2027-02-10T09:00:00Z",
+   "userId": "treas",
+   "action": "payment.record",
+   "outcome": "ok",
+   "entity": "P-0001",
+   "detail": {
+    "amountMinor": 100000
+   }
+  },
+  {
+   "seq": 13,
+   "at": "2027-02-10T09:00:00Z",
+   "userId": "treas",
+   "action": "payment.record",
+   "outcome": "ok",
+   "entity": "P-0002",
+   "detail": {
+    "amountMinor": 5000
+   }
+  },
+  {
+   "seq": 14,
+   "at": "2027-02-10T09:00:00Z",
+   "userId": "treas",
+   "action": "payment.record",
+   "outcome": "ok",
+   "entity": "P-0003",
+   "detail": {
+    "amountMinor": 7000
+   }
+  },
+  {
+   "seq": 15,
+   "at": "2027-02-10T09:00:00Z",
+   "userId": "treas",
+   "action": "payment.reverse",
+   "outcome": "ok",
+   "entity": "P-0003"
+  },
+  {
+   "seq": 16,
+   "at": "2027-02-10T09:00:00Z",
+   "userId": "treas",
+   "action": "refund.issue",
+   "outcome": "ok",
+   "entity": "RF-0001",
+   "detail": {
+    "amountMinor": 1000
+   }
+  },
+  {
+   "seq": 17,
+   "at": "2027-02-10T09:00:00Z",
+   "userId": "mgr",
+   "action": "charge.adjust",
+   "outcome": "ok",
+   "entity": "C-0026",
+   "detail": {
+    "amountMinor": 500
+   }
+  },
+  {
+   "seq": 18,
+   "at": "2027-02-10T09:00:00Z",
+   "userId": "mgr",
+   "action": "charge.reverse",
+   "outcome": "ok",
+   "entity": "C-0026"
+  },
+  {
+   "seq": 19,
+   "at": "2027-02-10T09:00:00Z",
+   "userId": "treas",
+   "action": "supplier.pay",
+   "outcome": "ok",
+   "entity": "DB-0001",
+   "detail": {
+    "amountMinor": 30000,
+    "source": "bank"
+   }
+  },
+  {
+   "seq": 20,
+   "at": "2027-02-10T09:00:00Z",
+   "userId": "treas",
+   "action": "supplier.pay",
+   "outcome": "ok",
+   "entity": "DB-0002",
+   "detail": {
+    "amountMinor": 4000,
+    "source": "cash"
+   }
+  },
+  {
+   "seq": 21,
+   "at": "2027-02-10T09:00:00Z",
+   "userId": "mgr",
+   "action": "supplier.pay",
+   "outcome": "ok",
+   "entity": "DB-0003",
+   "detail": {
+    "amountMinor": 20000,
+    "source": "manager"
+   }
+  },
+  {
+   "seq": 22,
+   "at": "2027-02-10T09:00:00Z",
+   "userId": "treas",
+   "action": "manager.reimburse",
+   "outcome": "ok",
+   "entity": "DB-0004",
+   "detail": {
+    "amountMinor": 15000
+   }
+  },
+  {
+   "seq": 23,
+   "at": "2027-02-10T09:00:00Z",
+   "userId": "mgr",
+   "action": "account.set",
+   "outcome": "ok",
+   "entity": "account",
+   "detail": {
+    "last4": "0695"
+   }
+  }
+ ],
+ "idem": {
+  "opening:open": {
+   "request": "{\"asOf\":\"2026-12-31\",\"rows\":[{\"amountMinor\":1234,\"unit\":\"U1\"},{\"amountMinor\":0,\"unit\":\"U2\"}]}",
+   "response": "[\"C-0001\"]"
+  },
+  "publish:pub": {
+   "request": "{\"month\":\"2027-01\",\"token\":\"1cb1a3c365045df3\"}",
+   "response": "{\"month\":\"2027-01\",\"chargeIds\":[\"C-0002\",\"C-0003\",\"C-0004\",\"C-0005\",\"C-0006\",\"C-0007\",\"C-0008\",\"C-0009\",\"C-0010\",\"C-0011\",\"C-0012\",\"C-0013\",\"C-0014\",\"C-0015\",\"C-0016\",\"C-0017\",\"C-0018\",\"C-0019\",\"C-0020\",\"C-0021\",\"C-0022\",\"C-0023\",\"C-0024\",\"C-0025\"],\"journalIds\":[\"J-0002\",\"J-0003\",\"J-0004\",\"J-0005\",\"J-0006\",\"J-0007\"],\"token\":\"1cb1a3c365045df3\"}"
+  },
+  "pay:p1": {
+   "request": "{\"amountMinor\":100000,\"date\":\"2027-02-01\",\"method\":\"bank\",\"reference\":\"p1\",\"unit\":\"U1\"}",
+   "response": "{\"payment\":{\"unit\":\"U1\",\"amountMinor\":100000,\"date\":\"2027-02-01\",\"method\":\"bank\",\"reference\":\"p1\",\"id\":\"P-0001\",\"receiptId\":\"R-00001\",\"recordedAt\":\"2027-02-10T09:00:00Z\",\"recordedBy\":\"treas\",\"allocations\":[{\"chargeId\":\"C-0001\",\"amountMinor\":1234},{\"chargeId\":\"C-0002\",\"amountMinor\":5626},{\"chargeId\":\"C-0010\",\"amountMinor\":11667},{\"chargeId\":\"C-0018\",\"amountMinor\":750}],\"unappliedMinor\":80723},\"receipt\":{\"id\":\"R-00001\",\"paymentId\":\"P-0001\",\"unit\":\"U1\",\"date\":\"2027-02-01\",\"amountMinor\":100000,\"method\":\"bank\",\"reference\":\"p1\",\"allocations\":[{\"chargeId\":\"C-0001\",\"amountMinor\":1234,\"label\":{\"el\":\"Αρχικό υπόλοιπο\",\"en\":\"Opening balance\"}},{\"chargeId\":\"C-0002\",\"amountMinor\":5626,\"label\":{\"el\":\"clean\",\"en\":\"clean\"}},{\"chargeId\":\"C-0010\",\"amountMinor\":11667,\"label\":{\"el\":\"lift\",\"en\":\"lift\"}},{\"chargeId\":\"C-0018\",\"amountMinor\":750,\"label\":{\"el\":\"fee\",\"en\":\"fee\"}}],\"unappliedMinor\":80723,\"balanceAfterMinor\":0,\"settlement\":\"full\",\"issuedAt\":\"2027-02-10T09:00:00Z\",\"issuedBy\":\"treas\"}}"
+  },
+  "pay:p2": {
+   "request": "{\"amountMinor\":5000,\"date\":\"2027-02-01\",\"method\":\"cash\",\"reference\":\"p2\",\"unit\":\"U2\"}",
+   "response": "{\"payment\":{\"unit\":\"U2\",\"amountMinor\":5000,\"date\":\"2027-02-01\",\"method\":\"cash\",\"reference\":\"p2\",\"id\":\"P-0002\",\"receiptId\":\"R-00002\",\"recordedAt\":\"2027-02-10T09:00:00Z\",\"recordedBy\":\"treas\",\"allocations\":[{\"chargeId\":\"C-0003\",\"amountMinor\":5000}],\"unappliedMinor\":0},\"receipt\":{\"id\":\"R-00002\",\"paymentId\":\"P-0002\",\"unit\":\"U2\",\"date\":\"2027-02-01\",\"amountMinor\":5000,\"method\":\"cash\",\"reference\":\"p2\",\"allocations\":[{\"chargeId\":\"C-0003\",\"amountMinor\":5000,\"label\":{\"el\":\"clean\",\"en\":\"clean\"}}],\"unappliedMinor\":0,\"balanceAfterMinor\":13041,\"settlement\":\"partial\",\"issuedAt\":\"2027-02-10T09:00:00Z\",\"issuedBy\":\"treas\"}}"
+  },
+  "pay:p3": {
+   "request": "{\"amountMinor\":7000,\"date\":\"2027-02-01\",\"method\":\"bank\",\"reference\":\"p3\",\"unit\":\"U3\"}",
+   "response": "{\"payment\":{\"unit\":\"U3\",\"amountMinor\":7000,\"date\":\"2027-02-01\",\"method\":\"bank\",\"reference\":\"p3\",\"id\":\"P-0003\",\"receiptId\":\"R-00003\",\"recordedAt\":\"2027-02-10T09:00:00Z\",\"recordedBy\":\"treas\",\"allocations\":[{\"chargeId\":\"C-0004\",\"amountMinor\":5625},{\"chargeId\":\"C-0012\",\"amountMinor\":1375}],\"unappliedMinor\":0},\"receipt\":{\"id\":\"R-00003\",\"paymentId\":\"P-0003\",\"unit\":\"U3\",\"date\":\"2027-02-01\",\"amountMinor\":7000,\"method\":\"bank\",\"reference\":\"p3\",\"allocations\":[{\"chargeId\":\"C-0004\",\"amountMinor\":5625,\"label\":{\"el\":\"clean\",\"en\":\"clean\"}},{\"chargeId\":\"C-0012\",\"amountMinor\":1375,\"label\":{\"el\":\"lift\",\"en\":\"lift\"}}],\"unappliedMinor\":0,\"balanceAfterMinor\":9097,\"settlement\":\"partial\",\"issuedAt\":\"2027-02-10T09:00:00Z\",\"issuedBy\":\"treas\"}}"
+  },
+  "revpay:rp3": {
+   "request": "{\"paymentId\":\"P-0003\",\"reason\":\"Entered twice\"}",
+   "response": "\"X-0001\""
+  },
+  "refund:rf": {
+   "request": "{\"amountMinor\":1000,\"key\":\"rf\",\"method\":\"bank\",\"reason\":\"Overpaid\",\"unit\":\"U1\"}",
+   "response": "\"RF-0001\""
+  },
+  "adjust:adj": {
+   "request": "{\"amountMinor\":500,\"reason\":\"Key copy\",\"unit\":\"U4\"}",
+   "response": "\"C-0026\""
+  },
+  "revcharge:radj": {
+   "request": "{\"chargeId\":\"C-0026\",\"reason\":\"Wrong unit\"}",
+   "response": "\"X-0002\""
+  },
+  "paysupplier:d1": {
+   "request": "{\"amountMinor\":30000,\"date\":\"2027-02-02\",\"reference\":\"SYN-B\",\"source\":\"bank\"}",
+   "response": "\"DB-0001\""
+  },
+  "paysupplier:d2": {
+   "request": "{\"amountMinor\":4000,\"date\":\"2027-02-02\",\"reference\":\"SYN-C\",\"source\":\"cash\"}",
+   "response": "\"DB-0002\""
+  },
+  "paysupplier:d3": {
+   "request": "{\"amountMinor\":20000,\"date\":\"2027-02-02\",\"reference\":\"SYN-M\",\"source\":\"manager\"}",
+   "response": "\"DB-0003\""
+  },
+  "reimburse:d4": {
+   "request": "{\"amountMinor\":15000,\"date\":\"2027-02-03\",\"method\":\"bank\",\"reference\":\"SYN-R\"}",
+   "response": "\"DB-0004\""
+  }
+ },
+ "counters": {
+  "M": 17,
+  "RV": 3,
+  "C": 26,
+  "J": 18,
+  "E": 3,
+  "P": 3,
+  "R": 3,
+  "X": 2,
+  "RF": 1,
+  "DB": 4
+ },
+ "refunds": [
+  {
+   "id": "RF-0001",
+   "unit": "U1",
+   "amountMinor": 1000,
+   "method": "bank",
+   "date": "2027-02-10",
+   "reason": "Overpaid",
+   "by": "treas",
+   "journalId": "J-0012"
+  }
+ ],
+ "settlements": [],
+ "disbursements": [
+  {
+   "id": "DB-0001",
+   "kind": "supplier",
+   "amountMinor": 30000,
+   "source": "bank",
+   "date": "2027-02-02",
+   "reference": "SYN-B",
+   "by": "treas",
+   "journalId": "J-0015"
+  },
+  {
+   "id": "DB-0002",
+   "kind": "supplier",
+   "amountMinor": 4000,
+   "source": "cash",
+   "date": "2027-02-02",
+   "reference": "SYN-C",
+   "by": "treas",
+   "journalId": "J-0016"
+  },
+  {
+   "id": "DB-0003",
+   "kind": "supplier",
+   "amountMinor": 20000,
+   "source": "manager",
+   "date": "2027-02-02",
+   "reference": "SYN-M",
+   "by": "mgr",
+   "journalId": "J-0017"
+  },
+  {
+   "id": "DB-0004",
+   "kind": "reimbursement",
+   "amountMinor": 15000,
+   "source": "bank",
+   "date": "2027-02-03",
+   "reference": "SYN-R",
+   "by": "treas",
+   "journalId": "J-0018"
+  }
+ ],
+ "ext": {
+  "approvals": {
+   "minor": 50000,
+   "evidence": "Assembly"
+  },
+  "onboarding": {
+   "skipped": {},
+   "accounts": [
+    {
+     "iban": "GR1601101250000000012300695",
+     "holder": "Synthetic",
+     "requestedBy": "mgr",
+     "from": "2027-02-10T09:00:00Z"
+    }
+   ],
+   "pending": null,
+   "activated": null
+  }
+ }
+}

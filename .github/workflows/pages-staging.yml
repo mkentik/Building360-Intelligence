@@ -1,0 +1,61 @@
+name: Staging web app (GitHub Pages)
+# Publishes the STAGING web app (synthetic data only) at a free HTTPS address, for tests on real phones. Nothing else of the repository.
+# The owner switches it on once: Settings > Pages > Source "GitHub Actions", and allows this branch in Settings > Environments > github-pages.
+# To take it offline: Settings > Pages > Unpublish site.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/practical-turing-omofov]
+    paths: ["apps/web/**", "packages/**", "scripts/flavor-env.sh", ".github/workflows/pages-staging.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: pages-staging
+  cancel-in-progress: false
+jobs:
+  build:
+    name: Build for the sub-folder
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions: { contents: read, pages: read }
+    outputs: { ready: "${{ steps.p.outputs.ready }}" }
+    steps:
+      - name: Is GitHub Pages switched on?
+        id: p
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type 2>/dev/null)" = workflow ]; then echo "ready=yes" >> "$GITHUB_OUTPUT"
+          else echo "::notice::GitHub Pages is off. The app is built and checked, but not published. See docs/DEVICE_TESTS.md."; fi
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: "24" }
+      - run: npm install --global pnpm@12.30.1
+      - run: pnpm install --frozen-lockfile
+      - name: Build and check
+        shell: bash
+        run: |
+          . scripts/flavor-env.sh staging
+          export B360_BASE="/${GITHUB_REPOSITORY#*/}/"
+          pnpm --filter @b360/web exec vite build
+          rm -f apps/web/dist/_headers
+          grep -q "\"start_url\":\"$B360_BASE\"" apps/web/dist/manifest.webmanifest
+          grep -q "src=\"${B360_BASE}assets/" apps/web/dist/index.html
+          if grep -rqE "BEGIN [A-Z ]*PRIVATE KEY|sb_secret_[A-Za-z0-9]{8}" apps/web/dist; then echo "secret in the build"; exit 1; fi
+          # Every key in the build must be the public one.
+          for k in $(grep -rhoE "eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+" apps/web/dist | sort -u); do
+            node -e 'const r=JSON.parse(Buffer.from(process.argv[1].split(".")[1],"base64url")).role; if(r!=="anon"){console.error("not the public key");process.exit(1)}' "$k"
+          done
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: apps/web/dist }
+  publish:
+    name: Publish
+    needs: build
+    if: needs.build.outputs.ready == 'yes'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

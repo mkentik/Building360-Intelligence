@@ -1,0 +1,1940 @@
+{
+ "date": "2026-12-23",
+ "results": [
+  {
+   "name": "320-el-light: announcement layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: announcement: draft, date, back to draft, publish",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: bills",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: bills layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: configuration forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: contracts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: contracts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: corrections forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: debt plan: new agreement and end",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: debt-plan layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: equipment forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: finance reports: alerts, comparison, annual statement",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: home layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: incidents",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: incidents layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: keyboard focus",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: manager term: extension",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: manager-term layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: meters forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: owners forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: parts forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: payment for a chosen charge",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: payment-charge layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: payments layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: payments: threshold",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: record forms, all open",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: report-alerts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: report-annual layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: report-compare layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: reserves forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: rotation forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: service rule: chosen units by share",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: service-rule layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: setup guide: account and trial month",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: setup layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: setup-trial layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: sign in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: suppliers forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: wizard-1 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: wizard-2 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: wizard-3 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-el-light: wizard: 8 houses with resume after reload",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: announcement layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: announcement: draft, date, back to draft, publish",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: bills",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: bills layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: configuration forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: contracts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: contracts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: corrections forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: debt plan: new agreement and end",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: debt-plan layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: equipment forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: finance reports: alerts, comparison, annual statement",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: home layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: incidents",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: incidents layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: keyboard focus",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: manager term: extension",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: manager-term layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: meters forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: owners forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: parts forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: payment for a chosen charge",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: payment-charge layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: payments layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: payments: threshold",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: record forms, all open",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: report-alerts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: report-annual layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: report-compare layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: reserves forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: rotation forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: service rule: chosen units by share",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: service-rule layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: setup guide: account and trial month",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: setup layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: setup-trial layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: sign in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: suppliers forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: wizard-1 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: wizard-2 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: wizard-3 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "320-en-light: wizard: 8 houses with resume after reload",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: announcement layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: announcement: draft, date, back to draft, publish",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: bills",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: bills layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: configuration forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: contracts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: contracts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: corrections forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: debt plan: new agreement and end",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: debt-plan layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: equipment forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: finance reports: alerts, comparison, annual statement",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: home layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: incidents",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: incidents layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: keyboard focus",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: manager term: extension",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: manager-term layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: meters forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: owners forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: parts forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: payment for a chosen charge",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: payment-charge layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: payments layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: payments: threshold",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: record forms, all open",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: report-alerts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: report-annual layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: report-compare layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: reserves forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: rotation forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: service rule: chosen units by share",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: service-rule layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: setup guide: account and trial month",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: setup layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: setup-trial layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: sign in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: suppliers forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: wizard-1 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: wizard-2 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: wizard-3 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "360-el-dark: wizard: 8 houses with resume after reload",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: announcement layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: announcement: draft, date, back to draft, publish",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: bills",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: bills layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: configuration forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: contracts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: contracts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: corrections forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: debt plan: new agreement and end",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: debt-plan layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: equipment forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: finance reports: alerts, comparison, annual statement",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: home layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: incidents",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: incidents layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: keyboard focus",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: manager term: extension",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: manager-term layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: meters forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: owners forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: parts forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: payment for a chosen charge",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: payment-charge layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: payments layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: payments: threshold",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: record forms, all open",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: report-alerts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: report-annual layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: report-compare layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: reserves forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: rotation forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: service rule: chosen units by share",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: service-rule layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: setup guide: account and trial month",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: setup layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: setup-trial layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: sign in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: suppliers forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: wizard-1 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: wizard-2 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: wizard-3 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-el-light: wizard: 8 houses with resume after reload",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: announcement layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: announcement: draft, date, back to draft, publish",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: bills",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: bills layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: configuration forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: contracts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: contracts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: corrections forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: debt plan: new agreement and end",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: debt-plan layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: equipment forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: finance reports: alerts, comparison, annual statement",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: home layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: incidents",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: incidents layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: keyboard focus",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: manager term: extension",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: manager-term layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: meters forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: owners forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: parts forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: payment for a chosen charge",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: payment-charge layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: payments layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: payments: threshold",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: record forms, all open",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: report-alerts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: report-annual layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: report-compare layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: reserves forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: rotation forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: service rule: chosen units by share",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: service-rule layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: setup guide: account and trial month",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: setup layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: setup-trial layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: sign in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: suppliers forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: wizard-1 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: wizard-2 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: wizard-3 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390-en-dark: wizard: 8 houses with resume after reload",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: announcement layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: announcement: draft, date, back to draft, publish",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: bills",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: bills layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: configuration forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: contracts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: contracts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: corrections forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: debt plan: new agreement and end",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: debt-plan layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: equipment forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: finance reports: alerts, comparison, annual statement",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: home layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: incidents",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: incidents layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: keyboard focus",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: manager term: extension",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: manager-term layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: meters forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: owners forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: parts forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: payment for a chosen charge",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: payment-charge layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: payments layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: payments: threshold",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: record forms, all open",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: report-alerts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: report-annual layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: report-compare layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: reserves forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: rotation forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: service rule: chosen units by share",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: service-rule layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: setup guide: account and trial month",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: setup layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: setup-trial layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: sign in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: suppliers forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: wizard-1 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: wizard-2 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: wizard-3 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-el-light: wizard: 8 houses with resume after reload",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: announcement layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: announcement: draft, date, back to draft, publish",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: bills",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: bills layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: configuration forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: contracts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: contracts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: corrections forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: debt plan: new agreement and end",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: debt-plan layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: equipment forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: finance reports: alerts, comparison, annual statement",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: home layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: incidents",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: incidents layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: keyboard focus",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: manager term: extension",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: manager-term layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: meters forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: owners forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: parts forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: payment for a chosen charge",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: payment-charge layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: payments layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: payments: threshold",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: record forms, all open",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: report-alerts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: report-annual layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: report-compare layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: reserves forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: rotation forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: service rule: chosen units by share",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: service-rule layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: setup guide: account and trial month",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: setup layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: setup-trial layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: sign in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: suppliers forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: wizard-1 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: wizard-2 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: wizard-3 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desktop-en-dark: wizard: 8 houses with resume after reload",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: announcement layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: announcement: draft, date, back to draft, publish",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: bills",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: bills layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: configuration forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: contracts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: contracts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: corrections forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: debt plan: new agreement and end",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: debt-plan layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: equipment forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: finance reports: alerts, comparison, annual statement",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: home layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: incidents",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: incidents layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: keyboard focus",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: manager term: extension",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: manager-term layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: meters forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: owners forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: parts forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: payment for a chosen charge",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: payment-charge layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: payments layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: payments: threshold",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: record forms, all open",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: report-alerts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: report-annual layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: report-compare layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: reserves forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: rotation forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: service rule: chosen units by share",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: service-rule layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: setup guide: account and trial month",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: setup layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: setup-trial layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: sign in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: suppliers forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: wizard-1 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: wizard-2 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: wizard-3 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-el-dark: wizard: 8 houses with resume after reload",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: announcement layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: announcement: draft, date, back to draft, publish",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: bills",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: bills layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: configuration forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: contracts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: contracts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: corrections forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: debt plan: new agreement and end",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: debt-plan layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: equipment forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: finance reports: alerts, comparison, annual statement",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: home layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: incidents",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: incidents layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: keyboard focus",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: manager term: extension",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: manager-term layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: meters forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: no console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: owners forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: parts forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: payment for a chosen charge",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: payment-charge layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: payments layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: payments: threshold",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: record forms, all open",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: report-alerts layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: report-annual layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: report-compare layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: reserves forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: rotation forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: service rule: chosen units by share",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: service-rule layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: setup guide: account and trial month",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: setup layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: setup-trial layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: sign in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: suppliers forms layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: wizard-1 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: wizard-2 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: wizard-3 layout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tablet-en-light: wizard: 8 houses with resume after reload",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "building360-mobile",
+  "version": "4.0.0-rc.3",
+  "private": true,
+  "description": "Building360 Intelligence V4.0 RC3 Android and iOS shells (Capacitor). DEMO ONLY, synthetic data. Platform adapter kept outside the pnpm workspace.",
+  "license": "UNLICENSED",
+  "scripts": {
+    "copy-web": "node ../desktop/copy-web.cjs && rm -rf www && cp -r ../desktop/web www",
+    "sync": "npm run copy-web && cap sync",
+    "apk:debug": "npm run sync && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0"
+  }
+}

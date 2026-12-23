@@ -1,0 +1,53 @@
+{
+  "name": "building360-desktop",
+  "version": "4.0.0-rc.3",
+  "private": true,
+  "description": "Building360 Intelligence V4.0 RC3 desktop wrapper (DEMO ONLY, synthetic data). Platform adapter kept outside the pnpm workspace.",
+  "author": "Building360 demo",
+  "license": "UNLICENSED",
+  "main": "main.cjs",
+  "scripts": {
+    "copy-web": "node copy-web.cjs",
+    "start": "npm run copy-web && electron .",
+    "dist:linux": "npm run copy-web && electron-builder --linux AppImage tar.gz --publish never",
+    "dist:win": "npm run copy-web && electron-builder --win zip --x64 --publish never",
+    "dist:mac": "npm run copy-web && electron-builder --mac dmg zip --publish never"
+  },
+  "build": {
+    "appId": "com.mkentik.building360.demo",
+    "productName": "Building360 Intelligence RC3 Demo",
+    "artifactName": "Building360-RC3-demo-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.cjs",
+      "web/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "linux": {
+      "category": "Office",
+      "icon": "icon.png",
+      "executableName": "building360-demo",
+      "desktop": {
+        "entry": {
+          "StartupWMClass": "building360-desktop"
+        }
+      }
+    },
+    "win": {
+      "signAndEditExecutable": false,
+      "icon": "icon.png"
+    },
+    "mac": {
+      "category": "public.app-category.productivity",
+      "identity": null
+    },
+    "publish": null
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

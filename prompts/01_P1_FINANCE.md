@@ -1,0 +1,3 @@
+# P1a
+Read AGENTS.md and current status. Confirm prior gate accepted. Local onboarding + typed allocation, expenses, rule snapshots, ledger, period preview/publish, €60 manager fee, manual partial payments and PDF receipts. Port reference engine to TS and add integration tests, concurrent idempotent publish, immutable period corrections, exact cents and unauthorized access denial.
+For each slice: implement one vertical workflow, tests (normal/boundary/error/unauthorized/retry), run CI, document exact results, update feature IDs with test evidence and stop for review. Keep service accounts and paid actions disabled.

@@ -1,0 +1,8 @@
+{
+  "appId": "com.mkentik.building360.demo",
+  "appName": "Building360 RC3 Demo",
+  "webDir": "www",
+  "android": { "allowMixedContent": false, "webContentsDebuggingEnabled": false },
+  "ios": { "contentInset": "automatic", "limitsNavigationsToAppBoundDomains": true },
+  "server": { "androidScheme": "https", "cleartext": false }
+}

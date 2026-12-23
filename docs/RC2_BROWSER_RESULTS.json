@@ -1,0 +1,1560 @@
+{
+ "when": "2026-12-22T08:31:51.626Z",
+ "browser": "chromium (playwright 1.63.0)",
+ "base": "http://localhost:4173/",
+ "durationMs": 18041,
+ "passed": 310,
+ "failed": 0,
+ "results": [
+  {
+   "name": "signin-no-overflow-phone-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "signin-touch-targets-phone-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "theme-light-phone",
+   "ok": true,
+   "detail": "rgb(244, 247, 249)"
+  },
+  {
+   "name": "no-overflow-Home-phone-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Home-phone-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Home-phone-light",
+   "ok": true,
+   "detail": "41ms"
+  },
+  {
+   "name": "no-overflow-Bills-phone-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Bills-phone-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Bills-phone-light",
+   "ok": true,
+   "detail": "41ms"
+  },
+  {
+   "name": "no-overflow-Reserves-phone-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Reserves-phone-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Reserves-phone-light",
+   "ok": true,
+   "detail": "49ms"
+  },
+  {
+   "name": "no-overflow-Community-phone-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Community-phone-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Community-phone-light",
+   "ok": true,
+   "detail": "33ms"
+  },
+  {
+   "name": "no-overflow-Assemblies-phone-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Assemblies-phone-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Assemblies-phone-light",
+   "ok": true,
+   "detail": "48ms"
+  },
+  {
+   "name": "no-overflow-Manager rotation-phone-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Manager rotation-phone-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Manager rotation-phone-light",
+   "ok": true,
+   "detail": "60ms"
+  },
+  {
+   "name": "no-overflow-Maintenance-phone-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Maintenance-phone-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Maintenance-phone-light",
+   "ok": true,
+   "detail": "33ms"
+  },
+  {
+   "name": "no-overflow-Quotes-phone-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Quotes-phone-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Quotes-phone-light",
+   "ok": true,
+   "detail": "41ms"
+  },
+  {
+   "name": "no-overflow-Reports-phone-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Reports-phone-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Reports-phone-light",
+   "ok": true,
+   "detail": "57ms"
+  },
+  {
+   "name": "no-overflow-Energy-phone-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Energy-phone-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Energy-phone-light",
+   "ok": true,
+   "detail": "53ms"
+  },
+  {
+   "name": "no-overflow-Documents-phone-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Documents-phone-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Documents-phone-light",
+   "ok": true,
+   "detail": "39ms"
+  },
+  {
+   "name": "no-overflow-Insights-phone-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Insights-phone-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Insights-phone-light",
+   "ok": true,
+   "detail": "49ms"
+  },
+  {
+   "name": "no-overflow-More-phone-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-More-phone-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-More-phone-light",
+   "ok": true,
+   "detail": "48ms"
+  },
+  {
+   "name": "console-errors-phone-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "load-ms-phone",
+   "ok": true,
+   "detail": "119"
+  },
+  {
+   "name": "signin-no-overflow-phone-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "signin-touch-targets-phone-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "theme-dark-phone",
+   "ok": true,
+   "detail": "rgb(11, 18, 32)"
+  },
+  {
+   "name": "no-overflow-Home-phone-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Home-phone-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Home-phone-dark",
+   "ok": true,
+   "detail": "43ms"
+  },
+  {
+   "name": "no-overflow-Bills-phone-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Bills-phone-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Bills-phone-dark",
+   "ok": true,
+   "detail": "43ms"
+  },
+  {
+   "name": "no-overflow-Reserves-phone-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Reserves-phone-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Reserves-phone-dark",
+   "ok": true,
+   "detail": "48ms"
+  },
+  {
+   "name": "no-overflow-Community-phone-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Community-phone-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Community-phone-dark",
+   "ok": true,
+   "detail": "47ms"
+  },
+  {
+   "name": "no-overflow-Assemblies-phone-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Assemblies-phone-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Assemblies-phone-dark",
+   "ok": true,
+   "detail": "46ms"
+  },
+  {
+   "name": "no-overflow-Manager rotation-phone-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Manager rotation-phone-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Manager rotation-phone-dark",
+   "ok": true,
+   "detail": "58ms"
+  },
+  {
+   "name": "no-overflow-Maintenance-phone-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Maintenance-phone-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Maintenance-phone-dark",
+   "ok": true,
+   "detail": "50ms"
+  },
+  {
+   "name": "no-overflow-Quotes-phone-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Quotes-phone-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Quotes-phone-dark",
+   "ok": true,
+   "detail": "36ms"
+  },
+  {
+   "name": "no-overflow-Reports-phone-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Reports-phone-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Reports-phone-dark",
+   "ok": true,
+   "detail": "52ms"
+  },
+  {
+   "name": "no-overflow-Energy-phone-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Energy-phone-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Energy-phone-dark",
+   "ok": true,
+   "detail": "36ms"
+  },
+  {
+   "name": "no-overflow-Documents-phone-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Documents-phone-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Documents-phone-dark",
+   "ok": true,
+   "detail": "58ms"
+  },
+  {
+   "name": "no-overflow-Insights-phone-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Insights-phone-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Insights-phone-dark",
+   "ok": true,
+   "detail": "52ms"
+  },
+  {
+   "name": "no-overflow-More-phone-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-More-phone-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-More-phone-dark",
+   "ok": true,
+   "detail": "43ms"
+  },
+  {
+   "name": "console-errors-phone-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "signin-no-overflow-tablet-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "signin-touch-targets-tablet-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "theme-light-tablet",
+   "ok": true,
+   "detail": "rgb(244, 247, 249)"
+  },
+  {
+   "name": "no-overflow-Home-tablet-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Home-tablet-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Home-tablet-light",
+   "ok": true,
+   "detail": "38ms"
+  },
+  {
+   "name": "no-overflow-Bills-tablet-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Bills-tablet-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Bills-tablet-light",
+   "ok": true,
+   "detail": "45ms"
+  },
+  {
+   "name": "no-overflow-Reserves-tablet-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Reserves-tablet-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Reserves-tablet-light",
+   "ok": true,
+   "detail": "44ms"
+  },
+  {
+   "name": "no-overflow-Community-tablet-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Community-tablet-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Community-tablet-light",
+   "ok": true,
+   "detail": "54ms"
+  },
+  {
+   "name": "no-overflow-Assemblies-tablet-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Assemblies-tablet-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Assemblies-tablet-light",
+   "ok": true,
+   "detail": "59ms"
+  },
+  {
+   "name": "no-overflow-Manager rotation-tablet-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Manager rotation-tablet-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Manager rotation-tablet-light",
+   "ok": true,
+   "detail": "58ms"
+  },
+  {
+   "name": "no-overflow-Maintenance-tablet-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Maintenance-tablet-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Maintenance-tablet-light",
+   "ok": true,
+   "detail": "45ms"
+  },
+  {
+   "name": "no-overflow-Quotes-tablet-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Quotes-tablet-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Quotes-tablet-light",
+   "ok": true,
+   "detail": "43ms"
+  },
+  {
+   "name": "no-overflow-Reports-tablet-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Reports-tablet-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Reports-tablet-light",
+   "ok": true,
+   "detail": "35ms"
+  },
+  {
+   "name": "no-overflow-Energy-tablet-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Energy-tablet-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Energy-tablet-light",
+   "ok": true,
+   "detail": "38ms"
+  },
+  {
+   "name": "no-overflow-Documents-tablet-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Documents-tablet-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Documents-tablet-light",
+   "ok": true,
+   "detail": "57ms"
+  },
+  {
+   "name": "no-overflow-Insights-tablet-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Insights-tablet-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Insights-tablet-light",
+   "ok": true,
+   "detail": "37ms"
+  },
+  {
+   "name": "no-overflow-More-tablet-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-More-tablet-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-More-tablet-light",
+   "ok": true,
+   "detail": "62ms"
+  },
+  {
+   "name": "console-errors-tablet-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "load-ms-tablet",
+   "ok": true,
+   "detail": "112"
+  },
+  {
+   "name": "signin-no-overflow-tablet-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "signin-touch-targets-tablet-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "theme-dark-tablet",
+   "ok": true,
+   "detail": "rgb(11, 18, 32)"
+  },
+  {
+   "name": "no-overflow-Home-tablet-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Home-tablet-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Home-tablet-dark",
+   "ok": true,
+   "detail": "35ms"
+  },
+  {
+   "name": "no-overflow-Bills-tablet-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Bills-tablet-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Bills-tablet-dark",
+   "ok": true,
+   "detail": "49ms"
+  },
+  {
+   "name": "no-overflow-Reserves-tablet-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Reserves-tablet-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Reserves-tablet-dark",
+   "ok": true,
+   "detail": "36ms"
+  },
+  {
+   "name": "no-overflow-Community-tablet-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Community-tablet-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Community-tablet-dark",
+   "ok": true,
+   "detail": "51ms"
+  },
+  {
+   "name": "no-overflow-Assemblies-tablet-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Assemblies-tablet-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Assemblies-tablet-dark",
+   "ok": true,
+   "detail": "38ms"
+  },
+  {
+   "name": "no-overflow-Manager rotation-tablet-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Manager rotation-tablet-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Manager rotation-tablet-dark",
+   "ok": true,
+   "detail": "45ms"
+  },
+  {
+   "name": "no-overflow-Maintenance-tablet-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Maintenance-tablet-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Maintenance-tablet-dark",
+   "ok": true,
+   "detail": "46ms"
+  },
+  {
+   "name": "no-overflow-Quotes-tablet-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Quotes-tablet-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Quotes-tablet-dark",
+   "ok": true,
+   "detail": "45ms"
+  },
+  {
+   "name": "no-overflow-Reports-tablet-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Reports-tablet-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Reports-tablet-dark",
+   "ok": true,
+   "detail": "41ms"
+  },
+  {
+   "name": "no-overflow-Energy-tablet-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Energy-tablet-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Energy-tablet-dark",
+   "ok": true,
+   "detail": "42ms"
+  },
+  {
+   "name": "no-overflow-Documents-tablet-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Documents-tablet-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Documents-tablet-dark",
+   "ok": true,
+   "detail": "51ms"
+  },
+  {
+   "name": "no-overflow-Insights-tablet-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Insights-tablet-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Insights-tablet-dark",
+   "ok": true,
+   "detail": "44ms"
+  },
+  {
+   "name": "no-overflow-More-tablet-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-More-tablet-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-More-tablet-dark",
+   "ok": true,
+   "detail": "48ms"
+  },
+  {
+   "name": "console-errors-tablet-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "signin-no-overflow-desktop-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "signin-touch-targets-desktop-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "theme-light-desktop",
+   "ok": true,
+   "detail": "rgb(244, 247, 249)"
+  },
+  {
+   "name": "no-overflow-Home-desktop-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Home-desktop-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Home-desktop-light",
+   "ok": true,
+   "detail": "34ms"
+  },
+  {
+   "name": "no-overflow-Bills-desktop-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Bills-desktop-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Bills-desktop-light",
+   "ok": true,
+   "detail": "41ms"
+  },
+  {
+   "name": "no-overflow-Reserves-desktop-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Reserves-desktop-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Reserves-desktop-light",
+   "ok": true,
+   "detail": "43ms"
+  },
+  {
+   "name": "no-overflow-Community-desktop-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Community-desktop-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Community-desktop-light",
+   "ok": true,
+   "detail": "63ms"
+  },
+  {
+   "name": "no-overflow-Assemblies-desktop-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Assemblies-desktop-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Assemblies-desktop-light",
+   "ok": true,
+   "detail": "57ms"
+  },
+  {
+   "name": "no-overflow-Manager rotation-desktop-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Manager rotation-desktop-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Manager rotation-desktop-light",
+   "ok": true,
+   "detail": "58ms"
+  },
+  {
+   "name": "no-overflow-Maintenance-desktop-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Maintenance-desktop-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Maintenance-desktop-light",
+   "ok": true,
+   "detail": "46ms"
+  },
+  {
+   "name": "no-overflow-Quotes-desktop-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Quotes-desktop-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Quotes-desktop-light",
+   "ok": true,
+   "detail": "37ms"
+  },
+  {
+   "name": "no-overflow-Reports-desktop-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Reports-desktop-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Reports-desktop-light",
+   "ok": true,
+   "detail": "39ms"
+  },
+  {
+   "name": "no-overflow-Energy-desktop-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Energy-desktop-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Energy-desktop-light",
+   "ok": true,
+   "detail": "51ms"
+  },
+  {
+   "name": "no-overflow-Documents-desktop-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Documents-desktop-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Documents-desktop-light",
+   "ok": true,
+   "detail": "42ms"
+  },
+  {
+   "name": "no-overflow-Insights-desktop-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Insights-desktop-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Insights-desktop-light",
+   "ok": true,
+   "detail": "41ms"
+  },
+  {
+   "name": "no-overflow-More-desktop-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-More-desktop-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-More-desktop-light",
+   "ok": true,
+   "detail": "38ms"
+  },
+  {
+   "name": "console-errors-desktop-light",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "load-ms-desktop",
+   "ok": true,
+   "detail": "115"
+  },
+  {
+   "name": "signin-no-overflow-desktop-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "signin-touch-targets-desktop-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "theme-dark-desktop",
+   "ok": true,
+   "detail": "rgb(11, 18, 32)"
+  },
+  {
+   "name": "no-overflow-Home-desktop-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Home-desktop-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Home-desktop-dark",
+   "ok": true,
+   "detail": "36ms"
+  },
+  {
+   "name": "no-overflow-Bills-desktop-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Bills-desktop-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Bills-desktop-dark",
+   "ok": true,
+   "detail": "43ms"
+  },
+  {
+   "name": "no-overflow-Reserves-desktop-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Reserves-desktop-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Reserves-desktop-dark",
+   "ok": true,
+   "detail": "47ms"
+  },
+  {
+   "name": "no-overflow-Community-desktop-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Community-desktop-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Community-desktop-dark",
+   "ok": true,
+   "detail": "49ms"
+  },
+  {
+   "name": "no-overflow-Assemblies-desktop-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Assemblies-desktop-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Assemblies-desktop-dark",
+   "ok": true,
+   "detail": "40ms"
+  },
+  {
+   "name": "no-overflow-Manager rotation-desktop-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Manager rotation-desktop-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Manager rotation-desktop-dark",
+   "ok": true,
+   "detail": "41ms"
+  },
+  {
+   "name": "no-overflow-Maintenance-desktop-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Maintenance-desktop-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Maintenance-desktop-dark",
+   "ok": true,
+   "detail": "56ms"
+  },
+  {
+   "name": "no-overflow-Quotes-desktop-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Quotes-desktop-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Quotes-desktop-dark",
+   "ok": true,
+   "detail": "37ms"
+  },
+  {
+   "name": "no-overflow-Reports-desktop-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Reports-desktop-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Reports-desktop-dark",
+   "ok": true,
+   "detail": "37ms"
+  },
+  {
+   "name": "no-overflow-Energy-desktop-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Energy-desktop-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Energy-desktop-dark",
+   "ok": true,
+   "detail": "41ms"
+  },
+  {
+   "name": "no-overflow-Documents-desktop-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Documents-desktop-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Documents-desktop-dark",
+   "ok": true,
+   "detail": "48ms"
+  },
+  {
+   "name": "no-overflow-Insights-desktop-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-Insights-desktop-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-Insights-desktop-dark",
+   "ok": true,
+   "detail": "42ms"
+  },
+  {
+   "name": "no-overflow-More-desktop-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "touch-targets-More-desktop-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "tab-switch-under-1s-More-desktop-dark",
+   "ok": true,
+   "detail": "49ms"
+  },
+  {
+   "name": "console-errors-desktop-dark",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "signed-out-no-navigation",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "signed-out-no-building-data",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "skip-link-first-tab-stop",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "skip-link-moves-focus-to-main",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "wrong-password-message",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "manager-needs-second-step",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "manager-wrong-code-refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "signed-in-shows-account",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "skip-link-first-tab-stop-signed-in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "skip-link-moves-focus-to-main-signed-in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "storage-has-saved-data",
+   "ok": true,
+   "detail": "b360-rc1-workspace,b360-rc1-houses"
+  },
+  {
+   "name": "storage-all-ciphertext",
+   "ok": true,
+   "detail": "b360enc1:CQQ,b360enc1:/eQ"
+  },
+  {
+   "name": "storage-no-plaintext-secrets",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "device-key-not-extractable",
+   "ok": true,
+   "detail": "{\"type\":\"secret\",\"extractable\":false,\"algorithm\":\"AES-GCM\"}"
+  },
+  {
+   "name": "session-token-in-sessionStorage-only",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "no-system-access-from-page",
+   "ok": true,
+   "detail": "{\"asSystem\":\"undefined\",\"runAsSystem\":\"undefined\",\"storeOnWindow\":[]}"
+  },
+  {
+   "name": "scenario-preview-exemption-shown",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "rotation-skip-and-next",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "rotation-sign-outgoing",
+   "ok": true,
+   "detail": "4"
+  },
+  {
+   "name": "award-not-self-approvable",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "award-approved-by-other",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "sandbox-rf-reference",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "sandbox-confirmed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "session-survives-reload-in-same-tab",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "state-persists-after-reload",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "posting-after-reload",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "pwa-service-worker-active",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "csp-meta-present",
+   "ok": true,
+   "detail": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+  },
+  {
+   "name": "csp-blocks-foreign-script",
+   "ok": true,
+   "detail": "script-src-elem"
+  },
+  {
+   "name": "offline-banner",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "offline-send-disabled",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "offline-reload-from-cache-keeps-draft",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "receipt-notice-en",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "receipt-notice-visible-in-print",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "receipt-notice-el",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "html-lang-follows-switch",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "storage-status-encrypted",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "backup-file-is-ciphertext",
+   "ok": true,
+   "detail": "{\"format\":\"b360-backup-enc-v2\",\"createdAt\":\"2027-02-10T09:00:00Z\",\"orgId\":\"demo-org\",\"buildingId\":\"demo-building\",\"slots"
+  },
+  {
+   "name": "payment-recorded-before-restore",
+   "ok": true,
+   "detail": "0 -> 1"
+  },
+  {
+   "name": "restore-wrong-passphrase-refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "restore-ends-all-sessions",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "restore-replaced-data",
+   "ok": true,
+   "detail": "0 vs 0"
+  },
+  {
+   "name": "idle-30-minutes-signs-out",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "apartment-plan-gating-and-no-rotation",
+   "ok": true,
+   "detail": "Home,Finances,Bills,Payments,Reserves,Reports,Property,Maintenance,Quotes,Documents,Setup,Structure,Tasks,Community,Assemblies,More,Insights,More"
+  },
+  {
+   "name": "company-portfolio-3-buildings",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "workspace-sessions-are-separate",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "keyboard-reach-and-open-tab",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "greek-default",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "greek-signin",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

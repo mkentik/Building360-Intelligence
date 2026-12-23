@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="push_channel">Μηνύματα και ειδοποιήσεις</string>
+    <string name="push_channel_urgent">Έκτακτα περιστατικά στο κτίριο</string>
+    <string name="push_hidden">Νέα ειδοποίηση</string>
+</resources>
