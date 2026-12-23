@@ -39,7 +39,7 @@ export function Connect({ cn, t, locale, manage, link, extra, onGo }: P & { mana
   if (link && link !== seen) {
     // A tapped notification: open its conversation, or the threads, or the list of notifications.
     setSeen(link);
-    if (link.channel) { setTab("chats"); setSel(link.channel); } else setTab(link.kind === "emergency" || link.thread !== undefined || link.kind === "expense" || link.kind === "announcement" ? "units" : "notices");
+    if (link.channel) { setTab("chats"); setSel(link.channel); } else setTab(link.kind === "emergency" || link.thread !== undefined || link.kind === "expense" || link.kind === "announcement" || link.kind === "booking" || link.kind === "reminder" ? "units" : "notices");
   }
   const unreadIds = cn.notices.filter((n) => !n.read).map((n) => n.id).join(",");
   const total = cn.unread();

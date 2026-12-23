@@ -1,5 +1,5 @@
 import { Subscription, type Book, type BookState, type Portfolio, type Role } from "@b360/domain";
-import type { AppStore, Bound, Declaration, Inbox, Invitation, ProdAdmin, ResidentAnnouncement, Residents, StoreStatus } from "./appStore";
+import type { AppStore, Bound, BookingsView, Declaration, Inbox, Invitation, ProdAdmin, ReminderSent, ResidentAnnouncement, ResidentReminder, Residents, StoreStatus } from "./appStore";
 import { BackendError, type AdminBackend, type AccessInfo, type AuthResult, type Backend, type MembershipRow, type Message, type StatementRow } from "./backend";
 import type { Mods } from "./mods";
 import { ConnectClient } from "./connectClient";
@@ -508,6 +508,12 @@ export function createProductionStore(opts: ProductionOptions): ProductionStore 
         announcements: async () => (await call("announcements_mine", place)) as ResidentAnnouncement[],
         confirmAnnouncement: async (id) => { await call("announcement_confirm", { ...place, p_id: id }); },
         announcementCounts: async () => (await call("announcements_confirmed", place)) as Record<string, { count: number; of: number }>,
+        // The management may have just changed a rule or sent a reminder: the server answers from the saved book.
+        bookings: async () => { await queue; return (await call("bookings_view", place)) as BookingsView; },
+        book: async (b) => { await queue; await call("booking_add", { ...place, p_facility: b.facility, p_unit: b.unit, p_day: b.day, p_from: b.from, p_to: b.to, p_key: b.key }); },
+        cancelBooking: async (id, note) => { await call("booking_cancel", { p_id: id, p_note: note.trim() || null }); },
+        reminders: async () => (await call("reminders_mine", place)) as ResidentReminder[],
+        remindersSent: async () => { await queue; return (await call("reminders_sent", place)) as ReminderSent[]; },
       };
     },
     ...(backend.residents ? { async join(code: string, email: string, password: string) {

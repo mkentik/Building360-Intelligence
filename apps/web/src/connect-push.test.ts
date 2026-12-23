@@ -46,6 +46,6 @@ describe("push worker", () => {
     expect(payload(job({ kind: "emergency" }), "").urgent).toBe(true);
   });
   it("has a Greek and an English title for every kind", () => {
-    for (const kind of ["message", "expense", "payment", "approval", "meeting", "vote", "maintenance", "announcement", "emergency"]) for (const lang of ["el", "en"] as const) expect(payload(job({ kind, lang }), "").title).not.toBe("Building360");
+    for (const kind of ["message", "expense", "payment", "approval", "meeting", "vote", "maintenance", "announcement", "booking", "reminder", "emergency"]) for (const lang of ["el", "en"] as const) expect(payload(job({ kind, lang }), "").title).not.toBe("Building360");
   });
 });

@@ -1,5 +1,7 @@
 import { useState } from "react";
 import type { Asset, Contract } from "@b360/domain";
+import type { Residents } from "./appStore";
+import { Bookings as BookingsPanel } from "./BookingsPanel";
 import { minorToInput, parseEuroToMinor } from "./eur";
 import { fmt } from "./i18n";
 import { AddAsset, AddPlan, BookingForms, CancelWorkOrder, PartForms } from "./RecordForms";
@@ -22,7 +24,7 @@ export function MaintenanceScreen({ c }: { c: Ctx }) {
       {tab === "assets" && <Assets c={c} />}
       {tab === "plans" && <Plans c={c} />}
       {tab === "contracts" && <Contracts c={c} />}
-      {tab === "bookings" && <Bookings c={c} />}
+      {tab === "bookings" && (c.store.residents?.() ? <ServerBookings c={c} rs={c.store.residents() as Residents} /> : <Bookings c={c} />)}
     </section>
   );
 }
@@ -260,6 +262,21 @@ function ContractForms({ c, x, run }: { c: Ctx; x: Contract; run: ReturnType<typ
   );
 }
 
+function Spots({ c }: { c: Ctx }) {
+  const spots = c.can("asset:read") ? c.mods.maintenance.spots(c.userId) : [];
+  return spots.length === 0 ? null : <><h2>{c.t.parking}</h2><Table head={[c.t.spot, c.t.unit]} rows={spots.map((s) => [s.label, s.unit ?? c.t.free])} /></>;
+}
+/** Production: hours and parking stay in the book, the bookings themselves are on the server. */
+function ServerBookings({ c, rs }: { c: Ctx; rs: Residents }) {
+  const staff = c.can("booking:manage");
+  return (
+    <>
+      {staff && <BookingForms c={c} />}
+      <BookingsPanel rs={rs} t={c.t} locale={c.locale} staff={staff} units={staff ? c.book.unitCodes() : c.ownUnits} stamp={c.book.snapshot().audit.length} {...(staff ? { cancelInBook: (id: string) => { c.mods.maintenance.cancelBooking(c.userId, id); } } : {})} />
+      <Spots c={c} />
+    </>
+  );
+}
 function Bookings({ c }: { c: Ctx }) {
   const m = c.mods.maintenance;
   const { run, error, ok } = useRun();
@@ -268,7 +285,6 @@ function Bookings({ c }: { c: Ctx }) {
   const [day, setDay] = useState(c.book.currentDate);
   const [hour, setHour] = useState("10");
   const [unit, setUnit] = useState(c.ownUnit ?? c.ownUnits[0] ?? c.book.unitCodes()[0] ?? "");
-  const spots = c.can("asset:read") ? m.spots(c.userId) : [];
   const h = (n: number) => String(n).padStart(2, "0");
   return (
     <>
@@ -284,7 +300,7 @@ function Bookings({ c }: { c: Ctx }) {
           <ul>{m.bookings(c.userId, fid).map((b) => <li key={b.id}>{b.from.slice(0, 16).replace("T", " ")} {c.t.to} {b.to.slice(11, 16)} {b.unit || "•"}{b.unit && b.from.slice(0, 10) >= c.book.currentDate && (c.can("booking:manage") || b.by === c.userId) && <> <button type="button" onClick={() => run(() => { m.cancelBooking(c.userId, b.id); }, c.t.o8Cancelled)}>{fmt(c.t.o8Cancel, { date: b.from.slice(0, 16).replace("T", " ") })}</button></>}</li>)}</ul>
         </div>
       )}
-      {spots.length > 0 && (<><h2>{c.t.parking}</h2><Table head={[c.t.spot, c.t.unit]} rows={spots.map((s) => [s.label, s.unit ?? c.t.free])} /></>)}
+      <Spots c={c} />
     </>
   );
 }

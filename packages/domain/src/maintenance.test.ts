@@ -83,6 +83,7 @@ describe("equipment and maintenance", () => {
     m.reserve("own5", "FAC-POOL", "U5", "2027-06-01T10:00:00Z", "2027-06-01T12:00:00Z");
     expect(() => m.reserve("own2", "FAC-POOL", "U2", "2027-06-01T11:00:00Z", "2027-06-01T12:00:00Z")).toThrow(/taken/);
     expect(() => m.reserve("own5", "FAC-POOL", "U5", "2027-06-03T10:00:00Z", "2027-06-03T11:00:00Z")).toThrow(/limit/);
+    expect(() => m.reserve("own5", "FAC-POOL", "U5", "2027-05-30T10:00:00Z", "2027-05-30T11:00:00Z")).toThrow(/limit/); // also backwards in time
     expect(() => m.reserve("own2", "FAC-POOL", "U2", "2027-06-02T06:00:00Z", "2027-06-02T07:00:00Z")).toThrow(/hours/);
     expect(() => m.reserve("own2", "FAC-POOL", "U5", "2027-06-02T10:00:00Z", "2027-06-02T11:00:00Z")).toThrow(/own unit/);
     expect(m.bookings("own2", "FAC-POOL")[0]?.unit).toBe("");

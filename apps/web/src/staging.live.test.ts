@@ -6,7 +6,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { Book, Community, Funds, Onboarding, PropertyStructure, Reports, Treasury, base32Decode, totp } from "@b360/domain";
+import { Book, BuildingConfig, Community, Funds, Maintenance, Onboarding, PropertyStructure, Reports, Treasury, base32Decode, totp } from "@b360/domain";
 import { BackendError, type AuthResult } from "./backend";
 import { createSupabaseBackend } from "./supabaseBackend";
 import { equalRule, sharesRule } from "./seed";
@@ -358,6 +358,55 @@ describe.skipIf(!on)("staging: real server, eight sessions", () => {
     expect((await rpc((s2["contractor"] as AuthResult).accessToken, "announcements_mine", { p_org: ORG, p_building: BID })).ok).toBe(false);
     const notes = await rpc<{ kind: string; ref: Record<string, string> }[]>(ot, "connect_notifications", {});
     expect(notes.body.some((x) => x.kind === "announcement" && x.ref["announcement"] === all)).toBe(true);
+  }, 60000);
+
+  it("bookings: two people never get the same hour, others see no unit, and a cancellation reaches the person", async () => {
+    const tok = (n: string) => (s2[n] as AuthResult).accessToken, place = { p_org: ORG, p_building: BID }, mt = tok("manager"), id = (users["manager"] as U).id;
+    const l = await be.loadBook(mt, ORG, BID);
+    const b = Book.restore({ ...(l.snapshot as never as ReturnType<Book["snapshot"]>), memberships: [{ id: "M1", orgId: ORG, buildingId: BID, userId: id, role: "manager", validFrom: "2020-01-01" }] as never }, () => new Date().toISOString());
+    const fac = new BuildingConfig(b).addFacility(id, { kind: "custom", name: "Meeting room (synthetic)", active: true, optional: true, bookable: true }).id;
+    new Maintenance(b).setBookingRule(id, fac, { openHour: 9, closeHour: 21, maxHours: 2, maxPerUnitPerWeek: 2 });
+    await be.commitBook(mt, ORG, BID, l.version, { ...b.snapshot(), memberships: [] });
+    const day = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+    const add = (who: string, unit: string, from: number, key: string = crypto.randomUUID()) => rpc<string>(tok(who), "booking_add", { ...place, p_facility: fac, p_unit: unit, p_day: day, p_from: from, p_to: from + 1, p_key: key });
+    const two = await Promise.all([add("owner1", "U1", 10), add("owner2", "U2", 10)]); // at the same moment
+    expect(two.filter((r) => r.ok)).toHaveLength(1);
+    expect(msg(two.find((r) => !r.ok) as (typeof two)[number])).toMatch(/SLOT_TAKEN/);
+    const key = crypto.randomUUID(), a = await add("owner1", "U1", 12, key), again = await add("owner1", "U1", 12, key);
+    expect(a.ok && again.body === a.body).toBe(true);
+    expect(msg(await add("owner1", "U2", 14))).toMatch(/NOT_YOUR_UNIT/);
+    type V = { bookings: { id: string; unit: string | null }[]; cancelled: { id: string; note: string }[] };
+    const view = async (w: string) => (await rpc<V>(tok(w), "bookings_view", place)).body;
+    expect((await view("owner2")).bookings.find((x) => x.id === a.body)?.unit).toBeNull();
+    expect((await view("manager")).bookings.find((x) => x.id === a.body)?.unit).toBe("U1");
+    expect((await rpc(tok("contractor"), "bookings_view", place)).ok).toBe(false);
+    expect((await rpc(tok("owner2"), "booking_cancel", { p_id: a.body, p_note: null })).ok).toBe(false);
+    expect((await rpc(mt, "booking_cancel", { p_id: a.body, p_note: "Repair (synthetic)" })).ok).toBe(true);
+    expect((await view("owner1")).cancelled.find((x) => x.id === a.body)?.note).toBe("Repair (synthetic)");
+    const notes = await rpc<{ kind: string; ref: Record<string, string> }[]>(tok("owner1"), "connect_notifications", {});
+    expect(notes.body.some((x) => x.kind === "booking" && x.ref["booking"] === a.body)).toBe(true);
+  }, 60000);
+
+  it("a debt reminder reaches only the unit that owes, with the amount of the server", async () => {
+    const tok = (n: string) => (s2[n] as AuthResult).accessToken, place = { p_org: ORG, p_building: BID }, mt = tok("manager"), id = (users["manager"] as U).id;
+    const l = await be.loadBook(mt, ORG, BID);
+    const b = Book.restore({ ...(l.snapshot as never as ReturnType<Book["snapshot"]>), memberships: [{ id: "M1", orgId: ORG, buildingId: BID, userId: id, role: "manager", validFrom: "2020-01-01" }] as never }, () => new Date().toISOString());
+    const past = new Date(Date.now() - 40 * 86400000).toISOString().slice(0, 10);
+    b.importOpeningBalances(id, [{ unit: "U1", amountMinor: 4321 }], past as never, "syn-old");
+    const units = new Treasury(b).sendReminders(id, new Date().toISOString().slice(0, 10) as never);
+    expect(units).toContain("U1");
+    await be.commitBook(mt, ORG, BID, l.version, { ...b.snapshot(), memberships: [] });
+    const mine = await rpc<{ unit: string; overdueMinor: number }[]>(tok("owner1"), "reminders_mine", place);
+    expect(mine.body).toHaveLength(1);
+    expect(mine.body[0]?.unit).toBe("U1"); expect(mine.body[0]?.overdueMinor).toBeGreaterThanOrEqual(4321);
+    const other = await rpc<{ unit: string }[]>(tok("owner2"), "reminders_mine", place);
+    expect(other.body.some((x) => x.unit === "U1")).toBe(false);
+    expect((await rpc(tok("owner1"), "reminders_sent", place)).ok).toBe(false);
+    const sent = await rpc<{ unit: string; people: number }[]>(mt, "reminders_sent", place);
+    expect(sent.body.find((x) => x.unit === "U1")?.people).toBeGreaterThanOrEqual(1);
+    const notes = await rpc<{ kind: string; ref: Record<string, unknown> }[]>(tok("owner1"), "connect_notifications", {});
+    const n = notes.body.find((x) => x.kind === "reminder");
+    expect(n).toBeDefined(); expect(JSON.stringify(n?.ref)).not.toMatch(/4321/);
   }, 60000);
 
   it("revoking a membership ends access on the server at once", async () => {

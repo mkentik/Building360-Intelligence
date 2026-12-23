@@ -59,7 +59,23 @@ export interface Residents {
   confirmAnnouncement(id: string): Promise<void>;
   /** Management: how many residents confirmed, of how many. No names. */
   announcementCounts(): Promise<Record<string, { count: number; of: number }>>;
+  /** Facilities, taken times and own bookings from today on. The server hides unit and person of others from residents. */
+  bookings(): Promise<BookingsView>;
+  /** The key makes a repeated call harmless. */
+  book(b: { facility: string; unit: string; day: string; from: number; to: number; key: string }): Promise<void>;
+  /** The management gives a reason. */
+  cancelBooking(id: string, note: string): Promise<void>;
+  /** Resident: units with a reminder and the overdue amount of this person now. */
+  reminders(): Promise<ResidentReminder[]>;
+  /** Management: units that were reminded and how many people got a notice. No names. */
+  remindersSent(): Promise<ReminderSent[]>;
 }
+export interface BookingFacility { id: string; name: string; open: number; close: number; maxHours: number; perWeek: number }
+/** Whole hours of the building. `unit` is null for a booking of another unit. `inBook`: made before the server list existed, kept in the book. */
+export interface BookingSlot { id: string; facility: string; day: string; from: number; to: number; unit: string | null; mine: boolean; inBook: boolean }
+export interface BookingsView { today: string; facilities: BookingFacility[]; bookings: BookingSlot[]; cancelled: { id: string; facility: string; day: string; from: number; to: number; note: string | null }[] }
+export interface ResidentReminder { unit: string; at: string; overdueMinor: number; since: string }
+export interface ReminderSent { id: string; unit: string; at: string; people: number }
 export interface ResidentAnnouncement { id: string; title: string; body: string; date: string; pinned: boolean; requireConfirm: boolean; confirmed: boolean }
 /** What the screens need from a store. The demo store and the production store both implement it. */
 export interface AppStore {

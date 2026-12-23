@@ -7,8 +7,8 @@ Rule: "Implemented and tested" needs a test that exercises that behaviour. Mocks
 
 | Status | Count |
 |---|---:|
-| Implemented and tested | 255 |
-| Implemented but not fully tested | 112 |
+| Implemented and tested | 256 |
+| Implemented but not fully tested | 111 |
 | Integration-ready | 0 |
 | Simulated | 5 |
 | Blocked | 4 |
@@ -54,7 +54,7 @@ Rule: "Implemented and tested" needs a test that exercises that behaviour. Mocks
 | M34 Contracts | 8 | 0 | 0 | 0 | 0 |
 | M35 Vendor registry | 4 | 1 | 0 | 0 | 3 |
 | M36 Projects | 2 | 2 | 0 | 0 | 4 |
-| M37 Bookings and parking | 4 | 2 | 0 | 0 | 2 |
+| M37 Bookings and parking | 5 | 1 | 0 | 0 | 2 |
 | M38 Insurance and compliance | 2 | 3 | 0 | 0 | 3 |
 | M39 Budget and treasury | 3 | 4 | 0 | 0 | 1 |
 | M40 Rules and automations | 8 | 0 | 0 | 0 | 0 |
@@ -300,7 +300,7 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M28-03 | Scheduled installments | Implemented and tested | code: packages/domain/src/treasury.ts; tests: packages/domain/src/treasury.test.ts; note: Instalments |
 | M28-04 | Track missed installment | Implemented and tested | code: packages/domain/src/treasury.ts; tests: packages/domain/src/treasury.test.ts; note: Behind amount |
 | M28-05 | Reallocation agreement | Implemented and tested | code: packages/domain/src/book.ts; packages/domain/src/allocation.ts; packages/domain/src/community.ts; packages/domain/src/treasury.ts; packages/domain/src/rotation.ts; apps/web/src/MoreScreens.tsx; apps/web/src/BillsScreens.tsx; apps/web/src/CommunityScreen.tsx; apps/web/src/ReportsScreen.tsx; apps/web/src/RotationScreen.tsx; tests: packages/domain/src/shares.test.ts; packages/domain/src/announcements.test.ts; packages/domain/src/arrangements.test.ts; apps/web/src/order6.test.tsx; scripts/order5-browser-e2e.cjs; note: New agreement for what is still to pay; the old plan stays as a record and points to the new one |
-| M28-06 | Reminder schedule | Implemented but not fully tested | code: apps/web/src/QuickForm.tsx; apps/web/src/RecordForms.tsx (rules in packages/domain/src); tests: apps/web/src/order8.test.tsx; the domain tests of each module; note: At most one reminder per unit in 7 days; the resident sees it on the bill in demo mode. In production the resident has no delivery of it yet |
+| M28-06 | Reminder schedule | Implemented but not fully tested | code: supabase/migrations/20261222000014_b360_bookings_reminders.sql; apps/web/src/BookingsPanel.tsx; packages/domain/src/maintenance.ts; packages/domain/src/treasury.ts; tests: supabase/tests/95_bookings_reminders.sql; apps/web/src/bookings.test.tsx; apps/web/src/staging.live.test.ts; note: Delivered to the resident, but only when the management presses the button: there is no automatic schedule. At most one notice per unit in 7 days, only to the person who owes, without amount in the notice. The amount is on the own page of the resident |
 | M28-07 | Cancellation and remaining debt | Implemented and tested | code: packages/domain/src/book.ts; packages/domain/src/allocation.ts; packages/domain/src/community.ts; packages/domain/src/treasury.ts; packages/domain/src/rotation.ts; apps/web/src/MoreScreens.tsx; apps/web/src/BillsScreens.tsx; apps/web/src/CommunityScreen.tsx; apps/web/src/ReportsScreen.tsx; apps/web/src/RotationScreen.tsx; tests: packages/domain/src/shares.test.ts; packages/domain/src/announcements.test.ts; packages/domain/src/arrangements.test.ts; apps/web/src/order6.test.tsx; scripts/order5-browser-e2e.cjs; note: Cancel with reason and evidence; the debt stays in the ledger |
 | M28-08 | No-double-count check | Implemented and tested | code: packages/domain/src/book.ts; packages/domain/src/allocation.ts; packages/domain/src/community.ts; packages/domain/src/treasury.ts; packages/domain/src/rotation.ts; apps/web/src/MoreScreens.tsx; apps/web/src/BillsScreens.tsx; apps/web/src/CommunityScreen.tsx; apps/web/src/ReportsScreen.tsx; apps/web/src/RotationScreen.tsx; tests: packages/domain/src/shares.test.ts; packages/domain/src/announcements.test.ts; packages/domain/src/arrangements.test.ts; apps/web/src/order6.test.tsx; scripts/order5-browser-e2e.cjs; note: Plans post nothing to the ledger; reconciliation checked after plan, change and cancel |
 | M29-01 | Meeting invitation | Implemented and tested | code: packages/domain/src/governance.ts; tests: packages/domain/src/community.test.ts; note: Convene |
@@ -367,11 +367,11 @@ IT = Implemented and tested, IU = Implemented but not fully tested, SIM = Simula
 | M36-06 | Invoice milestone match | Implemented but not fully tested | code: packages/domain/src/funds.ts; tests: packages/domain/src/funds.test.ts; note: Milestone payment with invoice evidence |
 | M36-07 | Completion acceptance | Not implemented |  |
 | M36-08 | Final cost report | Not implemented |  |
-| M37-01 | Amenity calendar | Implemented and tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Bookings |
-| M37-02 | Eligibility rules | Implemented but not fully tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Own unit only |
-| M37-03 | Booking limits | Implemented and tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Hours and weekly limit |
-| M37-04 | Conflict prevention | Implemented and tested | code: packages/domain/src/maintenance.ts; tests: packages/domain/src/maintenance.test.ts; note: Overlap refused |
-| M37-05 | Cancellation | Implemented but not fully tested | code: packages/domain/src/automation.ts; packages/domain/src/maintenance.ts; packages/domain/src/procurement.ts; apps/web/src/AutomationScreen.tsx; apps/web/src/MaintenanceScreen.tsx; apps/web/src/ProcurementScreen.tsx; tests: packages/domain/src/automation.test.ts; packages/domain/src/procurement.test.ts; apps/web/src/order7.test.tsx; note: Cancelling frees the slot; a past or already cancelled booking is refused. Tested in demo mode. Residents have no server path for bookings in production |
+| M37-01 | Amenity calendar | Implemented and tested | code: supabase/migrations/20261222000014_b360_bookings_reminders.sql; apps/web/src/BookingsPanel.tsx; packages/domain/src/maintenance.ts; packages/domain/src/treasury.ts; tests: supabase/tests/95_bookings_reminders.sql; apps/web/src/bookings.test.tsx; apps/web/src/staging.live.test.ts; note: Residents and management book on the server; a repeated press makes one booking |
+| M37-02 | Eligibility rules | Implemented but not fully tested | code: supabase/migrations/20261222000014_b360_bookings_reminders.sql; apps/web/src/BookingsPanel.tsx; packages/domain/src/maintenance.ts; packages/domain/src/treasury.ts; tests: supabase/tests/95_bookings_reminders.sql; apps/web/src/bookings.test.tsx; apps/web/src/staging.live.test.ts; note: Own unit only, no other rule of eligibility; another resident sees the time as taken, without unit or person |
+| M37-03 | Booking limits | Implemented and tested | code: supabase/migrations/20261222000014_b360_bookings_reminders.sql; apps/web/src/BookingsPanel.tsx; packages/domain/src/maintenance.ts; packages/domain/src/treasury.ts; tests: supabase/tests/95_bookings_reminders.sql; apps/web/src/bookings.test.tsx; apps/web/src/staging.live.test.ts; note: Opening hours, longest booking, 90 days ahead, and a limit for any seven days in a row |
+| M37-04 | Conflict prevention | Implemented and tested | code: supabase/migrations/20261222000014_b360_bookings_reminders.sql; apps/web/src/BookingsPanel.tsx; packages/domain/src/maintenance.ts; packages/domain/src/treasury.ts; tests: supabase/tests/95_bookings_reminders.sql; apps/web/src/bookings.test.tsx; apps/web/src/staging.live.test.ts; note: Overlap refused by the database, also for two requests at the same moment (staging) |
+| M37-05 | Cancellation | Implemented and tested | code: supabase/migrations/20261222000014_b360_bookings_reminders.sql; apps/web/src/BookingsPanel.tsx; packages/domain/src/maintenance.ts; packages/domain/src/treasury.ts; tests: supabase/tests/95_bookings_reminders.sql; apps/web/src/bookings.test.tsx; apps/web/src/staging.live.test.ts; note: The resident cancels an own future booking. The management cancels with a reason, and the person gets a notice |
 | M37-06 | Parking space assignment | Implemented and tested | code: apps/web/src/QuickForm.tsx; apps/web/src/RecordForms.tsx (rules in packages/domain/src); tests: apps/web/src/order8.test.tsx; the domain tests of each module; note: The management adds a parking spot and gives it to a unit |
 | M37-07 | Visitor slot request | Not implemented |  |
 | M37-08 | Usage report | Not implemented |  |

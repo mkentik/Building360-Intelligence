@@ -3,7 +3,7 @@
  * tested on PostgreSQL in supabase/tests/91_connect.sql and on the staging server in connect.live.test.ts.
  */
 import type { ConnectChannel, ConnectFile, ConnectKind, ConnectMessage, NoticeKind } from "@b360/domain";
-import type { Declaration, Invitation } from "./appStore";
+import type { BookingFacility, Declaration, Invitation, ReminderSent, ResidentReminder } from "./appStore";
 import { BackendError, type Backend, type ConnectFn, type ResidentFn } from "./backend";
 import type { Notice, Person, Prefs, Retention } from "./connectClient";
 import type { SocketLike } from "./realtime";
@@ -93,6 +93,9 @@ export class FakeResidents {
   decls: (Declaration & { by: string; key: string })[] = []; invites: (Invitation & { code: string })[] = []; calls: { fn: string; args: Record<string, unknown> }[] = [];
   confirmed: { id: string; by: string }[] = [];
   refuse: string | null = null; loseAnswer = false;
+  readonly today = new Date().toISOString().slice(0, 10);
+  facilities: BookingFacility[] = []; reminders: ResidentReminder[] = []; sent: ReminderSent[] = [];
+  bookings: { id: string; key?: string; facility: string; unit: string; day: string; from: number; to: number; by: string; status: "confirmed" | "cancelled"; note: string | null }[] = [];
   constructor(private readonly srv: FakeServer, private readonly org: string, private readonly building: string) {}
   attachTo(be: Backend): Backend {
     return { ...be, residents: {
@@ -140,6 +143,20 @@ export class FakeResidents {
       case "announcements_mine": return this.anns().filter((x) => !x.draft && x.audience !== "tenants").map((x) => ({ id: x.id, title: x.title, body: x.body, date: x.at.slice(0, 10), pinned: false, requireConfirm: x.requireConfirm, confirmed: this.confirmed.some((y) => y.id === x.id && y.by === me) }));
       case "announcement_confirm": this.confirmed.push({ id: a["p_id"] as string, by: me }); return null;
       case "announcements_confirmed": return Object.fromEntries(this.anns().filter((x) => x.requireConfirm).map((x) => [x.id, { count: this.confirmed.filter((y) => y.id === x.id).length, of: 1 }]));
+      // The booking and reminder rules of the server are tested in supabase/tests/95_bookings_reminders.sql.
+      case "bookings_view": {
+        const staff = me === "mgr", units = ["U1"];
+        return { today: this.today, facilities: this.facilities,
+          bookings: this.bookings.filter((b) => b.status === "confirmed").map(({ id, facility, unit, day, from, to, by }) => ({ id, facility, day, from, to, unit: staff || units.includes(unit) ? unit : null, mine: by === me, inBook: false })),
+          cancelled: this.bookings.filter((b) => b.status === "cancelled" && b.by === me && b.note).map(({ id, facility, day, from, to, note }) => ({ id, facility, day, from, to, note })) };
+      }
+      case "booking_add": {
+        if (!this.bookings.some((b) => b.key === a["p_key"])) this.bookings.push({ id: `b${this.bookings.length + 1}`, key: a["p_key"] as string, facility: a["p_facility"] as string, unit: a["p_unit"] as string, day: a["p_day"] as string, from: a["p_from"] as number, to: a["p_to"] as number, by: me, status: "confirmed", note: null });
+        return null;
+      }
+      case "booking_cancel": { const b = this.bookings.find((x) => x.id === a["p_id"]); if (!b) throw new BackendError("FORBIDDEN"); b.status = "cancelled"; b.note = a["p_note"] as string | null; return null; }
+      case "reminders_mine": return this.reminders;
+      case "reminders_sent": return this.sent;
       case "invitation_accept": {
         const mail = this.srv.users.find((u) => u.id === me)?.email, i = this.invites.find((x) => x.code === a["p_code"] && x.email === mail && x.status === "open");
         if (!i) throw new BackendError("INVITE_INVALID");

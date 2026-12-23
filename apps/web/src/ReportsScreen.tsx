@@ -2,6 +2,7 @@ import { useState } from "react";
 import { minorToInput, parseEuroToMinor } from "./eur";
 import { fmt } from "./i18n";
 import { Empty, Feedback, Pill, Select, Sub, Table, TextField, dayNextMonth, eur, monthsAround, useRun, type Ctx } from "./ui";
+import { RemindersSent } from "./BookingsPanel";
 import { BudgetForm, OptOutForm } from "./RecordForms";
 
 export function ReportsScreen({ c }: { c: Ctx }) {
@@ -151,13 +152,16 @@ function Aging({ c }: { c: Ctx }) {
   const t = c.mods.treasury;
   const { run, error, ok } = useRun();
   const rows = t.aging(c.userId, c.book.currentDate);
+  const rs = c.store.residents?.() ?? null;
+  const [sent, setSent] = useState(0);
   return (
     <>
       <p className="note">{c.t.staffOnly}</p>
       <Feedback t={c.t} error={error} ok={ok} />
       {rows.length === 0 ? <Empty c={c} /> : <Table head={[c.t.unit, c.t.current, "1-30", "31-60", "61-90", "90+", c.t.total]} rows={rows.map((r) => [r.unit, eur(c, r.current), eur(c, r.d30), eur(c, r.d60), eur(c, r.d90), eur(c, r.over90), eur(c, r.total)])} />}
       {c.can("reminder:send") && <OptOutForm c={c} />}
-      {c.can("reminder:send") && <button type="button" onClick={() => run(() => fmt(c.t.remindersSent, { n: String(t.sendReminders(c.userId, c.book.currentDate).length) }))}>{c.t.sendReminders}</button>}
+      {c.can("reminder:send") && <button type="button" onClick={() => { run(() => fmt(c.t.remindersSent, { n: String(t.sendReminders(c.userId, c.book.currentDate).length) })); setSent(sent + 1); }}>{c.t.sendReminders}</button>}
+      {rs && <RemindersSent rs={rs} t={c.t} locale={c.locale} stamp={sent} />}
     </>
   );
 }

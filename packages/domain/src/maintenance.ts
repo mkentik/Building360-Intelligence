@@ -6,7 +6,7 @@
 import type { Book } from "./book";
 import { DomainError } from "./errors";
 import { Module, clone, req, text } from "./module";
-import { addMonths } from "./dates";
+import { addMonths, daysBetween, type IsoDate } from "./dates";
 
 export interface Asset { id: string; type: string; name: string; facilityId?: string; manufacturer?: string; model?: string; serial?: string; installed?: string; warrantyUntil?: string; location: string; status: "active" | "out_of_service" | "retired"; runtimeHours: number; meter: number; lifecycleYears?: number; retired?: { at: string; by: string; reason: string } }
 export interface Plan { id: string; assetId: string; task: string; trigger: { kind: "calendar"; everyMonths: number } | { kind: "runtime"; everyHours: number } | { kind: "meter"; everyUnits: number }; lastDone?: string; lastRuntime?: number; lastMeter?: number; compliance: boolean }
@@ -278,8 +278,9 @@ export class Maintenance extends Module<MState> {
     const h1 = new Date(f).getUTCHours(), h2 = new Date(t).getUTCHours() || 24;
     req(h1 >= rule.openHour && h2 <= rule.closeHour, "CLOSED_HOURS", "outside opening hours");
     req(!this.st.bookings.some((b) => b.facilityId === facilityId && b.status === "confirmed" && Date.parse(b.from) < t && f < Date.parse(b.to)), "SLOT_TAKEN", "this slot is taken");
-    const weekAgo = f - 7 * 86400000;
-    const count = this.st.bookings.filter((b) => b.facilityId === facilityId && b.unit === unit && b.status === "confirmed" && Date.parse(b.from) > weekAgo && Date.parse(b.from) <= f).length;
+    // No seven days in a row may hold more than the limit, whichever booking was made first. The server applies the same rule.
+    const own = this.st.bookings.filter((b) => b.facilityId === facilityId && b.unit === unit && b.status === "confirmed").map((b) => daysBetween(from.slice(0, 10) as IsoDate, b.from.slice(0, 10) as IsoDate));
+    const count = Math.max(...[0, 1, 2, 3, 4, 5, 6].map((g) => own.filter((x) => x >= -g && x <= 6 - g).length));
     req(count < rule.maxPerUnitPerWeek, "LIMIT", "weekly booking limit reached");
     const b: Booking = { id: this.id("BKG"), facilityId, unit, by: userId, from, to, status: "confirmed" };
     this.st.bookings.push(b);
